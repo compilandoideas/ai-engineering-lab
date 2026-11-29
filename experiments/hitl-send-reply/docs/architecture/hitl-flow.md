@@ -33,7 +33,7 @@ customer message ──► Agent (LLM) ──► send_reply(ticketId, text)
 The inbox is laid out like a mail client: a sidebar, the list and the open email. The sidebar has
 "New email", the categories with a count for each (all, to review, with the agent, sent, not sent,
 with errors), and language (English or Spanish) and theme at the bottom. The first visit follows the
-browser's language and the system's theme; a choice is remembered in that browser (`prefs.js`); on a phone it folds into a bar on top, and the
+browser's language and the system's theme; a choice is remembered in that browser (`prefs.js`). On a phone the sidebar folds into a bar on top, and the
 list and the open email take turns. "Categories" next to the search filters the same way. A blue dot
 marks what waits for a person, where a mail client marks "unread"; a small mark at the end of the
 row says the rest (sent, edited, not sent, no ticket, error).
