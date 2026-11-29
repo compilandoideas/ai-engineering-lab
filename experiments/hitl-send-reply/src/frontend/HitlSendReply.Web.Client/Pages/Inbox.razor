@@ -15,11 +15,11 @@
     @* The sidebar: who answers, the main action and the categories with their counts. On a phone it
        folds into a bar on top. *@
     <aside class="mail-sidebar" data-testid="sidebar">
-        <div class="side-user">
-            <span class="mail-avatar support"><MudIcon Icon="@Icons.Material.Outlined.SupportAgent" Style="font-size: 17px" /></span>
+        <div class="side-brand">
+            <span class="side-logo"><MudIcon Icon="@Icons.Material.Outlined.MarkEmailRead" Style="font-size: 18px" /></span>
             <div class="side-user-text">
-                <div class="side-user-name">@Text.SupportName</div>
-                <div class="side-user-mail">@Client.Mailbox.Mailbox.SupportAddress</div>
+                <div class="side-brand-name">HITL Desk</div>
+                <div class="side-user-mail">@Text.Tagline</div>
             </div>
         </div>
         <MudButton Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Outlined.EditNote" Class="primary-btn side-compose"
@@ -31,7 +31,7 @@
                 <a href="@FolderHref(folder)" class="@($"side-item {(folder == Folder ? "on" : "")}")" data-testid="side-folder" data-folder="@folder">
                     <MudIcon Icon="@FolderIcon(folder)" Style="font-size: 18px" />
                     <span class="flex-grow-1">@Text.Folder(folder)</span>
-                    <span class="side-count">@Count(folder)</span>
+                    <span class="@($"side-count {(folder == MailFolder.Review && Count(folder) > 0 ? "hot" : "")}")">@Count(folder)</span>
                 </a>
             }
         </nav>
@@ -40,6 +40,13 @@
                 <MudIcon Icon="@Icons.Custom.Brands.GitHub" Style="font-size: 18px" />
                 <span class="flex-grow-1">@Text.SourceCode</span>
             </a>
+        <div class="side-user">
+            <span class="mail-avatar support"><MudIcon Icon="@Icons.Material.Outlined.SupportAgent" Style="font-size: 17px" /></span>
+            <div class="side-user-text">
+                <div class="side-user-name">@Text.SupportName</div>
+                <div class="side-user-mail">@Client.Mailbox.Mailbox.SupportAddress</div>
+            </div>
+        </div>
             <ShellToggles />
         </div>
     </aside>

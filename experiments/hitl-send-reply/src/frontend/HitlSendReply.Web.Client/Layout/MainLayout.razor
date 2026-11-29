@@ -1,4 +1,6 @@
 @inherits LayoutComponentBase
+@implements IAsyncDisposable
+@inject IJSRuntime JS
 
 <MudThemeProvider Theme="Theme" @bind-IsDarkMode="_dark" />
 <MudPopoverProvider />
@@ -23,20 +25,20 @@
 </div>
 
 @code {
-    // Zinc grays, one blue accent, 1 px borders instead of shadows, 13 px type. The system font first
-    // (SF Pro on a Mac, Segoe UI on Windows); Inter, served by the app, where there is none.
-    private static readonly string[] Font = ["-apple-system", "BlinkMacSystemFont", "Segoe UI", "Inter", "Roboto", "Helvetica Neue", "Arial", "sans-serif"];
+    // Zinc grays, one indigo accent, 1 px borders instead of shadows, 13 px type, in Inter (served by
+    // the app, so every system shows the same letter).
+    private static readonly string[] Font = ["Inter", "-apple-system", "BlinkMacSystemFont", "Segoe UI", "Roboto", "Helvetica Neue", "Arial", "sans-serif"];
 
     private static readonly MudTheme Theme = new()
     {
         PaletteLight = new PaletteLight
         {
-            Primary = "#3b82f6",
-            PrimaryDarken = "#2563eb",
+            Primary = "#4f46e5",
+            PrimaryDarken = "#4338ca",
             Error = "#dc2626",
             Success = "#16a34a",
             Warning = "#d97706",
-            Info = "#3b82f6",
+            Info = "#6366f1",
             Background = "#f4f4f5",
             BackgroundGray = "#f4f4f5",
             Surface = "#ffffff",
@@ -51,12 +53,12 @@
         },
         PaletteDark = new PaletteDark
         {
-            Primary = "#2563eb",
-            PrimaryDarken = "#1d4ed8",
+            Primary = "#6366f1",
+            PrimaryDarken = "#4f46e5",
             Error = "#ef4444",
             Success = "#22c55e",
             Warning = "#f59e0b",
-            Info = "#3b82f6",
+            Info = "#6366f1",
             Background = "#09090b",
             BackgroundGray = "#27272a",
             Surface = "#09090b",
@@ -85,6 +87,7 @@
 
     private bool _dark;
     private string _lang = "en";
+    private IJSObjectReference? _prefs;
 
     public bool Dark => _dark;
 
@@ -92,15 +95,59 @@
 
     private Labels Text => _lang == "es" ? Labels.Es : Labels.En;
 
-    public void ToggleDark()
+    // The saved choice, or the browser's language and the system's theme the first time.
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender)
+        {
+            return;
+        }
+
+        _prefs = await JS.InvokeAsync<IJSObjectReference>("import", "./prefs.js");
+        var prefs = await _prefs.InvokeAsync<Prefs>("load");
+        if (prefs.Lang != _lang || prefs.Dark != _dark)
+        {
+            (_lang, _dark) = (prefs.Lang == "es" ? "es" : "en", prefs.Dark);
+            StateHasChanged();
+        }
+    }
+
+    public async Task ToggleDark()
     {
         _dark = !_dark;
         StateHasChanged();
+        await SaveAsync();
     }
 
-    public void SetLang(string lang)
+    public async Task SetLang(string lang)
     {
         _lang = lang;
         StateHasChanged();
+        await SaveAsync();
     }
+
+    private async Task SaveAsync()
+    {
+        if (_prefs is not null)
+        {
+            await _prefs.InvokeVoidAsync("save", _lang, _dark);
+        }
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        if (_prefs is not null)
+        {
+            try
+            {
+                await _prefs.DisposeAsync();
+            }
+            catch (JSDisconnectedException)
+            {
+                // The page is gone.
+            }
+        }
+    }
+
+    private sealed record Prefs(string Lang, bool Dark);
 }

@@ -107,6 +107,12 @@ if (!seeded) {
   await rowOf('Where is my order?').click();
   await byId('sent-message').waitFor({ timeout: 30000 });
   await shot('inbox-sent-1440-light');
+
+  await byId('lang').locator('button', { hasText: 'ES' }).click();
+  await rowOf('Mi pedido llegó dañado').click();
+  await byId('approve').waitFor({ timeout: 30000 });
+  await shot('inbox-awaiting-1440-light-es');
+  await byId('lang').locator('button', { hasText: 'EN' }).click();
 }
 
 // 2. Approve: an email of this run waits for a person and is approved from "To review".
@@ -147,6 +153,16 @@ await byId('result').waitFor(attached);
 if (!(await byId('draft').innerText()).includes(mine)) { fail('the edited text should be what was sent'); }
 await editedRow.locator('[data-testid="reply-status"][data-status="Approved"][data-edited="true"]').waitFor({ ...attached, timeout: 15000 })
   .catch(() => fail('the row should mark the reply as edited'));
+
+// 4. Two languages: Spanish is chosen once and kept across a reload; the page says which language it is in.
+await byId('lang').locator('button', { hasText: 'ES' }).click();
+await page.locator('[data-testid="side-folder"][data-folder="Review"]', { hasText: 'Por revisar' }).waitFor({ timeout: 5000 })
+  .catch(() => fail('the sidebar should switch to Spanish'));
+await page.reload();
+await page.locator('[data-testid="side-folder"][data-folder="Review"]', { hasText: 'Por revisar' }).waitFor({ timeout: 15000 })
+  .catch(() => fail('Spanish should be kept after a reload'));
+if (await page.evaluate(() => document.documentElement.lang) !== 'es') { fail('<html lang> should follow the chosen language'); }
+await byId('lang').locator('button', { hasText: 'EN' }).click();
 
 await browser.close();
 console.log(process.exitCode ? 'smoke: FAILED' : `smoke: OK (screenshots in ${path.relative(process.cwd(), out)})`);

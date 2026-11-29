@@ -60,7 +60,8 @@ public sealed record Labels(
     string ToggleSidebar,
     string Details,
     string HideDetails,
-    string DraftedByAgent)
+    string DraftedByAgent,
+    string Tagline)
 {
     public string Folder(HitlSendReply.Web.Client.Mailbox.MailFolder folder) => Folders[folder];
 
@@ -131,7 +132,8 @@ public sealed record Labels(
         ToggleSidebar: "Show or hide the sidebar",
         Details: "Details",
         HideDetails: "Hide details",
-        DraftedByAgent: "Drafted by the agent");
+        DraftedByAgent: "Drafted by the agent",
+        Tagline: "AI with human review");
 
     public static readonly Labels Es = new(
         Code: "es",
@@ -200,5 +202,6 @@ public sealed record Labels(
         ToggleSidebar: "Mostrar u ocultar la barra lateral",
         Details: "Detalles",
         HideDetails: "Ocultar detalles",
-        DraftedByAgent: "Borrador del agente");
+        DraftedByAgent: "Borrador del agente",
+        Tagline: "IA con revisión humana");
 }

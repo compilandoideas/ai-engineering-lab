@@ -1,5 +1,5 @@
-/* The mail client's look, written for this app: zinc grays, one blue accent, panels with a 1 px
-   border and 12 px corners, 13 px type, controls 34 px high. Colors come from the MudBlazor palette
+/* The mail client's look, written for this app: zinc grays, one indigo accent, panels with a 1 px
+   border and 14 px corners, 13 px Inter, controls 34 px high with 8 px corners. Colors come from the MudBlazor palette
    (MainLayout), so light and dark share every rule below. */
 
 @font-face {
@@ -68,7 +68,7 @@ html, body {
     overflow: hidden;
     background: var(--mud-palette-surface);
     border: 1px solid var(--mud-palette-lines-inputs);
-    border-radius: 12px;
+    border-radius: 14px;
     box-shadow: var(--shadow-xs);
 }
 
@@ -187,7 +187,7 @@ html, body {
     height: 28px;
     padding: 2px;
     border: 1px solid var(--mud-palette-lines-inputs);
-    border-radius: 6px;
+    border-radius: 8px;
     background: var(--mud-palette-surface);
 }
 
@@ -212,8 +212,8 @@ html, body {
 .primary-btn.mud-button-root,
 .ghost-btn.mud-button-root {
     height: 34px;
-    padding: 0 12px;
-    border-radius: 6px;
+    padding: 0 14px;
+    border-radius: 8px;
     font-size: 13px;
     font-weight: 500;
     box-shadow: none;
@@ -249,7 +249,7 @@ html, body {
     width: 34px;
     height: 34px;
     padding: 0;
-    border-radius: 6px;
+    border-radius: 8px;
     color: var(--mud-palette-text-secondary);
 }
 
@@ -300,7 +300,7 @@ kbd.on-primary {
 }
 
 .mail-search .mud-input-outlined-border {
-    border-radius: 6px;
+    border-radius: 8px;
     border-color: var(--mud-palette-lines-inputs) !important;
     box-shadow: var(--shadow-xs);
 }
@@ -323,7 +323,7 @@ kbd.on-primary {
 .mail-categories .mud-button-root {
     height: 34px;
     padding: 0 8px 0 10px;
-    border-radius: 6px;
+    border-radius: 8px;
     font-size: 13px;
     font-weight: 500;
     color: var(--mud-palette-text-secondary);
@@ -376,8 +376,24 @@ kbd.on-primary {
     background: color-mix(in srgb, var(--mud-palette-text-primary) 4%, transparent);
 }
 
+/* The open email: a soft tint of the accent and a thin bar on its left edge. */
+.mail-row {
+    position: relative;
+}
+
 .mail-row.selected {
-    background: var(--mud-palette-background-gray);
+    background: color-mix(in srgb, var(--mud-palette-primary) 7%, var(--mud-palette-surface));
+}
+
+.mail-row.selected::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    top: 10px;
+    bottom: 10px;
+    width: 3px;
+    border-radius: 3px;
+    background: var(--mud-palette-primary);
 }
 
 .mail-row-text {
@@ -510,8 +526,8 @@ kbd.on-primary {
     gap: 6px;
     height: 24px;
     margin-left: 4px;
-    padding: 0 8px;
-    border-radius: 6px;
+    padding: 0 9px;
+    border-radius: 999px;
     font-size: 12px;
     font-weight: 500;
     background: var(--mud-palette-background-gray);
@@ -621,7 +637,7 @@ kbd.on-primary {
 
 .mail-body {
     padding: 24px;
-    border-radius: 8px;
+    border-radius: 12px;
     background: var(--mud-palette-background-gray);
     font-size: 14px;
     line-height: 22px;
@@ -681,7 +697,7 @@ kbd.on-primary {
 /* The agent's draft, as the reply composer under the email. */
 .mail-composer {
     border: 1px solid var(--mud-palette-lines-default);
-    border-radius: 8px;
+    border-radius: 12px;
     background: var(--mud-palette-surface);
 }
 
@@ -979,4 +995,60 @@ kbd.on-primary {
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
+}
+
+
+/* Our own mark on top of the sidebar; who answers sits at the foot. */
+.side-brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 4px 2px 14px;
+}
+
+.side-logo {
+    flex: 0 0 auto;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 32px;
+    height: 32px;
+    border-radius: 9px;
+    color: #fff;
+    background: linear-gradient(135deg, var(--mud-palette-primary), color-mix(in srgb, var(--mud-palette-primary) 55%, #a855f7));
+}
+
+.side-brand-name {
+    font-size: 14px;
+    font-weight: 600;
+    line-height: 18px;
+    letter-spacing: -0.01em;
+}
+
+.side-foot .side-user {
+    margin-top: 8px;
+    padding: 10px 2px 4px 8px;
+    border-top: 1px solid var(--mud-palette-lines-inputs);
+}
+
+.side-count.hot {
+    min-width: 20px;
+    padding: 1px 6px;
+    border-radius: 999px;
+    text-align: center;
+    font-weight: 600;
+    color: var(--mud-palette-primary);
+    background: color-mix(in srgb, var(--mud-palette-primary) 12%, var(--mud-palette-surface));
+}
+
+@media (max-width: 959px) {
+    .side-brand {
+        flex: 1 1 auto;
+        min-width: 0;
+        padding: 0;
+    }
+
+    .side-foot .side-user {
+        display: none;
+    }
 }

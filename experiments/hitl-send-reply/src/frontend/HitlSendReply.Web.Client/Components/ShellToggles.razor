@@ -1,16 +1,22 @@
-@* Language and theme, kept small in a toolbar corner instead of an app bar. *@
+@* Language and theme, kept small at the foot of the sidebar. The choice is remembered in this browser. *@
 
 <div class="shell-toggles">
-    <div class="seg" role="group" aria-label="Language" data-testid="lang">
-        <button type="button" class="@(Shell?.Lang == "en" ? "on" : "")" @onclick='() => Shell?.SetLang("en")'>EN</button>
-        <button type="button" class="@(Shell?.Lang == "es" ? "on" : "")" @onclick='() => Shell?.SetLang("es")'>ES</button>
+    <div class="seg" role="group" aria-label="Language / Idioma" data-testid="lang">
+        <button type="button" class="@(Shell?.Lang == "en" ? "on" : "")" aria-pressed="@(Shell?.Lang == "en")" lang="en" title="English"
+                @onclick='() => SetLangAsync("en")'>EN</button>
+        <button type="button" class="@(Shell?.Lang == "es" ? "on" : "")" aria-pressed="@(Shell?.Lang == "es")" lang="es" title="Español"
+                @onclick='() => SetLangAsync("es")'>ES</button>
     </div>
     <MudIconButton Icon="@(Shell?.Dark == true ? Icons.Material.Outlined.LightMode : Icons.Material.Outlined.DarkMode)" Size="Size.Small"
-                   Class="tool-btn" aria-label="@Text.DarkMode" data-testid="theme" OnClick="() => Shell?.ToggleDark()" />
+                   Class="tool-btn" aria-label="@Text.DarkMode" data-testid="theme" OnClick="ToggleDarkAsync" />
 </div>
 
 @code {
     [CascadingParameter] public Labels Text { get; set; } = Labels.En;
 
     [CascadingParameter] public HitlSendReply.Web.Client.Layout.MainLayout? Shell { get; set; }
+
+    private Task SetLangAsync(string lang) => Shell?.SetLang(lang) ?? Task.CompletedTask;
+
+    private Task ToggleDarkAsync() => Shell?.ToggleDark() ?? Task.CompletedTask;
 }
