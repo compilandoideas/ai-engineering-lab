@@ -2,7 +2,8 @@
 // which seeds the demo inbox when no model key is set. First the screenshots, on the demo emails, at 1440
 // and 390 px, light and dark, to docs/images/. Then the flows on emails of its own: one is sent, waits
 // for a person (kept in email_replies), is opened from the "To review" category and approved in the reply
-// composer; a second one is edited, opened with the e key.
+// composer; a second one is edited, opened with the e key; a third is rejected with a reason (the r key)
+// and its rewrite waits for a person. Last, Spanish is picked and kept across a reload.
 // Usage: node tests/e2e/smoke.mjs [baseUrl]
 // Playwright, from the experiment folder: npm install --no-save playwright && npx playwright install chromium
 import { createRequire } from 'node:module';
@@ -154,7 +155,25 @@ if (!(await byId('draft').innerText()).includes(mine)) { fail('the edited text s
 await editedRow.locator('[data-testid="reply-status"][data-status="Approved"][data-edited="true"]').waitFor({ ...attached, timeout: 15000 })
   .catch(() => fail('the row should mark the reply as edited'));
 
-// 4. Two languages: Spanish is chosen once and kept across a reload; the page says which language it is in.
+// 4. Reject, opened with the r key: the reason is required, the agent rewrites and the rewrite waits for a person too.
+const rejected = `Rejected ${Date.now()}`;
+await composeEmail(rejected);
+await byId('compose-send').click();
+await status(rowOf(rejected), 'reply-status', 'Pending', 90000);
+await byId('approve').waitFor({ timeout: 30000 });
+await page.locator('.mud-snackbar').waitFor({ state: 'detached', timeout: 10000 }).catch(() => {});
+await page.locator('body').click({ position: { x: 5, y: 895 } });
+await page.keyboard.press('r');
+await byId('reason-input').waitFor({ timeout: 5000 }).catch(() => fail('the r key should open the reason'));
+if (await byId('reject').isEnabled()) { fail('Reject should need a reason'); }
+await page.locator('[data-testid="reason-input"] textarea, textarea[data-testid="reason-input"]').first()
+  .fill('Do not admit fault or promise a refund. Say what the order record shows.');
+await byId('reject').click();
+await page.locator('[data-testid="draft"]', { hasText: 'was delivered on November 7' }).waitFor({ timeout: 60000 })
+  .catch(() => fail('the agent should rewrite after a rejection, and the rewrite should wait for a person'));
+await byId('approve').waitFor({ timeout: 10000 }).catch(() => fail('the rewrite should wait for a person'));
+
+// 5. Two languages: Spanish is chosen once and kept across a reload; the page says which language it is in.
 await byId('lang').locator('button', { hasText: 'ES' }).click();
 await page.locator('[data-testid="side-folder"][data-folder="Review"]', { hasText: 'Por revisar' }).waitFor({ timeout: 5000 })
   .catch(() => fail('the sidebar should switch to Spanish'));

@@ -102,5 +102,5 @@ matches picks its scenario.
 
 Evidence: [`tests/last-run.txt`](../../tests/last-run.txt) (174 passed) and the screenshots in
 [`docs/images/`](../images/), saved by `tests/e2e/smoke.mjs`, which takes them on the demo inbox, then
-sends emails of its own through the inbox in a real browser, approves one reply and edits another
+sends emails of its own through the inbox in a real browser, approves one reply, edits another and rejects a third (its rewrite waits for a person)
 (opened with the e key).
