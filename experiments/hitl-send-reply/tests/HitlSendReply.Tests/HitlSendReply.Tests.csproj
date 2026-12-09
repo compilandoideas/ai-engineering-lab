@@ -11,13 +11,13 @@
     <PackageReference Include="xunit.runner.visualstudio" />
   </ItemGroup>
   <ItemGroup>
-    <ProjectReference Include="..\..\src\backend\HitlSendReply.Domain\HitlSendReply.Domain.csproj" />
-    <ProjectReference Include="..\..\src\backend\HitlSendReply.Application\HitlSendReply.Application.csproj" />
-    <ProjectReference Include="..\..\src\backend\HitlSendReply.Infrastructure\HitlSendReply.Infrastructure.csproj" />
-    <ProjectReference Include="..\..\src\backend\HitlSendReply.Presentation\HitlSendReply.Presentation.csproj" />
-    <ProjectReference Include="..\..\src\backend\HitlSendReply.Api\HitlSendReply.Api.csproj" />
-    <ProjectReference Include="..\..\src\backend\HitlSendReply.Contracts\HitlSendReply.Contracts.csproj" />
-    <ProjectReference Include="..\..\src\backend\HitlSendReply.Evals\HitlSendReply.Evals.csproj" />
+    <ProjectReference Include="..\..\src\backend\modules\Replies\HitlSendReply.Modules.Replies.Domain\HitlSendReply.Modules.Replies.Domain.csproj" />
+    <ProjectReference Include="..\..\src\backend\modules\Replies\HitlSendReply.Modules.Replies.Application\HitlSendReply.Modules.Replies.Application.csproj" />
+    <ProjectReference Include="..\..\src\backend\modules\Replies\HitlSendReply.Modules.Replies.Infrastructure\HitlSendReply.Modules.Replies.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\src\backend\modules\Replies\HitlSendReply.Modules.Replies.Presentation\HitlSendReply.Modules.Replies.Presentation.csproj" />
+    <ProjectReference Include="..\..\src\backend\modules\Replies\HitlSendReply.Api\HitlSendReply.Api.csproj" />
+    <ProjectReference Include="..\..\src\shared\HitlSendReply.Contracts\HitlSendReply.Contracts.csproj" />
+    <ProjectReference Include="..\..\src\backend\modules\Replies\HitlSendReply.Modules.Replies.Evals\HitlSendReply.Modules.Replies.Evals.csproj" />
     <ProjectReference Include="..\..\src\frontend\HitlSendReply.Web\HitlSendReply.Web.csproj" />
     <ProjectReference Include="..\..\src\frontend\HitlSendReply.Web.Client\HitlSendReply.Web.Client.csproj" />
   </ItemGroup>
@@ -25,21 +25,21 @@
     <Using Include="Xunit" />
   </ItemGroup>
   <ItemGroup>
-    <Using Include="HitlSendReply.Domain" />
-    <Using Include="HitlSendReply.Domain.Tickets" />
-    <Using Include="HitlSendReply.Domain.Policy" />
-    <Using Include="HitlSendReply.Domain.Judge" />
-    <Using Include="HitlSendReply.Domain.Review" />
-    <Using Include="HitlSendReply.Application.Abstractions" />
-    <Using Include="HitlSendReply.Application.Policy" />
-    <Using Include="HitlSendReply.Application.Review" />
-    <Using Include="HitlSendReply.Application.Runs" />
-    <Using Include="HitlSendReply.Infrastructure.Agent" />
-    <Using Include="HitlSendReply.Infrastructure.Judge" />
-    <Using Include="HitlSendReply.Infrastructure.Llm" />
-    <Using Include="HitlSendReply.Infrastructure.InMemory" />
-    <Using Include="HitlSendReply.Infrastructure.Scripted" />
-    <Using Include="HitlSendReply.Infrastructure" />
+    <Using Include="HitlSendReply.Modules.Replies.Domain" />
+    <Using Include="HitlSendReply.Modules.Replies.Domain.Tickets" />
+    <Using Include="HitlSendReply.Modules.Replies.Domain.Policy" />
+    <Using Include="HitlSendReply.Modules.Replies.Domain.Judge" />
+    <Using Include="HitlSendReply.Modules.Replies.Domain.Review" />
+    <Using Include="HitlSendReply.Modules.Replies.Application.Abstractions" />
+    <Using Include="HitlSendReply.Modules.Replies.Application.Policy" />
+    <Using Include="HitlSendReply.Modules.Replies.Application.Review" />
+    <Using Include="HitlSendReply.Modules.Replies.Application.Runs" />
+    <Using Include="HitlSendReply.Modules.Replies.Infrastructure.Agent" />
+    <Using Include="HitlSendReply.Modules.Replies.Infrastructure.Judge" />
+    <Using Include="HitlSendReply.Modules.Replies.Infrastructure.Llm" />
+    <Using Include="HitlSendReply.Modules.Replies.Infrastructure.InMemory" />
+    <Using Include="HitlSendReply.Modules.Replies.Infrastructure.Scripted" />
+    <Using Include="HitlSendReply.Modules.Replies.Infrastructure" />
     <Using Include="HitlSendReply.Tests.Support" />
   </ItemGroup>
 </Project>

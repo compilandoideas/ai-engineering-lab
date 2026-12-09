@@ -42,18 +42,18 @@ through Aspire, and xUnit. Fictional data in **English and Spanish**.
 
 ## Where to start reading the code
 
-1. `src/backend/HitlSendReply.Application/Policy/PublishPolicy.cs`: the decision, in order (ticket, permissions, duplicate, prior rejection, facts, judge).
-2. `src/backend/HitlSendReply.Application/Review/`: `ReplyGate` (the policy as the only auto-approval rule), `HumanReview` (approve, edit, reject) and `ReplySender` (the one send path).
-3. `src/backend/HitlSendReply.Infrastructure/Agent/SupportAgent.cs` and `SupportRunner.cs`: the agent on Microsoft Agent Framework; it pauses for the person and resumes with the verdict.
-4. `src/backend/HitlSendReply.Infrastructure/Judge/LlmReplyJudge.cs`: the only LLM call in the decision; it can add reasons to stop, never approve.
-5. `src/backend/HitlSendReply.Application/Runs/` and `HitlSendReply.Presentation/Endpoints/`: the use cases (commands and queries with `Result`) and the minimal API that sends them.
+1. `src/backend/modules/Replies/HitlSendReply.Modules.Replies.Application/Policy/PublishPolicy.cs`: the decision, in order (ticket, permissions, duplicate, prior rejection, facts, judge).
+2. `src/backend/modules/Replies/HitlSendReply.Modules.Replies.Application/Review/`: `ReplyGate` (the policy as the only auto-approval rule), `HumanReview` (approve, edit, reject) and `ReplySender` (the one send path).
+3. `src/backend/modules/Replies/HitlSendReply.Modules.Replies.Infrastructure/Agent/SupportAgent.cs` and `SupportRunner.cs`: the agent on Microsoft Agent Framework; it pauses for the person and resumes with the verdict.
+4. `src/backend/modules/Replies/HitlSendReply.Modules.Replies.Infrastructure/Judge/LlmReplyJudge.cs`: the only LLM call in the decision; it can add reasons to stop, never approve.
+5. `src/backend/modules/Replies/HitlSendReply.Modules.Replies.Application/Runs/` and `HitlSendReply.Modules.Replies.Presentation/Endpoints/`: the use cases (commands and queries with `Result`) and the minimal API that sends them.
 6. `src/frontend/HitlSendReply.Web/Mailbox/MailboxService.cs`: the inbox in Postgres and the replies kept in `email_replies`.
 7. `src/frontend/HitlSendReply.Web.Client/Pages/Inbox.razor` and `Components/MailReply.razor`: the screen, built only on the HTTP contract.
 
 ## Folders
 
 ```
-src/         backend (Domain, Application, Infrastructure, Presentation, Api host, Contracts, Evals) and frontend (Web server + client)
+src/         backend/modules/Replies (Domain, Application, Infrastructure, Presentation, Evals, Api host), shared (Contracts) and frontend (Web server + client)
 tests/       xUnit tests, e2e/ (browser smoke), last-run.txt
 eval/        datasets/ (labeled drafts) and runs/ (real-model runs and judge studies)
 docs/        architecture, ADRs, evaluation, guides, limits, images

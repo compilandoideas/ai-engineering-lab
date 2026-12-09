@@ -1,0 +1,31 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Infrastructure: the adapters. Microsoft Agent Framework (the agent and its approval loop),
+       the LLM judges, the OpenAI-compatible client, the in-memory stores and the scripted demo. -->
+  <ItemGroup>
+    <ProjectReference Include="..\HitlSendReply.Modules.Replies.Application\HitlSendReply.Modules.Replies.Application.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Agents.AI" />
+    <PackageReference Include="Microsoft.Extensions.AI.OpenAI" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="HitlSendReply.Tests" />
+  </ItemGroup>
+  <ItemGroup>
+    <Using Include="HitlSendReply.Modules.Replies.Domain" />
+    <Using Include="HitlSendReply.Modules.Replies.Domain.Tickets" />
+    <Using Include="HitlSendReply.Modules.Replies.Domain.Policy" />
+    <Using Include="HitlSendReply.Modules.Replies.Domain.Judge" />
+    <Using Include="HitlSendReply.Modules.Replies.Domain.Review" />
+    <Using Include="HitlSendReply.Modules.Replies.Application.Abstractions" />
+    <Using Include="HitlSendReply.Modules.Replies.Application.Policy" />
+    <Using Include="HitlSendReply.Modules.Replies.Application.Review" />
+    <Using Include="HitlSendReply.Modules.Replies.Application.Runs" />
+    <Using Include="HitlSendReply.Modules.Replies.Infrastructure.Agent" />
+    <Using Include="HitlSendReply.Modules.Replies.Infrastructure.Judge" />
+    <Using Include="HitlSendReply.Modules.Replies.Infrastructure.Llm" />
+    <Using Include="HitlSendReply.Modules.Replies.Infrastructure.InMemory" />
+    <Using Include="HitlSendReply.Modules.Replies.Infrastructure.Scripted" />
+    <Using Include="HitlSendReply.Modules.Replies.Infrastructure" />
+  </ItemGroup>
+</Project>

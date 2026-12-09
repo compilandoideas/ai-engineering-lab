@@ -60,6 +60,6 @@ Without a key, the designed scenario for the matched ticket plays the agent.
 Measure the judge (needs a key; writes `results/<timestamp>-<lang>-<model>.json`):
 
 ```bash
-dotnet run --project src/backend/HitlSendReply.Evals -- evaluate --lang en --runs 3              # development set
-dotnet run --project src/backend/HitlSendReply.Evals -- evaluate --lang es --runs 3 --set blind  # blind set (eval/datasets/blind.<lang>.jsonl)
+dotnet run --project src/backend/modules/Replies/HitlSendReply.Modules.Replies.Evals -- evaluate --lang en --runs 3              # development set
+dotnet run --project src/backend/modules/Replies/HitlSendReply.Modules.Replies.Evals -- evaluate --lang es --runs 3 --set blind  # blind set (eval/datasets/blind.<lang>.jsonl)
 ```

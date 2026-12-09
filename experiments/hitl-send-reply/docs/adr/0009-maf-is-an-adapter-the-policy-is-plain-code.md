@@ -15,4 +15,4 @@ change and a port to Python.
 
 `LayeringTests` (fails if Domain or Application reference MAF, `Microsoft.Extensions.AI` or
 OpenAI, or an adapter; verified by introducing a violation). Since [0014](0014-clean-architecture-layers-with-command-and-query-handlers.md)
-MAF lives only in `HitlSendReply.Infrastructure/Agent`.
+MAF lives only in `HitlSendReply.Modules.Replies.Infrastructure/Agent`.

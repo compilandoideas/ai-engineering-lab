@@ -1,4 +1,4 @@
-using HitlSendReply.Evals;
+using HitlSendReply.Modules.Replies.Evals;
 
 namespace HitlSendReply.Tests.Evals;
 

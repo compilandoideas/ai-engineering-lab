@@ -1,4 +1,4 @@
-using HitlSendReply.Infrastructure.InMemory;
+using HitlSendReply.Modules.Replies.Infrastructure.InMemory;
 using HitlSendReply.Web.Client.Mailbox;
 using HitlSendReply.Web.Mailbox;
 
