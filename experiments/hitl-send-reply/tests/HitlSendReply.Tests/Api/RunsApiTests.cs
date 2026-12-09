@@ -12,7 +12,7 @@ namespace HitlSendReply.Tests.Api;
 /// </summary>
 public class RunsApiTests(RunsApiTests.ApiFactory factory) : IClassFixture<RunsApiTests.ApiFactory>
 {
-    public sealed class ApiFactory : WebApplicationFactory<HitlSendReply.Api.ApiMarker>
+    public sealed class ApiFactory : WebApplicationFactory<HitlSendReply.Modules.Replies.Api.ApiMarker>
     {
         /// <summary>Who plays the agent in the next run; without one, the scripted demo for the ticket.</summary>
         public ScenarioSessionFactory Scenarios { get; } = new();

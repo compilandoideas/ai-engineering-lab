@@ -7,12 +7,12 @@ Status: Accepted
 The backend is split into four layers, one project each, and a host that only composes them:
 
 ```
-HitlSendReply.Api            host: composition only (Program.cs), OpenAPI generation
-  ├─► HitlSendReply.Presentation    minimal API endpoints, one IEndpoint per area; Result → ProblemDetails
-  │     └─► HitlSendReply.Application
-  └─► HitlSendReply.Infrastructure  MAF agent and runner, LLM judges, model client, in-memory stores, scripted demo
-        └─► HitlSendReply.Application  policy, review rules, the one send path, use cases, ports
-              └─► HitlSendReply.Domain  tickets, verdicts, fact checking, Result/Error; no packages
+HitlSendReply.Modules.Replies.Api  host: composition only (Program.cs), OpenAPI generation
+  ├─► HitlSendReply.Modules.Replies.Presentation    minimal API endpoints, one IEndpoint per area; Result → ProblemDetails
+  │     └─► HitlSendReply.Modules.Replies.Application
+  └─► HitlSendReply.Modules.Replies.Infrastructure  MAF agent and runner, LLM judges, model client, in-memory stores, scripted demo
+        └─► HitlSendReply.Modules.Replies.Application  policy, review rules, the one send path, use cases, ports
+              └─► HitlSendReply.Modules.Replies.Domain  tickets, verdicts, fact checking, Result/Error; no packages
 ```
 
 - Each use case is a command or a query with its handler (`ICommand`/`ICommandHandler`,

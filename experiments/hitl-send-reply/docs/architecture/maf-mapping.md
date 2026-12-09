@@ -16,7 +16,7 @@ The backend is split into layers, one project each ([ADR 0014](../adr/0014-clean
 Microsoft Agent Framework appears in exactly one of them:
 
 ```
-HitlSendReply.Api (host) ──► Presentation (endpoints) ──► Application ──► Domain
+HitlSendReply.Modules.Replies.Api (host) ──► Presentation (endpoints) ──► Application ──► Domain
                        └───► Infrastructure ────────────────┘
                              Agent/ (MAF), Judge/ (LLM), Llm/, InMemory/, Scripted/
 ```

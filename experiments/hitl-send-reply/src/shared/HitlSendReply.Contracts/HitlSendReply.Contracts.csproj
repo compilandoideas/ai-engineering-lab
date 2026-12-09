@@ -1,0 +1,5 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- The HTTP contract between the UI and the Agent API. No dependency on the system: a client
+       built on it never sees the agent, the policy or the judge. The API serves the same contract,
+       language-neutral, as OpenAPI at /openapi/v1.json. -->
+</Project>

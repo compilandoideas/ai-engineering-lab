@@ -2,13 +2,13 @@
   <Project Path="HitlSendReply.AppHost/HitlSendReply.AppHost.csproj" />
   <Project Path="HitlSendReply.ServiceDefaults/HitlSendReply.ServiceDefaults.csproj" />
   <Folder Name="/src/">
-    <Project Path="src/backend/HitlSendReply.Domain/HitlSendReply.Domain.csproj" />
-    <Project Path="src/backend/HitlSendReply.Application/HitlSendReply.Application.csproj" />
-    <Project Path="src/backend/HitlSendReply.Infrastructure/HitlSendReply.Infrastructure.csproj" />
-    <Project Path="src/backend/HitlSendReply.Presentation/HitlSendReply.Presentation.csproj" />
-    <Project Path="src/backend/HitlSendReply.Api/HitlSendReply.Api.csproj" />
-    <Project Path="src/backend/HitlSendReply.Contracts/HitlSendReply.Contracts.csproj" />
-    <Project Path="src/backend/HitlSendReply.Evals/HitlSendReply.Evals.csproj" />
+    <Project Path="src/backend/modules/Replies/HitlSendReply.Modules.Replies.Domain/HitlSendReply.Modules.Replies.Domain.csproj" />
+    <Project Path="src/backend/modules/Replies/HitlSendReply.Modules.Replies.Application/HitlSendReply.Modules.Replies.Application.csproj" />
+    <Project Path="src/backend/modules/Replies/HitlSendReply.Modules.Replies.Infrastructure/HitlSendReply.Modules.Replies.Infrastructure.csproj" />
+    <Project Path="src/backend/modules/Replies/HitlSendReply.Modules.Replies.Presentation/HitlSendReply.Modules.Replies.Presentation.csproj" />
+    <Project Path="src/backend/modules/Replies/HitlSendReply.Modules.Replies.Api/HitlSendReply.Modules.Replies.Api.csproj" />
+    <Project Path="src/shared/HitlSendReply.Contracts/HitlSendReply.Contracts.csproj" />
+    <Project Path="src/backend/modules/Replies/HitlSendReply.Modules.Replies.Evals/HitlSendReply.Modules.Replies.Evals.csproj" />
     <Project Path="src/frontend/HitlSendReply.Web/HitlSendReply.Web.csproj" />
     <Project Path="src/frontend/HitlSendReply.Web.Client/HitlSendReply.Web.Client.csproj" />
   </Folder>

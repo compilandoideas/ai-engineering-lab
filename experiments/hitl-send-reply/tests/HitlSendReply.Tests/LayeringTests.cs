@@ -1,8 +1,8 @@
 using System.Reflection;
 using NetArchTest.Rules;
-using HitlSendReply.Api;
+using HitlSendReply.Modules.Replies.Api;
 using HitlSendReply.Contracts;
-using HitlSendReply.Presentation.Endpoints;
+using HitlSendReply.Modules.Replies.Presentation.Endpoints;
 using HitlSendReply.Web.Client.Api;
 
 namespace HitlSendReply.Tests;
@@ -71,14 +71,14 @@ public class LayeringTests
     }
 
     [Theory]
-    [InlineData("HitlSendReply.Domain")]
-    [InlineData("HitlSendReply.Application")]
+    [InlineData("HitlSendReply.Modules.Replies.Domain")]
+    [InlineData("HitlSendReply.Modules.Replies.Application")]
     public void The_decision_does_not_depend_on_the_agent_framework_or_the_llm(string @namespace)
     {
         var assembly = @namespace.EndsWith("Domain", StringComparison.Ordinal) ? Domain : Application;
         var result = Types.InAssembly(assembly)
             .That().ResideInNamespace(@namespace)
-            .ShouldNot().HaveDependencyOnAny([.. ModelFrameworks, "HitlSendReply.Infrastructure"])
+            .ShouldNot().HaveDependencyOnAny([.. ModelFrameworks, "HitlSendReply.Modules.Replies.Infrastructure"])
             .GetResult();
 
         Assert.True(result.IsSuccessful,
@@ -90,7 +90,7 @@ public class LayeringTests
     {
         // Guard against a rule that passes vacuously: the agent adapter *does* depend on MAF.
         var result = Types.InAssembly(Infrastructure)
-            .That().ResideInNamespace("HitlSendReply.Infrastructure.Agent")
+            .That().ResideInNamespace("HitlSendReply.Modules.Replies.Infrastructure.Agent")
             .ShouldNot().HaveDependencyOnAny(ModelFrameworks)
             .GetResult();
 

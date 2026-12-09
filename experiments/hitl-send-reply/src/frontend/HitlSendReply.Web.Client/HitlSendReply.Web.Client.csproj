@@ -8,7 +8,7 @@
     <BlazorWebAssemblyLoadAllGlobalizationData>true</BlazorWebAssemblyLoadAllGlobalizationData>
   </PropertyGroup>
   <ItemGroup>
-    <ProjectReference Include="..\..\backend\HitlSendReply.Contracts\HitlSendReply.Contracts.csproj" />
+    <ProjectReference Include="..\..\shared\HitlSendReply.Contracts\HitlSendReply.Contracts.csproj" />
   </ItemGroup>
   <ItemGroup>
     <PackageReference Include="Microsoft.AspNetCore.Components.WebAssembly" />

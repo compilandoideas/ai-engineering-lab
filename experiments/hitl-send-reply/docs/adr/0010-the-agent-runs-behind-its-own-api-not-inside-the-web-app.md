@@ -11,7 +11,8 @@ The agent runs behind its own API, not inside the web app.
 Calling the system from the Blazor server directly. The approval loop has to pause
 for a person anyway, so it is already a request/response protocol: start a run, read the
 pending review, answer it. Putting HTTP there makes the UI replaceable and the agent portable
-(a FastAPI port implements `contracts/openapi-v1.json` and the screen does not change).
+(a FastAPI port implements the OpenAPI document the API serves at `/openapi/v1.json` and the
+screen does not change).
 
 ## Evidence
 

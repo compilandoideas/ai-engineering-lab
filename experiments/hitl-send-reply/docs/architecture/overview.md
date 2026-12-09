@@ -9,7 +9,7 @@ Browser (Blazor WebAssembly)            knows only the HTTP contract (Contracts)
 Web server (HitlSendReply.Web)          serves the client; YARP forwards /api to "https+http://api" ── the future BFF:
    │  /api/...                          the access token is added here, never in the browser
    ▼
-Agent API (HitlSendReply.Api)           runs, reviews, catalog; contract in contracts/openapi-v1.json
+Agent API (HitlSendReply.Modules.Replies.Api)  runs, reviews, catalog; OpenAPI at /openapi/v1.json
    │  in process
    ▼
 The system (HitlSendReply)              agent (MAF), publish policy, judge
@@ -96,20 +96,20 @@ the API process; a queue is the next step when runs must survive a restart, and 
 ## Layout
 
 ```
-contracts/openapi-v1.json         the HTTP contract, regenerated on build (language-neutral)
-src/backend/HitlSendReply.Domain/          no packages: Result/Error, Tickets/ (ticket, order, idempotency key,
-                                           permissions), Policy/ (decisions, FactChecker), Judge/ (signal), Review/ (verdict)
-src/backend/HitlSendReply.Application/     no framework or model: Abstractions/ (ports: stores, outbox, audit, judge,
-                                           agent, sessions), Policy/ (PublishPolicy), Review/ (gate, human review,
-                                           the one send path, ledger), Runs/ and Tickets/ (commands, queries, handlers,
-                                           validators, errors), Messaging/ and Behaviors/ (handler interfaces, decorators)
-src/backend/HitlSendReply.Infrastructure/  the adapters: Agent/ (MAF agent, tools, resumable runner), Judge/ (LLM judges),
-                                           Llm/ (model settings), InMemory/ (stores, sample tickets), Scripted/ (no-key demo),
-                                           Pipeline (wires one run), RunSessionFactory
-src/backend/HitlSendReply.Presentation/    minimal API: Endpoints/ (one IEndpoint per area), Results/ (Result → ProblemDetails)
-src/backend/HitlSendReply.Api/             the host: Program.cs composes the layers and generates the OpenAPI document
-src/backend/HitlSendReply.Contracts/       request and response records; references nothing
-src/backend/HitlSendReply.Evals/           judge measurement over eval/datasets/
+src/backend/modules/Replies/      the Replies module, one project per layer (HitlSendReply.Modules.Replies.<Layer>)
+  .Domain/          no packages: Result/Error, Tickets/ (ticket, order, idempotency key, permissions),
+                    Policy/ (decisions, FactChecker), Judge/ (signal), Review/ (verdict)
+  .Application/     no framework or model: Abstractions/ (ports: stores, outbox, audit, judge, agent, sessions),
+                    Policy/ (PublishPolicy), Review/ (gate, human review, the one send path, ledger),
+                    Runs/ and Tickets/ (commands, queries, handlers, validators, errors),
+                    Messaging/ and Behaviors/ (handler interfaces, decorators)
+  .Infrastructure/  the adapters: Agent/ (MAF agent, tools, resumable runner), Judge/ (LLM judges),
+                    Llm/ (model settings), InMemory/ (stores, sample tickets), Scripted/ (no-key demo),
+                    Pipeline (wires one run), RunSessionFactory
+  .Presentation/    minimal API: Endpoints/ (one IEndpoint per area), Results/ (Result -> ProblemDetails)
+  .Evals/           judge measurement over eval/datasets/
+  .Api/             the host: Program.cs composes the layers and generates the OpenAPI document
+src/shared/HitlSendReply.Contracts/  request and response records shared by the API and the UI; references nothing
 src/frontend/HitlSendReply.Web/        serves the client, forwards /api with YARP (future BFF)
   Mailbox/      simulated inbox: InboundEmail, EmailReply, MailboxDbContext + migrations, webhook notifier,
                 PendingReplyTracker, endpoints

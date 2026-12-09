@@ -16,7 +16,8 @@ dotnet run --project HitlSendReply.AppHost   # dashboard URL with its login toke
 The Aspire dashboard shows postgres, api and web; the inbox is at `http://localhost:5090`. New email from `li.wang@example.com` (English) or
 `mateo.rojas@example.com` (Spanish) → the agent's reply waits under the email → Approve, Edit or
 Reject; the list shows where each reply stands. EN/ES and light/dark are in the top bar. The API contract is at
-`http://localhost:5080/openapi/v1.json`.
+`http://localhost:5080/openapi/v1.json`, generated from the endpoints;
+in Development, Scalar shows it as interactive documentation at `http://localhost:5080/scalar`.
 
 In Rider: run the `http` profile of `HitlSendReply.AppHost`; with Rider's Aspire plugin, debugging
 it also debugs Api and Web.
@@ -60,6 +61,6 @@ Without a key, the designed scenario for the matched ticket plays the agent.
 Measure the judge (needs a key; writes `results/<timestamp>-<lang>-<model>.json`):
 
 ```bash
-dotnet run --project src/backend/HitlSendReply.Evals -- evaluate --lang en --runs 3              # development set
-dotnet run --project src/backend/HitlSendReply.Evals -- evaluate --lang es --runs 3 --set blind  # blind set (eval/datasets/blind.<lang>.jsonl)
+dotnet run --project src/backend/modules/Replies/HitlSendReply.Modules.Replies.Evals -- evaluate --lang en --runs 3              # development set
+dotnet run --project src/backend/modules/Replies/HitlSendReply.Modules.Replies.Evals -- evaluate --lang es --runs 3 --set blind  # blind set (eval/datasets/blind.<lang>.jsonl)
 ```
