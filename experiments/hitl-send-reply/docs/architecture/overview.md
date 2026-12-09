@@ -9,7 +9,7 @@ Browser (Blazor WebAssembly)            knows only the HTTP contract (Contracts)
 Web server (HitlSendReply.Web)          serves the client; YARP forwards /api to "https+http://api" ── the future BFF:
    │  /api/...                          the access token is added here, never in the browser
    ▼
-Agent API (HitlSendReply.Api)           runs, reviews, catalog; OpenAPI at /openapi/v1.json
+Agent API (HitlSendReply.Modules.Replies.Api)  runs, reviews, catalog; OpenAPI at /openapi/v1.json
    │  in process
    ▼
 The system (HitlSendReply)              agent (MAF), publish policy, judge
@@ -108,7 +108,7 @@ src/backend/modules/Replies/      the Replies module, one project per layer (Hit
                     Pipeline (wires one run), RunSessionFactory
   .Presentation/    minimal API: Endpoints/ (one IEndpoint per area), Results/ (Result -> ProblemDetails)
   .Evals/           judge measurement over eval/datasets/
-  HitlSendReply.Api/  the host: Program.cs composes the layers and generates the OpenAPI document
+  .Api/             the host: Program.cs composes the layers and generates the OpenAPI document
 src/shared/HitlSendReply.Contracts/  request and response records shared by the API and the UI; references nothing
 src/frontend/HitlSendReply.Web/        serves the client, forwards /api with YARP (future BFF)
   Mailbox/      simulated inbox: InboundEmail, EmailReply, MailboxDbContext + migrations, webhook notifier,

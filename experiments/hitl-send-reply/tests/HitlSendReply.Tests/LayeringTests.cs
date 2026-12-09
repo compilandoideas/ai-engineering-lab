@@ -1,6 +1,6 @@
 using System.Reflection;
 using NetArchTest.Rules;
-using HitlSendReply.Api;
+using HitlSendReply.Modules.Replies.Api;
 using HitlSendReply.Contracts;
 using HitlSendReply.Modules.Replies.Presentation.Endpoints;
 using HitlSendReply.Web.Client.Api;

@@ -7,7 +7,7 @@ Status: Accepted
 The backend is split into four layers, one project each, and a host that only composes them:
 
 ```
-HitlSendReply.Api            host: composition only (Program.cs), OpenAPI generation
+HitlSendReply.Modules.Replies.Api  host: composition only (Program.cs), OpenAPI generation
   ├─► HitlSendReply.Modules.Replies.Presentation    minimal API endpoints, one IEndpoint per area; Result → ProblemDetails
   │     └─► HitlSendReply.Modules.Replies.Application
   └─► HitlSendReply.Modules.Replies.Infrastructure  MAF agent and runner, LLM judges, model client, in-memory stores, scripted demo
