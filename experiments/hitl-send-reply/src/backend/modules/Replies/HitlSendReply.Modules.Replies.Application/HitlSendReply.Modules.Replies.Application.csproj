@@ -13,13 +13,4 @@
   <ItemGroup>
     <InternalsVisibleTo Include="HitlSendReply.Tests" />
   </ItemGroup>
-  <ItemGroup>
-    <Using Include="HitlSendReply.Common.Domain" />
-    <Using Include="HitlSendReply.Modules.Replies.Domain.Tickets" />
-    <Using Include="HitlSendReply.Modules.Replies.Domain.Publishing" />
-    <Using Include="HitlSendReply.Modules.Replies.Application.Abstractions" />
-    <Using Include="HitlSendReply.Modules.Replies.Application.Publishing" />
-    <Using Include="HitlSendReply.Modules.Replies.Application.Runs" />
-    <Using Include="HitlSendReply.Common.Application.Messaging" />
-  </ItemGroup>
 </Project>

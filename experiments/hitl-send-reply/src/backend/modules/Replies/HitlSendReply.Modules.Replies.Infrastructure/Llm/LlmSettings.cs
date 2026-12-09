@@ -1,5 +1,7 @@
 using System.ClientModel;
 using Microsoft.Extensions.AI;
+using HitlSendReply.Modules.Replies.Application.Abstractions;
+using HitlSendReply.Modules.Replies.Infrastructure.Judge;
 using OpenAI;
 
 namespace HitlSendReply.Modules.Replies.Infrastructure.Llm;

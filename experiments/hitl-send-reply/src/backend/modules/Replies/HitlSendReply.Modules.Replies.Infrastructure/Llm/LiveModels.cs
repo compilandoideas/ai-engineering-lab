@@ -1,4 +1,5 @@
 using Microsoft.Extensions.AI;
+using HitlSendReply.Modules.Replies.Application.Abstractions;
 
 namespace HitlSendReply.Modules.Replies.Infrastructure.Llm;
 

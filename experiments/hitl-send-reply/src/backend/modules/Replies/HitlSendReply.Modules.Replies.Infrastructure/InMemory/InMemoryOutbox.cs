@@ -1,4 +1,6 @@
 using System.Collections.Concurrent;
+using HitlSendReply.Modules.Replies.Application.Abstractions;
+using HitlSendReply.Modules.Replies.Domain.Tickets;
 
 namespace HitlSendReply.Modules.Replies.Infrastructure.InMemory;
 

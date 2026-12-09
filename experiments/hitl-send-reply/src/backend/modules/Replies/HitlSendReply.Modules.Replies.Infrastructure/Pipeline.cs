@@ -1,6 +1,11 @@
 using Microsoft.Agents.AI;
 using Microsoft.Extensions.AI;
-using HitlSendReply.Contracts;
+using HitlSendReply.Contracts.Replies;
+using HitlSendReply.Modules.Replies.Application.Abstractions;
+using HitlSendReply.Modules.Replies.Application.Publishing;
+using HitlSendReply.Modules.Replies.Domain.Tickets;
+using HitlSendReply.Modules.Replies.Infrastructure.Agent;
+using HitlSendReply.Modules.Replies.Infrastructure.InMemory;
 
 namespace HitlSendReply.Modules.Replies.Infrastructure;
 

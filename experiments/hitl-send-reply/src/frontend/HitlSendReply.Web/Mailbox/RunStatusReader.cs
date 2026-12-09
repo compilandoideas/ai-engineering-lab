@@ -1,6 +1,6 @@
 using System.Net;
 using System.Net.Http.Json;
-using HitlSendReply.Contracts;
+using HitlSendReply.Contracts.Replies;
 using HitlSendReply.Web.Client.Mailbox;
 
 namespace HitlSendReply.Web.Mailbox;

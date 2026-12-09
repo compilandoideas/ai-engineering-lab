@@ -1,3 +1,6 @@
+using HitlSendReply.Modules.Replies.Application.Abstractions;
+using HitlSendReply.Modules.Replies.Domain.Publishing;
+
 
 namespace HitlSendReply.Tests.Fakes;
 

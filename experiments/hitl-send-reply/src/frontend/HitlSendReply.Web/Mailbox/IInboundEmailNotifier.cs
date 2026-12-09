@@ -1,4 +1,4 @@
-using HitlSendReply.Contracts;
+using HitlSendReply.Contracts.Replies;
 
 namespace HitlSendReply.Web.Mailbox;
 

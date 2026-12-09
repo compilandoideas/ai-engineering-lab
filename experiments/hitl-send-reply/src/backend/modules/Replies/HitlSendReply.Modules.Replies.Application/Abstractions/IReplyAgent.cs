@@ -1,3 +1,5 @@
+using HitlSendReply.Modules.Replies.Domain.Publishing;
+
 namespace HitlSendReply.Modules.Replies.Application.Abstractions;
 
 public enum ReplyRunStatus { AwaitingReview, Completed }

@@ -11,11 +11,4 @@
   <ItemGroup>
     <InternalsVisibleTo Include="HitlSendReply.Tests" />
   </ItemGroup>
-  <ItemGroup>
-    <Using Include="HitlSendReply.Common.Domain" />
-    <Using Include="HitlSendReply.Common.Application.Messaging" />
-    <Using Include="HitlSendReply.Common.Presentation.Endpoints" />
-    <Using Include="HitlSendReply.Modules.Replies.Presentation.Endpoints" />
-    <Using Include="HitlSendReply.Common.Presentation.Results" />
-  </ItemGroup>
 </Project>

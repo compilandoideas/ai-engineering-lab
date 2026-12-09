@@ -1,6 +1,6 @@
 using HitlSendReply.Common.Application;
+using HitlSendReply.Common.Presentation.Endpoints;
 using HitlSendReply.Common.Presentation.Exceptions;
-using HitlSendReply.Modules.Replies.Application;
 using HitlSendReply.Modules.Replies.Infrastructure;
 using Scalar.AspNetCore;
 
@@ -17,9 +17,8 @@ builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
 builder.Services.AddApplication([HitlSendReply.Modules.Replies.Application.AssemblyReference.Assembly]);
 builder.Services.AddEndpoints(HitlSendReply.Modules.Replies.Presentation.AssemblyReference.Assembly);
 
-// Replies module.
-builder.Services.AddRepliesApplication();
-builder.Services.AddInfrastructure();
+// Modules.
+builder.Services.AddRepliesModule();
 
 var app = builder.Build();
 

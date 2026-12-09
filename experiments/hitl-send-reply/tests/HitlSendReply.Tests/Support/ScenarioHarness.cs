@@ -1,4 +1,8 @@
 using Microsoft.Extensions.AI;
+using HitlSendReply.Modules.Replies.Application.Abstractions;
+using HitlSendReply.Modules.Replies.Domain.Tickets;
+using HitlSendReply.Modules.Replies.Infrastructure.Scripted;
+using HitlSendReply.Modules.Replies.Infrastructure;
 
 namespace HitlSendReply.Tests.Support;
 

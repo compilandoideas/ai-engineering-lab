@@ -1,6 +1,13 @@
-using HitlSendReply.Contracts;
+using HitlSendReply.Common.Application.Messaging;
+using HitlSendReply.Common.Domain;
+using HitlSendReply.Contracts.Replies;
+using HitlSendReply.Modules.Replies.Application.Abstractions;
+using HitlSendReply.Modules.Replies.Domain.Tickets;
 
-namespace HitlSendReply.Modules.Replies.Application.Tickets.ListTickets;
+namespace HitlSendReply.Modules.Replies.Application.Tickets;
+
+/// <summary>The sample tickets in one language: the inbox offers them as senders for a new email.</summary>
+public sealed record ListTicketsQuery(string? Lang) : IQuery<IReadOnlyList<TicketDto>>;
 
 internal sealed class ListTicketsQueryHandler(ITicketDirectory directory) : IQueryHandler<ListTicketsQuery, IReadOnlyList<TicketDto>>
 {

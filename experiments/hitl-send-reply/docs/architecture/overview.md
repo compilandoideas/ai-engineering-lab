@@ -96,7 +96,7 @@ the API process; a queue is the next step when runs must survive a restart, and 
 ## Layout
 
 ```
-src/backend/api/HitlSendReply.Api/   the host: Program.cs composes common and every module; OpenAPI and Scalar
+src/frontend/api/HitlSendReply.Api/   the host: Program.cs composes common and every module; OpenAPI and Scalar
 src/backend/common/               what every module shares, one project per layer; never references a module
   HitlSendReply.Common.Domain/        Result, Error, ErrorType, ValidationError; no packages
   HitlSendReply.Common.Application/   Messaging/ (ICommand, IQuery, handlers), Behaviors/ (validation, logging,
@@ -106,21 +106,24 @@ src/backend/common/               what every module shares, one project per laye
 src/backend/modules/Replies/      the Replies module, one project per layer (HitlSendReply.Modules.Replies.<Layer>)
   .Domain/          no packages: Tickets/ (ticket, order, idempotency key, permissions),
                     Publishing/ (policy decisions, FactChecker, judge signal, human verdict)
-  .Application/     no framework or model: one folder per use case (Runs/ReceiveInboundEmail, Runs/ReviewRun,
-                    Runs/GetRun, Tickets/ListTickets: command or query, validator, handler), Runs/ (what the
-                    run use cases share: store, mapper, errors), Publishing/ (PublishPolicy, gate, human
-                    review, the one send path, ledger), Abstractions/ (ports: stores, outbox, audit, judge, agent)
+  .Application/     no framework or model. One folder per aggregate, one file per use case with its command or
+                    query, validator and handler: Runs/ (ReceiveInboundEmailCommand, ReviewRunCommand, GetRunQuery,
+                    and what they share: store, mapper, errors, inbound email log, ticket matcher),
+                    Tickets/ (ListTicketsQuery). Publishing/ (PublishPolicy, gate, human review, the one send path,
+                    ledger), Abstractions/ (ports: stores, outbox, audit, judge, agent)
   .Infrastructure/  the adapters: Agent/ (MAF agent, tools, resumable runner), Judge/ (LLM judges),
                     Llm/ (model settings), InMemory/ (stores, sample tickets), Scripted/ (no-key demo),
-                    Pipeline (wires one run), RunSessionFactory
-  .Presentation/    minimal API: Endpoints/ (one IEndpoint per area)
+                    Pipeline (wires one run), RunSessionFactory, RepliesModule (AddRepliesModule: the module's
+                    registration)
+  .Presentation/    RepliesEndpoints: one IEndpoint with the module's groups (inbound-emails, runs, tickets)
   .Evals/           judge measurement over eval/datasets/
-src/shared/HitlSendReply.Contracts/  request and response records shared by the API and the UI; references nothing
+src/shared/HitlSendReply.Contracts/  request and response records shared by the API and the UI, one folder per module
+                                     (Replies/: RepliesRequests, RepliesResponses); references nothing
 src/frontend/HitlSendReply.Web/        serves the client, forwards /api with YARP (future BFF)
   Mailbox/      simulated inbox: InboundEmail, EmailReply, MailboxDbContext + migrations, webhook notifier,
                 PendingReplyTracker, endpoints
 src/frontend/HitlSendReply.Web.Client/ the screens: Pages/Inbox (the mail-style inbox), Components/, Api/, Mailbox/, Localization/
-tests/HitlSendReply.Tests/        174 tests, one folder per area; Support/ holds the seven designed scenarios (they run in EN and ES;
+tests/HitlSendReply.Tests/        177 tests, one folder per area; Support/ holds the seven designed scenarios (they run in EN and ES;
                                   Mailbox/ runs against Postgres in Testcontainers; skipped, with the reason, without Docker)
 HitlSendReply.AppHost/            Aspire: postgres (database "mailbox"), api, web
 HitlSendReply.ServiceDefaults/    telemetry, /health and /alive, service discovery, resilience

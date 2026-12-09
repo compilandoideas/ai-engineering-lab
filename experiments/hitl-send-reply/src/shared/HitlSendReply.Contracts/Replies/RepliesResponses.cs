@@ -1,6 +1,16 @@
 using System.Text.Json.Serialization;
 
-namespace HitlSendReply.Contracts;
+namespace HitlSendReply.Contracts.Replies;
+
+[JsonConverter(typeof(JsonStringEnumConverter<InboundEmailStatus>))]
+public enum InboundEmailStatus { Started, Unmatched, Duplicate }
+
+/// <summary>
+/// Started: the run is registered and starts in the background (202; read it at /api/runs/{RunId},
+/// status Starting until the agent has drafted). Unmatched: no ticket for this email. Duplicate:
+/// RunId of the first delivery.
+/// </summary>
+public sealed record InboundEmailResult(InboundEmailStatus Status, string? RunId, string? TicketId, string? Reason);
 
 [JsonConverter(typeof(JsonStringEnumConverter<RunMode>))]
 /// <summary>Live: a real model drafts. Scenario: no model is configured and a designed case plays the agent.</summary>
@@ -8,12 +18,6 @@ public enum RunMode { Scenario, Live }
 
 [JsonConverter(typeof(JsonStringEnumConverter<RunStatus>))]
 public enum RunStatus { AwaitingReview, Completed, Starting, Failed }
-
-/// <summary>
-/// A person's verdict on one pending review. A rejection needs a reason: the agent reads it to
-/// rewrite. EditedText approves the reviewer's own version, which passes the deterministic rules again.
-/// </summary>
-public sealed record ReviewRequest(bool Approved, string? Reason, string Reviewer, string? EditedText = null);
 
 /// <summary>What the policy decided and why. Outcome: Block, NeedsHuman or AutoSend.</summary>
 public sealed record DecisionDto(string Outcome, string Stage, string Reason);
@@ -39,3 +43,7 @@ public sealed record RunDto(
     IReadOnlyList<AuditEntryDto> Audit,
     string AgentReply,
     string? Error = null);
+
+public sealed record OrderDto(string Id, string Status, DateOnly? ShippedOn, DateOnly? EstimatedDelivery, decimal Total, string Currency);
+
+public sealed record TicketDto(string Id, string CustomerAddress, string Channel, bool IsClosed, string Language, OrderDto Order);

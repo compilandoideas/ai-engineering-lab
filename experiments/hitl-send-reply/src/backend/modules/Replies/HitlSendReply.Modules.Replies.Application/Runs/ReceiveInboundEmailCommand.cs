@@ -1,7 +1,23 @@
 using Microsoft.Extensions.Logging;
-using HitlSendReply.Contracts;
+using FluentValidation;
+using HitlSendReply.Common.Application.Messaging;
+using HitlSendReply.Common.Domain;
+using HitlSendReply.Contracts.Replies;
+using HitlSendReply.Modules.Replies.Application.Abstractions;
 
-namespace HitlSendReply.Modules.Replies.Application.Runs.ReceiveInboundEmail;
+namespace HitlSendReply.Modules.Replies.Application.Runs;
+
+/// <summary>An email that arrived for support. It becomes a run on its ticket.</summary>
+public sealed record ReceiveInboundEmailCommand(string EmailId, string From, string Subject, string Body) : ICommand<InboundEmailResult>;
+
+internal sealed class ReceiveInboundEmailCommandValidator : AbstractValidator<ReceiveInboundEmailCommand>
+{
+    public ReceiveInboundEmailCommandValidator()
+    {
+        RuleFor(c => c.EmailId).NotEmpty().WithMessage("emailId is required.");
+        RuleFor(c => c.From).NotEmpty().WithMessage("from is required.");
+    }
+}
 
 /// <summary>
 /// An inbound email becomes a run on its ticket. Sent by the webhook today; a queue consumer

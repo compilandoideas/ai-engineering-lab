@@ -1,3 +1,5 @@
+using HitlSendReply.Modules.Replies.Domain.Tickets;
+
 
 namespace HitlSendReply.Modules.Replies.Domain.Publishing;
 

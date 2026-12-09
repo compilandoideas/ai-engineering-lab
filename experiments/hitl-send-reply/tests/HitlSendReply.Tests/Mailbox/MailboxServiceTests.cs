@@ -1,10 +1,11 @@
-using HitlSendReply.Contracts;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging.Abstractions;
+using HitlSendReply.Contracts.Replies;
 using HitlSendReply.Tests.Fakes;
 using HitlSendReply.Web.Client.Mailbox;
 using HitlSendReply.Web.Mailbox;
-using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Logging.Abstractions;
 using Testcontainers.PostgreSql;
+using Xunit;
 
 namespace HitlSendReply.Tests.Mailbox;
 

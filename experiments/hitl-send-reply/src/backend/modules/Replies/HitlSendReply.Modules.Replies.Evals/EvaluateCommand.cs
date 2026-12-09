@@ -1,4 +1,6 @@
 using System.Text.Json;
+using HitlSendReply.Modules.Replies.Domain.Tickets;
+using HitlSendReply.Modules.Replies.Infrastructure.Llm;
 
 namespace HitlSendReply.Modules.Replies.Evals;
 

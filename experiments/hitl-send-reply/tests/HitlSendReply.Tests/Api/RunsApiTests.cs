@@ -2,7 +2,13 @@ using System.Net.Http.Json;
 using System.Net;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Extensions.DependencyInjection;
-using HitlSendReply.Contracts;
+using HitlSendReply.Contracts.Replies;
+using HitlSendReply.Modules.Replies.Application.Abstractions;
+using HitlSendReply.Modules.Replies.Domain.Tickets;
+using HitlSendReply.Modules.Replies.Infrastructure.Llm;
+using HitlSendReply.Modules.Replies.Infrastructure;
+using HitlSendReply.Tests.Support;
+using Xunit;
 
 namespace HitlSendReply.Tests.Api;
 

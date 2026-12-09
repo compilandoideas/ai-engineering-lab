@@ -1,6 +1,7 @@
 using System.Collections.Concurrent;
 using System.Text.Json.Serialization;
 using System.Text.Json;
+using HitlSendReply.Modules.Replies.Application.Abstractions;
 
 namespace HitlSendReply.Modules.Replies.Infrastructure.InMemory;
 

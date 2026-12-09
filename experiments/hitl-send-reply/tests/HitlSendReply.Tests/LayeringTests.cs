@@ -1,11 +1,16 @@
 using System.Reflection;
-using NetArchTest.Rules;
 using HitlSendReply.Api;
-using HitlSendReply.Contracts;
 using HitlSendReply.Common.Application;
+using HitlSendReply.Common.Domain;
 using HitlSendReply.Common.Presentation.Endpoints;
-using HitlSendReply.Modules.Replies.Presentation.Endpoints;
+using HitlSendReply.Contracts.Replies;
+using HitlSendReply.Modules.Replies.Application.Publishing;
+using HitlSendReply.Modules.Replies.Domain.Tickets;
+using HitlSendReply.Modules.Replies.Infrastructure.Agent;
+using HitlSendReply.Modules.Replies.Presentation;
 using HitlSendReply.Web.Client.Api;
+using NetArchTest.Rules;
+using Xunit;
 
 namespace HitlSendReply.Tests;
 
@@ -21,7 +26,7 @@ public class LayeringTests
     private static readonly Assembly Domain = typeof(Ticket).Assembly;
     private static readonly Assembly Application = typeof(PublishPolicy).Assembly;
     private static readonly Assembly Infrastructure = typeof(SupportRunner).Assembly;
-    private static readonly Assembly Presentation = typeof(RunEndpoints).Assembly;
+    private static readonly Assembly Presentation = typeof(RepliesEndpoints).Assembly;
     private static readonly Assembly Api = typeof(ApiMarker).Assembly;
     private static readonly Assembly Contract = typeof(RunDto).Assembly;
     private static readonly Assembly CommonDomain = typeof(Result).Assembly;

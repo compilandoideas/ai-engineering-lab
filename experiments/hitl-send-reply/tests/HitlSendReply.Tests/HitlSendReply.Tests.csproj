@@ -18,29 +18,10 @@
     <ProjectReference Include="..\..\src\backend\modules\Replies\HitlSendReply.Modules.Replies.Application\HitlSendReply.Modules.Replies.Application.csproj" />
     <ProjectReference Include="..\..\src\backend\modules\Replies\HitlSendReply.Modules.Replies.Infrastructure\HitlSendReply.Modules.Replies.Infrastructure.csproj" />
     <ProjectReference Include="..\..\src\backend\modules\Replies\HitlSendReply.Modules.Replies.Presentation\HitlSendReply.Modules.Replies.Presentation.csproj" />
-    <ProjectReference Include="..\..\src\backend\api\HitlSendReply.Api\HitlSendReply.Api.csproj" />
+    <ProjectReference Include="..\..\src\frontend\api\HitlSendReply.Api\HitlSendReply.Api.csproj" />
     <ProjectReference Include="..\..\src\shared\HitlSendReply.Contracts\HitlSendReply.Contracts.csproj" />
     <ProjectReference Include="..\..\src\backend\modules\Replies\HitlSendReply.Modules.Replies.Evals\HitlSendReply.Modules.Replies.Evals.csproj" />
     <ProjectReference Include="..\..\src\frontend\HitlSendReply.Web\HitlSendReply.Web.csproj" />
     <ProjectReference Include="..\..\src\frontend\HitlSendReply.Web.Client\HitlSendReply.Web.Client.csproj" />
-  </ItemGroup>
-  <ItemGroup>
-    <Using Include="Xunit" />
-  </ItemGroup>
-  <ItemGroup>
-    <Using Include="HitlSendReply.Common.Domain" />
-    <Using Include="HitlSendReply.Modules.Replies.Domain.Tickets" />
-    <Using Include="HitlSendReply.Modules.Replies.Domain.Publishing" />
-    <Using Include="HitlSendReply.Modules.Replies.Application.Abstractions" />
-    <Using Include="HitlSendReply.Modules.Replies.Application.Publishing" />
-    <Using Include="HitlSendReply.Modules.Replies.Application.Runs" />
-    <Using Include="HitlSendReply.Modules.Replies.Application.Runs.ReceiveInboundEmail" />
-    <Using Include="HitlSendReply.Modules.Replies.Infrastructure.Agent" />
-    <Using Include="HitlSendReply.Modules.Replies.Infrastructure.Judge" />
-    <Using Include="HitlSendReply.Modules.Replies.Infrastructure.Llm" />
-    <Using Include="HitlSendReply.Modules.Replies.Infrastructure.InMemory" />
-    <Using Include="HitlSendReply.Modules.Replies.Infrastructure.Scripted" />
-    <Using Include="HitlSendReply.Modules.Replies.Infrastructure" />
-    <Using Include="HitlSendReply.Tests.Support" />
   </ItemGroup>
 </Project>

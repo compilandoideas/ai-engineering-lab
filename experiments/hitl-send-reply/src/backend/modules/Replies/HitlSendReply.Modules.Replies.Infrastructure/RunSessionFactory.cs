@@ -1,4 +1,8 @@
-using HitlSendReply.Contracts;
+using HitlSendReply.Contracts.Replies;
+using HitlSendReply.Modules.Replies.Application.Abstractions;
+using HitlSendReply.Modules.Replies.Domain.Tickets;
+using HitlSendReply.Modules.Replies.Infrastructure.Llm;
+using HitlSendReply.Modules.Replies.Infrastructure.Scripted;
 
 namespace HitlSendReply.Modules.Replies.Infrastructure;
 

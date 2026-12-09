@@ -1,3 +1,4 @@
+using HitlSendReply.Modules.Replies.Domain.Tickets;
 using HitlSendReply.Modules.Replies.Evals;
 
 if (args.FirstOrDefault()?.ToLowerInvariant() != "evaluate")

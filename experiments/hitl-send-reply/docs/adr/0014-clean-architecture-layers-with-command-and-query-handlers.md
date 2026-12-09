@@ -11,7 +11,7 @@ HitlSendReply.Api  host: composition only (Program.cs), OpenAPI at runtime
   ├─► HitlSendReply.Modules.Replies.Presentation    minimal API endpoints, one IEndpoint per area
   │     └─► HitlSendReply.Modules.Replies.Application
   └─► HitlSendReply.Modules.Replies.Infrastructure  MAF agent and runner, LLM judges, model client, in-memory stores, scripted demo
-        └─► HitlSendReply.Modules.Replies.Application  one folder per use case, the policy and review rules, ports
+        └─► HitlSendReply.Modules.Replies.Application  one file per use case, the policy and review rules, ports
               └─► HitlSendReply.Modules.Replies.Domain  tickets, verdicts, fact checking; no packages
 
 Each module layer references the common layer of the same name (HitlSendReply.Common.Domain,

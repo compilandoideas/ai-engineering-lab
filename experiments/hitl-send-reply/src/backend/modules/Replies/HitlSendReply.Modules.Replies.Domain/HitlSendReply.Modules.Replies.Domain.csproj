@@ -7,9 +7,4 @@
   <ItemGroup>
     <InternalsVisibleTo Include="HitlSendReply.Tests" />
   </ItemGroup>
-  <ItemGroup>
-    <Using Include="HitlSendReply.Common.Domain" />
-    <Using Include="HitlSendReply.Modules.Replies.Domain.Tickets" />
-    <Using Include="HitlSendReply.Modules.Replies.Domain.Publishing" />
-  </ItemGroup>
 </Project>

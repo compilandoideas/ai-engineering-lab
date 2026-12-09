@@ -1,3 +1,6 @@
+using HitlSendReply.Modules.Replies.Application.Abstractions;
+using HitlSendReply.Modules.Replies.Domain.Tickets;
+
 namespace HitlSendReply.Modules.Replies.Infrastructure.InMemory;
 
 public sealed class SampleTicketDirectory : ITicketDirectory

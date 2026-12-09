@@ -1,7 +1,7 @@
 using System.Collections.Concurrent;
-using HitlSendReply.Contracts;
+using HitlSendReply.Contracts.Replies;
 
-namespace HitlSendReply.Modules.Replies.Application.Runs.ReceiveInboundEmail;
+namespace HitlSendReply.Modules.Replies.Application.Runs;
 
 /// <summary>What each email id produced, kept for the life of the process: the first delivery wins.</summary>
 public sealed class InboundEmailLog
