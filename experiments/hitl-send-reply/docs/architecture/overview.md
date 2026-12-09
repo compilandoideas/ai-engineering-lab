@@ -9,7 +9,7 @@ Browser (Blazor WebAssembly)            knows only the HTTP contract (Contracts)
 Web server (HitlSendReply.Web)          serves the client; YARP forwards /api to "https+http://api" ── the future BFF:
    │  /api/...                          the access token is added here, never in the browser
    ▼
-Agent API (HitlSendReply.Api)           runs, reviews, catalog; contract in contracts/openapi-v1.json
+Agent API (HitlSendReply.Api)           runs, reviews, catalog; OpenAPI at /openapi/v1.json
    │  in process
    ▼
 The system (HitlSendReply)              agent (MAF), publish policy, judge
@@ -96,7 +96,6 @@ the API process; a queue is the next step when runs must survive a restart, and 
 ## Layout
 
 ```
-contracts/openapi-v1.json         the HTTP contract, regenerated on build (language-neutral)
 src/backend/modules/Replies/      the Replies module, one project per layer (HitlSendReply.Modules.Replies.<Layer>)
   .Domain/          no packages: Result/Error, Tickets/ (ticket, order, idempotency key, permissions),
                     Policy/ (decisions, FactChecker), Judge/ (signal), Review/ (verdict)

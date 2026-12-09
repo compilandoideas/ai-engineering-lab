@@ -16,7 +16,8 @@ dotnet run --project HitlSendReply.AppHost   # dashboard URL with its login toke
 The Aspire dashboard shows postgres, api and web; the inbox is at `http://localhost:5090`. New email from `li.wang@example.com` (English) or
 `mateo.rojas@example.com` (Spanish) → the agent's reply waits under the email → Approve, Edit or
 Reject; the list shows where each reply stands. EN/ES and light/dark are in the top bar. The API contract is at
-`http://localhost:5080/openapi/v1.json`.
+`http://localhost:5080/openapi/v1.json`, generated from the endpoints;
+in Development, Scalar shows it as interactive documentation at `http://localhost:5080/scalar`.
 
 In Rider: run the `http` profile of `HitlSendReply.AppHost`; with Rider's Aspire plugin, debugging
 it also debugs Api and Web.

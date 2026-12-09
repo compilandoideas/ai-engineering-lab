@@ -57,5 +57,4 @@ src/         backend/modules/Replies (Domain, Application, Infrastructure, Prese
 tests/       xUnit tests, e2e/ (browser smoke), last-run.txt
 eval/        datasets/ (labeled drafts) and runs/ (real-model runs and judge studies)
 docs/        architecture, ADRs, evaluation, guides, limits, images
-contracts/   openapi-v1.json, regenerated on build
 ```
