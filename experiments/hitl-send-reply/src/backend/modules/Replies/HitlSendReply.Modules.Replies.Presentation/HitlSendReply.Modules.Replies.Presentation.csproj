@@ -5,15 +5,17 @@
     <FrameworkReference Include="Microsoft.AspNetCore.App" />
   </ItemGroup>
   <ItemGroup>
+    <ProjectReference Include="..\..\..\common\HitlSendReply.Common.Presentation\HitlSendReply.Common.Presentation.csproj" />
     <ProjectReference Include="..\HitlSendReply.Modules.Replies.Application\HitlSendReply.Modules.Replies.Application.csproj" />
   </ItemGroup>
   <ItemGroup>
     <InternalsVisibleTo Include="HitlSendReply.Tests" />
   </ItemGroup>
   <ItemGroup>
-    <Using Include="HitlSendReply.Modules.Replies.Domain" />
-    <Using Include="HitlSendReply.Modules.Replies.Application.Messaging" />
+    <Using Include="HitlSendReply.Common.Domain" />
+    <Using Include="HitlSendReply.Common.Application.Messaging" />
+    <Using Include="HitlSendReply.Common.Presentation.Endpoints" />
     <Using Include="HitlSendReply.Modules.Replies.Presentation.Endpoints" />
-    <Using Include="HitlSendReply.Modules.Replies.Presentation.Results" />
+    <Using Include="HitlSendReply.Common.Presentation.Results" />
   </ItemGroup>
 </Project>

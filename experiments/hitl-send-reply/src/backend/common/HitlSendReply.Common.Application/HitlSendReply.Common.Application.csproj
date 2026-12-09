@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Common application: the CQRS mechanics every module uses. The command and query interfaces,
+       the decorators (exception handling, logging, validation) and the registration that scans the
+       modules' handlers. Nothing here knows a module's business. -->
+  <ItemGroup>
+    <ProjectReference Include="..\HitlSendReply.Common.Domain\HitlSendReply.Common.Domain.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="FluentValidation" />
+    <PackageReference Include="FluentValidation.DependencyInjectionExtensions" />
+    <PackageReference Include="Microsoft.Extensions.Logging.Abstractions" />
+    <PackageReference Include="Scrutor" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="HitlSendReply.Tests" />
+  </ItemGroup>
+  <ItemGroup>
+    <Using Include="HitlSendReply.Common.Domain" />
+  </ItemGroup>
+</Project>

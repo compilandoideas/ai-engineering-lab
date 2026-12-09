@@ -7,8 +7,8 @@ All APIs below were compiled and exercised against `Microsoft.Agents.AI` 1.28.0 
 |---|---|---|
 | Tool that always pauses | `new ApprovalRequiredAIFunction(AIFunctionFactory.Create(SendReply, name: "send_reply"))` | `Infrastructure/Agent/SupportTools.cs` |
 | Agent | `ChatClientAgent` + `ChatClientAgentOptions { ChatOptions { Instructions, Tools, AllowMultipleToolCalls = false } }` | `Infrastructure/Agent/SupportAgent.cs` |
-| Policy as the only auto-approval rule | `AsBuilder().UseToolApproval(new ToolApprovalAgentOptions { AutoApprovalRules = [context => AutoApproveAsync(gate, context)], MaxAutoApprovalIterations = 2 })` | `Infrastructure/Agent/SupportAgent.cs`, `Application/Review/ReplyGate.cs` |
-| Block / human decision | `ToolApprovalRequestContent.CreateResponse(approved, reason)`, resumed with `RunAsync(..., session)` | `Infrastructure/Agent/SupportRunner.cs`, `Application/Review/HumanReview.cs` |
+| Policy as the only auto-approval rule | `AsBuilder().UseToolApproval(new ToolApprovalAgentOptions { AutoApprovalRules = [context => AutoApproveAsync(gate, context)], MaxAutoApprovalIterations = 2 })` | `Infrastructure/Agent/SupportAgent.cs`, `Application/Publishing/ReplyGate.cs` |
+| Block / human decision | `ToolApprovalRequestContent.CreateResponse(approved, reason)`, resumed with `RunAsync(..., session)` | `Infrastructure/Agent/SupportRunner.cs`, `Application/Publishing/HumanReview.cs` |
 
 ## Policy is framework-agnostic; MAF is an adapter
 
@@ -16,7 +16,7 @@ The backend is split into layers, one project each ([ADR 0014](../adr/0014-clean
 Microsoft Agent Framework appears in exactly one of them:
 
 ```
-HitlSendReply.Modules.Replies.Api (host) ──► Presentation (endpoints) ──► Application ──► Domain
+HitlSendReply.Api (host) ──► Presentation (endpoints) ──► Application ──► Domain
                        └───► Infrastructure ────────────────┘
                              Agent/ (MAF), Judge/ (LLM), Llm/, InMemory/, Scripted/
 ```

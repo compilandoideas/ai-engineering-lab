@@ -11,11 +11,14 @@
     <PackageReference Include="xunit.runner.visualstudio" />
   </ItemGroup>
   <ItemGroup>
+    <ProjectReference Include="..\..\src\backend\common\HitlSendReply.Common.Presentation\HitlSendReply.Common.Presentation.csproj" />
+    <ProjectReference Include="..\..\src\backend\common\HitlSendReply.Common.Application\HitlSendReply.Common.Application.csproj" />
+    <ProjectReference Include="..\..\src\backend\common\HitlSendReply.Common.Domain\HitlSendReply.Common.Domain.csproj" />
     <ProjectReference Include="..\..\src\backend\modules\Replies\HitlSendReply.Modules.Replies.Domain\HitlSendReply.Modules.Replies.Domain.csproj" />
     <ProjectReference Include="..\..\src\backend\modules\Replies\HitlSendReply.Modules.Replies.Application\HitlSendReply.Modules.Replies.Application.csproj" />
     <ProjectReference Include="..\..\src\backend\modules\Replies\HitlSendReply.Modules.Replies.Infrastructure\HitlSendReply.Modules.Replies.Infrastructure.csproj" />
     <ProjectReference Include="..\..\src\backend\modules\Replies\HitlSendReply.Modules.Replies.Presentation\HitlSendReply.Modules.Replies.Presentation.csproj" />
-    <ProjectReference Include="..\..\src\backend\modules\Replies\HitlSendReply.Modules.Replies.Api\HitlSendReply.Modules.Replies.Api.csproj" />
+    <ProjectReference Include="..\..\src\backend\api\HitlSendReply.Api\HitlSendReply.Api.csproj" />
     <ProjectReference Include="..\..\src\shared\HitlSendReply.Contracts\HitlSendReply.Contracts.csproj" />
     <ProjectReference Include="..\..\src\backend\modules\Replies\HitlSendReply.Modules.Replies.Evals\HitlSendReply.Modules.Replies.Evals.csproj" />
     <ProjectReference Include="..\..\src\frontend\HitlSendReply.Web\HitlSendReply.Web.csproj" />
@@ -25,15 +28,13 @@
     <Using Include="Xunit" />
   </ItemGroup>
   <ItemGroup>
-    <Using Include="HitlSendReply.Modules.Replies.Domain" />
+    <Using Include="HitlSendReply.Common.Domain" />
     <Using Include="HitlSendReply.Modules.Replies.Domain.Tickets" />
-    <Using Include="HitlSendReply.Modules.Replies.Domain.Policy" />
-    <Using Include="HitlSendReply.Modules.Replies.Domain.Judge" />
-    <Using Include="HitlSendReply.Modules.Replies.Domain.Review" />
+    <Using Include="HitlSendReply.Modules.Replies.Domain.Publishing" />
     <Using Include="HitlSendReply.Modules.Replies.Application.Abstractions" />
-    <Using Include="HitlSendReply.Modules.Replies.Application.Policy" />
-    <Using Include="HitlSendReply.Modules.Replies.Application.Review" />
+    <Using Include="HitlSendReply.Modules.Replies.Application.Publishing" />
     <Using Include="HitlSendReply.Modules.Replies.Application.Runs" />
+    <Using Include="HitlSendReply.Modules.Replies.Application.Runs.ReceiveInboundEmail" />
     <Using Include="HitlSendReply.Modules.Replies.Infrastructure.Agent" />
     <Using Include="HitlSendReply.Modules.Replies.Infrastructure.Judge" />
     <Using Include="HitlSendReply.Modules.Replies.Infrastructure.Llm" />

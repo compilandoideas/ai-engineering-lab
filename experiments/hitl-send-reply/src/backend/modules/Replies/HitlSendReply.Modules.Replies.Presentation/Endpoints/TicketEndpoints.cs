@@ -1,12 +1,12 @@
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
-using HitlSendReply.Modules.Replies.Application.Tickets;
+using HitlSendReply.Modules.Replies.Application.Tickets.ListTickets;
 using HitlSendReply.Contracts;
 
 namespace HitlSendReply.Modules.Replies.Presentation.Endpoints;
 
-// Inside the namespace so it wins over HitlSendReply.Modules.Replies.Presentation.Results.
+// Inside the namespace so it wins over HitlSendReply.Common.Presentation.Results.
 using Results = Microsoft.AspNetCore.Http.Results;
 
 /// <summary>Group <c>api/tickets</c>: the sample tickets, which the inbox offers as senders for a new email.</summary>

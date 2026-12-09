@@ -10,7 +10,7 @@
     <PackageReference Include="Aspire.Hosting.PostgreSQL" />
   </ItemGroup>
   <ItemGroup>
-    <ProjectReference Include="..\src\backend\modules\Replies\HitlSendReply.Modules.Replies.Api\HitlSendReply.Modules.Replies.Api.csproj" />
+    <ProjectReference Include="..\src\backend\api\HitlSendReply.Api\HitlSendReply.Api.csproj" />
     <ProjectReference Include="..\src\frontend\HitlSendReply.Web\HitlSendReply.Web.csproj" />
   </ItemGroup>
 </Project>

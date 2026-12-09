@@ -14,7 +14,7 @@ var mailbox = postgres.AddDatabase("mailbox");
 
 // The Agent API reads OPENAI_API_KEY and the LAB_* settings from the environment of this
 // process, so live mode works the same as before; without a key only scenarios run.
-var api = builder.AddProject<Projects.HitlSendReply_Modules_Replies_Api>("api")
+var api = builder.AddProject<Projects.HitlSendReply_Api>("api")
     .WithEnvironment(context =>
     {
         foreach (var name in new[] { "OPENAI_API_KEY", "LAB_LLM_API_KEY", "LAB_LLM_ENDPOINT", "LAB_LLM_MODEL", "LAB_AGENT_MODEL", "LAB_JUDGE_MODEL", "LAB_JUDGE" })

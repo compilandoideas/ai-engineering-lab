@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Common presentation: endpoint discovery (IEndpoint), Result to ProblemDetails and the global
+       exception handler. Nothing here knows a module's business. -->
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\HitlSendReply.Common.Domain\HitlSendReply.Common.Domain.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="HitlSendReply.Tests" />
+  </ItemGroup>
+  <ItemGroup>
+    <Using Include="HitlSendReply.Common.Domain" />
+  </ItemGroup>
+</Project>

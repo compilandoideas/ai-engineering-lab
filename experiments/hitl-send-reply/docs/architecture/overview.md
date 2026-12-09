@@ -9,7 +9,7 @@ Browser (Blazor WebAssembly)            knows only the HTTP contract (Contracts)
 Web server (HitlSendReply.Web)          serves the client; YARP forwards /api to "https+http://api" ── the future BFF:
    │  /api/...                          the access token is added here, never in the browser
    ▼
-Agent API (HitlSendReply.Modules.Replies.Api)  runs, reviews, catalog; OpenAPI at /openapi/v1.json
+Agent API (HitlSendReply.Api)  runs, reviews, catalog; OpenAPI at /openapi/v1.json
    │  in process
    ▼
 The system (HitlSendReply)              agent (MAF), publish policy, judge
@@ -96,19 +96,25 @@ the API process; a queue is the next step when runs must survive a restart, and 
 ## Layout
 
 ```
+src/backend/api/HitlSendReply.Api/   the host: Program.cs composes common and every module; OpenAPI and Scalar
+src/backend/common/               what every module shares, one project per layer; never references a module
+  HitlSendReply.Common.Domain/        Result, Error, ErrorType, ValidationError; no packages
+  HitlSendReply.Common.Application/   Messaging/ (ICommand, IQuery, handlers), Behaviors/ (validation, logging,
+                                      exception decorators), AddApplication (scans each module's handlers)
+  HitlSendReply.Common.Presentation/  Endpoints/ (IEndpoint, discovery), Results/ (Result -> ProblemDetails),
+                                      Exceptions/ (GlobalExceptionHandler)
 src/backend/modules/Replies/      the Replies module, one project per layer (HitlSendReply.Modules.Replies.<Layer>)
-  .Domain/          no packages: Result/Error, Tickets/ (ticket, order, idempotency key, permissions),
-                    Policy/ (decisions, FactChecker), Judge/ (signal), Review/ (verdict)
-  .Application/     no framework or model: Abstractions/ (ports: stores, outbox, audit, judge, agent, sessions),
-                    Policy/ (PublishPolicy), Review/ (gate, human review, the one send path, ledger),
-                    Runs/ and Tickets/ (commands, queries, handlers, validators, errors),
-                    Messaging/ and Behaviors/ (handler interfaces, decorators)
+  .Domain/          no packages: Tickets/ (ticket, order, idempotency key, permissions),
+                    Publishing/ (policy decisions, FactChecker, judge signal, human verdict)
+  .Application/     no framework or model: one folder per use case (Runs/ReceiveInboundEmail, Runs/ReviewRun,
+                    Runs/GetRun, Tickets/ListTickets: command or query, validator, handler), Runs/ (what the
+                    run use cases share: store, mapper, errors), Publishing/ (PublishPolicy, gate, human
+                    review, the one send path, ledger), Abstractions/ (ports: stores, outbox, audit, judge, agent)
   .Infrastructure/  the adapters: Agent/ (MAF agent, tools, resumable runner), Judge/ (LLM judges),
                     Llm/ (model settings), InMemory/ (stores, sample tickets), Scripted/ (no-key demo),
                     Pipeline (wires one run), RunSessionFactory
-  .Presentation/    minimal API: Endpoints/ (one IEndpoint per area), Results/ (Result -> ProblemDetails)
+  .Presentation/    minimal API: Endpoints/ (one IEndpoint per area)
   .Evals/           judge measurement over eval/datasets/
-  .Api/             the host: Program.cs composes the layers and generates the OpenAPI document
 src/shared/HitlSendReply.Contracts/  request and response records shared by the API and the UI; references nothing
 src/frontend/HitlSendReply.Web/        serves the client, forwards /api with YARP (future BFF)
   Mailbox/      simulated inbox: InboundEmail, EmailReply, MailboxDbContext + migrations, webhook notifier,

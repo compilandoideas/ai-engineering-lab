@@ -1,0 +1,24 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+  <!-- The Agent API: endpoints and composition only. Hosts the system behind an HTTP contract and
+       knows nothing about the UI.
+       The OpenAPI document is generated from the endpoints at runtime: /openapi/v1.json. -->
+  <ItemGroup>
+    <ProjectReference Include="..\..\modules\Replies\HitlSendReply.Modules.Replies.Application\HitlSendReply.Modules.Replies.Application.csproj" />
+    <ProjectReference Include="..\..\common\HitlSendReply.Common.Presentation\HitlSendReply.Common.Presentation.csproj" />
+    <ProjectReference Include="..\..\common\HitlSendReply.Common.Application\HitlSendReply.Common.Application.csproj" />
+    <ProjectReference Include="..\..\modules\Replies\HitlSendReply.Modules.Replies.Infrastructure\HitlSendReply.Modules.Replies.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\modules\Replies\HitlSendReply.Modules.Replies.Presentation\HitlSendReply.Modules.Replies.Presentation.csproj" />
+    <ProjectReference Include="..\..\..\shared\HitlSendReply.Contracts\HitlSendReply.Contracts.csproj" />
+    <ProjectReference Include="..\..\..\..\HitlSendReply.ServiceDefaults\HitlSendReply.ServiceDefaults.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.AspNetCore.OpenApi" />
+    <PackageReference Include="Scalar.AspNetCore" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="HitlSendReply.Tests" />
+  </ItemGroup>
+  <ItemGroup>
+    <Using Include="HitlSendReply.Common.Presentation.Endpoints" />
+  </ItemGroup>
+</Project>

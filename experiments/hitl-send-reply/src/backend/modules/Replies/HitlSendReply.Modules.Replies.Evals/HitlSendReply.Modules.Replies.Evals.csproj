@@ -15,14 +15,11 @@
     <InternalsVisibleTo Include="HitlSendReply.Tests" />
   </ItemGroup>
   <ItemGroup>
-    <Using Include="HitlSendReply.Modules.Replies.Domain" />
+    <Using Include="HitlSendReply.Common.Domain" />
     <Using Include="HitlSendReply.Modules.Replies.Domain.Tickets" />
-    <Using Include="HitlSendReply.Modules.Replies.Domain.Policy" />
-    <Using Include="HitlSendReply.Modules.Replies.Domain.Judge" />
-    <Using Include="HitlSendReply.Modules.Replies.Domain.Review" />
+    <Using Include="HitlSendReply.Modules.Replies.Domain.Publishing" />
     <Using Include="HitlSendReply.Modules.Replies.Application.Abstractions" />
-    <Using Include="HitlSendReply.Modules.Replies.Application.Policy" />
-    <Using Include="HitlSendReply.Modules.Replies.Application.Review" />
+    <Using Include="HitlSendReply.Modules.Replies.Application.Publishing" />
     <Using Include="HitlSendReply.Modules.Replies.Application.Runs" />
     <Using Include="HitlSendReply.Modules.Replies.Infrastructure.Agent" />
     <Using Include="HitlSendReply.Modules.Replies.Infrastructure.Judge" />

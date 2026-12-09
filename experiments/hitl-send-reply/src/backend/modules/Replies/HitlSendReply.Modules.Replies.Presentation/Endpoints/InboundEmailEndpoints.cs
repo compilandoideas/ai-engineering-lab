@@ -1,12 +1,12 @@
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
-using HitlSendReply.Modules.Replies.Application.Runs;
+using HitlSendReply.Modules.Replies.Application.Runs.ReceiveInboundEmail;
 using HitlSendReply.Contracts;
 
 namespace HitlSendReply.Modules.Replies.Presentation.Endpoints;
 
-// Inside the namespace so it wins over HitlSendReply.Modules.Replies.Presentation.Results.
+// Inside the namespace so it wins over HitlSendReply.Common.Presentation.Results.
 using Results = Microsoft.AspNetCore.Http.Results;
 
 /// <summary>Group <c>api/inbound-emails</c>: the webhook an email provider calls when support receives an email.</summary>

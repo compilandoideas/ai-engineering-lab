@@ -1,14 +1,15 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <!-- Domain: tickets, the policy's verdicts, fact checking, the judge's signal, the human verdict.
-       No packages and no project references: plain C#, the part a Python port copies first. -->
+       No packages; it references only HitlSendReply.Common.Domain (Result, Error). Plain C#, the part a Python port copies first. -->
+  <ItemGroup>
+    <ProjectReference Include="..\..\..\common\HitlSendReply.Common.Domain\HitlSendReply.Common.Domain.csproj" />
+  </ItemGroup>
   <ItemGroup>
     <InternalsVisibleTo Include="HitlSendReply.Tests" />
   </ItemGroup>
   <ItemGroup>
-    <Using Include="HitlSendReply.Modules.Replies.Domain" />
+    <Using Include="HitlSendReply.Common.Domain" />
     <Using Include="HitlSendReply.Modules.Replies.Domain.Tickets" />
-    <Using Include="HitlSendReply.Modules.Replies.Domain.Policy" />
-    <Using Include="HitlSendReply.Modules.Replies.Domain.Judge" />
-    <Using Include="HitlSendReply.Modules.Replies.Domain.Review" />
+    <Using Include="HitlSendReply.Modules.Replies.Domain.Publishing" />
   </ItemGroup>
 </Project>

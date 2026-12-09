@@ -1,7 +1,9 @@
 using System.Reflection;
 using NetArchTest.Rules;
-using HitlSendReply.Modules.Replies.Api;
+using HitlSendReply.Api;
 using HitlSendReply.Contracts;
+using HitlSendReply.Common.Application;
+using HitlSendReply.Common.Presentation.Endpoints;
 using HitlSendReply.Modules.Replies.Presentation.Endpoints;
 using HitlSendReply.Web.Client.Api;
 
@@ -12,6 +14,7 @@ namespace HitlSendReply.Tests;
 /// Domain and the HTTP contract, never an adapter, the web or a model framework. Presentation
 /// (minimal API endpoints) knows Application, never an adapter. Infrastructure holds Microsoft Agent
 /// Framework and the model clients. Api only composes. The UI reaches the agent through the contract.
+/// Common holds the building blocks every module shares and never knows a module.
 /// </summary>
 public class LayeringTests
 {
@@ -21,6 +24,9 @@ public class LayeringTests
     private static readonly Assembly Presentation = typeof(RunEndpoints).Assembly;
     private static readonly Assembly Api = typeof(ApiMarker).Assembly;
     private static readonly Assembly Contract = typeof(RunDto).Assembly;
+    private static readonly Assembly CommonDomain = typeof(Result).Assembly;
+    private static readonly Assembly CommonApplication = typeof(ApplicationConfiguration).Assembly;
+    private static readonly Assembly CommonPresentation = typeof(IEndpoint).Assembly;
 
     private static readonly string[] ModelFrameworks = ["Microsoft.Agents.AI", "Microsoft.Extensions.AI", "OpenAI"];
 
@@ -29,11 +35,11 @@ public class LayeringTests
     private static string Name(Assembly assembly) => assembly.GetName().Name!;
 
     [Fact]
-    public void Domain_references_nothing_in_the_solution_nor_a_framework()
+    public void Domain_references_only_the_common_domain_and_no_framework()
     {
         var references = References(Domain);
 
-        Assert.DoesNotContain(references, r => r.StartsWith("HitlSendReply", StringComparison.Ordinal));
+        Assert.DoesNotContain(references, r => r.StartsWith("HitlSendReply", StringComparison.Ordinal) && r != Name(CommonDomain));
         Assert.DoesNotContain(references, r => ModelFrameworks.Any(f => r.StartsWith(f, StringComparison.Ordinal))
             || r.StartsWith("Microsoft.AspNetCore", StringComparison.Ordinal) || r.StartsWith("Microsoft.Extensions", StringComparison.Ordinal));
     }
@@ -127,6 +133,40 @@ public class LayeringTests
                 || r.StartsWith("Npgsql", StringComparison.Ordinal) || r.StartsWith("HitlSendReply.Web", StringComparison.Ordinal)
                 || r == "MudBlazor");
         }
+    }
+
+    [Fact]
+    public void The_common_domain_references_nothing_in_the_solution_nor_a_framework()
+    {
+        var references = References(CommonDomain);
+
+        Assert.DoesNotContain(references, r => r.StartsWith("HitlSendReply", StringComparison.Ordinal));
+        Assert.DoesNotContain(references, r => r.StartsWith("Microsoft.AspNetCore", StringComparison.Ordinal)
+            || r.StartsWith("Microsoft.Extensions", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void Common_never_knows_a_module()
+    {
+        foreach (var assembly in new[] { CommonDomain, CommonApplication, CommonPresentation })
+        {
+            Assert.DoesNotContain(References(assembly), r => r.StartsWith("HitlSendReply.Modules", StringComparison.Ordinal));
+
+            var result = Types.InAssembly(assembly)
+                .ShouldNot().HaveDependencyOn("HitlSendReply.Modules")
+                .GetResult();
+            Assert.True(result.IsSuccessful,
+                $"{Name(assembly)} depends on a module: {string.Join(", ", result.FailingTypeNames ?? [])}");
+        }
+    }
+
+    [Fact]
+    public void The_common_application_knows_no_web_and_no_model_framework()
+    {
+        var references = References(CommonApplication);
+
+        Assert.DoesNotContain(references, r => ModelFrameworks.Any(f => r.StartsWith(f, StringComparison.Ordinal))
+            || r.StartsWith("Microsoft.AspNetCore", StringComparison.Ordinal));
     }
 
     [Fact]

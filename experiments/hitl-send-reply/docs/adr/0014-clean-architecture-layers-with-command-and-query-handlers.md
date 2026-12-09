@@ -7,12 +7,16 @@ Status: Accepted
 The backend is split into four layers, one project each, and a host that only composes them:
 
 ```
-HitlSendReply.Modules.Replies.Api  host: composition only (Program.cs), OpenAPI generation
-  ├─► HitlSendReply.Modules.Replies.Presentation    minimal API endpoints, one IEndpoint per area; Result → ProblemDetails
+HitlSendReply.Api  host: composition only (Program.cs), OpenAPI at runtime
+  ├─► HitlSendReply.Modules.Replies.Presentation    minimal API endpoints, one IEndpoint per area
   │     └─► HitlSendReply.Modules.Replies.Application
   └─► HitlSendReply.Modules.Replies.Infrastructure  MAF agent and runner, LLM judges, model client, in-memory stores, scripted demo
-        └─► HitlSendReply.Modules.Replies.Application  policy, review rules, the one send path, use cases, ports
-              └─► HitlSendReply.Modules.Replies.Domain  tickets, verdicts, fact checking, Result/Error; no packages
+        └─► HitlSendReply.Modules.Replies.Application  one folder per use case, the policy and review rules, ports
+              └─► HitlSendReply.Modules.Replies.Domain  tickets, verdicts, fact checking; no packages
+
+Each module layer references the common layer of the same name (HitlSendReply.Common.Domain,
+.Application, .Presentation): Result/Error, the handler interfaces and decorators, IEndpoint and
+Result → ProblemDetails. Common never references a module.
 ```
 
 - Each use case is a command or a query with its handler (`ICommand`/`ICommandHandler`,
@@ -23,7 +27,7 @@ HitlSendReply.Modules.Replies.Api  host: composition only (Program.cs), OpenAPI 
 - The use cases: `ReceiveInboundEmailCommand`, `ReviewRunCommand`, `GetRunQuery`, `ListTicketsQuery`.
 - The agent is a port (`IReplyAgent`, `IReplyRun`): Application starts and resumes a run and never
   sees a Microsoft Agent Framework type. The review rules that used to live in the MAF runner
-  (record the verdict, authorize the exact text, send an edit) moved to `Application/Review`;
+  (record the verdict, authorize the exact text, send an edit) moved to `Application/Publishing`;
   the runner only relays the answer to the framework.
 - The scripted demo and the seven designed scenarios left the API. The demo (no key needed) is an
   adapter in `Infrastructure/Scripted`; the scenario catalog lives with the tests. `POST /api/runs`
