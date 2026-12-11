@@ -2,9 +2,7 @@ using HitlSendReply.Common.Application.Messaging;
 using HitlSendReply.Common.Domain;
 using HitlSendReply.Contracts.Replies;
 
-namespace HitlSendReply.Modules.Replies.Application.Runs;
-
-public sealed record GetRunQuery(string RunId) : IQuery<RunDto>;
+namespace HitlSendReply.Modules.Replies.Application.Runs.GetRun;
 
 internal sealed class GetRunQueryHandler(RunStore runs) : IQueryHandler<GetRunQuery, RunDto>
 {

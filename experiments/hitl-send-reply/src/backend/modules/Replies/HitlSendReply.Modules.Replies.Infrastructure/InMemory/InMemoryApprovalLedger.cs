@@ -1,13 +1,10 @@
 using System.Collections.Concurrent;
+using HitlSendReply.Modules.Replies.Application.Abstractions;
 using HitlSendReply.Modules.Replies.Domain.Tickets;
 
-namespace HitlSendReply.Modules.Replies.Application.Publishing;
+namespace HitlSendReply.Modules.Replies.Infrastructure.InMemory;
 
-/// <summary>
-/// Who authorized which exact text. The send tool refuses anything that is not here, so even
-/// a call that slips past the framework's approval step cannot publish unreviewed text.
-/// </summary>
-public sealed class ApprovalLedger
+public sealed class InMemoryApprovalLedger : IApprovalLedger
 {
     private readonly ConcurrentDictionary<ReplyKey, string> _authorizations = new();
 

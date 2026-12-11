@@ -38,7 +38,7 @@ public sealed class Pipeline
         clock ??= TimeProvider.System;
         var tickets = SampleTickets.Store(language);
         var outbox = new InMemoryOutbox(clock);
-        var ledger = new ApprovalLedger();
+        var ledger = new InMemoryApprovalLedger();
         var audit = new InMemoryAuditLog(clock, auditPath);
         var reviews = new InMemoryReviewHistory();
         var policy = new PublishPolicy(tickets, AgentPermissions.EmailOnly(SupportAgent.AgentName), outbox, judge,

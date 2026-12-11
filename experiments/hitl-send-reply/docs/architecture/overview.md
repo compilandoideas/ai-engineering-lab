@@ -105,14 +105,16 @@ src/backend/common/               what every module shares, one project per laye
                                       Exceptions/ (GlobalExceptionHandler)
 src/backend/modules/Replies/      the Replies module, one project per layer (HitlSendReply.Modules.Replies.<Layer>)
   .Domain/          no packages: Tickets/ (ticket, order, idempotency key, permissions),
-                    Publishing/ (policy decisions, FactChecker, judge signal, human verdict)
-  .Application/     no framework or model. One folder per aggregate, one file per use case with its command or
-                    query, validator and handler: Runs/ (ReceiveInboundEmailCommand, ReviewRunCommand, GetRunQuery,
-                    and what they share: store, mapper, errors, inbound email log, ticket matcher),
-                    Tickets/ (ListTicketsQuery). Publishing/ (PublishPolicy, gate, human review, the one send path,
-                    ledger), Abstractions/ (ports: stores, outbox, audit, judge, agent)
+                    Publishing/ (PublishRules: the deterministic rules, pure; policy decisions,
+                    FactChecker, judge signal, human verdict)
+  .Application/     no framework or model. One folder per aggregate and, inside, one folder per use case with
+                    its command or query, validator and handler in separate files: Runs/ (ReceiveInboundEmail/,
+                    ReviewRun/, GetRun/, and what they share: store, mapper, errors, inbound email log, ticket matcher),
+                    Tickets/ (ListTickets/). Publishing/ (PublishPolicy: loads ticket and history, applies the rules,
+                    asks the judge; gate, human review, the one send path), Abstractions/ (ports: stores, outbox,
+                    approval ledger, audit, judge, agent)
   .Infrastructure/  the adapters: Agent/ (MAF agent, tools, resumable runner), Judge/ (LLM judges),
-                    Llm/ (model settings), InMemory/ (stores, sample tickets), Scripted/ (no-key demo),
+                    Llm/ (model settings), InMemory/ (stores, approval ledger, sample tickets), Scripted/ (no-key demo),
                     Pipeline (wires one run), RunSessionFactory, RepliesModule (AddRepliesModule: the module's
                     registration)
   .Presentation/    RepliesEndpoints: one IEndpoint with the module's groups (inbound-emails, runs, tickets)

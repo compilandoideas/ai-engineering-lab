@@ -11,8 +11,8 @@ HitlSendReply.Api  host: composition only (Program.cs), OpenAPI at runtime
   ├─► HitlSendReply.Modules.Replies.Presentation    minimal API endpoints, one IEndpoint per area
   │     └─► HitlSendReply.Modules.Replies.Application
   └─► HitlSendReply.Modules.Replies.Infrastructure  MAF agent and runner, LLM judges, model client, in-memory stores, scripted demo
-        └─► HitlSendReply.Modules.Replies.Application  one file per use case, the policy and review rules, ports
-              └─► HitlSendReply.Modules.Replies.Domain  tickets, verdicts, fact checking; no packages
+        └─► HitlSendReply.Modules.Replies.Application  one folder per use case, policy orchestration, review, ports
+              └─► HitlSendReply.Modules.Replies.Domain  tickets, verdicts, publishing rules, fact checking; no packages
 
 Each module layer references the common layer of the same name (HitlSendReply.Common.Domain,
 .Application, .Presentation): Result/Error, the handler interfaces and decorators, IEndpoint and
@@ -24,7 +24,15 @@ Result → ProblemDetails. Common never references a module.
   (unknown run, review still starting, an edited reply that breaks a rule) are results, not
   exceptions. Handlers are registered by assembly scan and wrapped by three decorators: validation
   (FluentValidation), logging and exception handling.
-- The use cases: `ReceiveInboundEmailCommand`, `ReviewRunCommand`, `GetRunQuery`, `ListTicketsQuery`.
+- The use cases: `ReceiveInboundEmailCommand`, `ReviewRunCommand`, `GetRunQuery`, `ListTicketsQuery`,
+  each in its own folder under its aggregate (`Runs/ReviewRun/`, `Tickets/ListTickets/`) with the
+  command or query, validator and handler in separate files. Grouped by aggregate, not by
+  `Commands/` and `Queries/`: what changes together stays together.
+- Each piece sits in the layer of what it is. The deterministic publishing rules (ticket,
+  permissions, duplicate, prior rejection, facts) are pure domain (`Domain/Publishing/PublishRules`);
+  `PublishPolicy` is the application service that loads the ticket and history through ports, applies
+  them and asks the judge. The approval ledger is a store: a port (`IApprovalLedger`) with an
+  in-memory adapter.
 - The agent is a port (`IReplyAgent`, `IReplyRun`): Application starts and resumes a run and never
   sees a Microsoft Agent Framework type. The review rules that used to live in the MAF runner
   (record the verdict, authorize the exact text, send an edit) moved to `Application/Publishing`;

@@ -5,6 +5,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 using HitlSendReply.Contracts.Replies;
 using HitlSendReply.Modules.Replies.Application.Abstractions;
 using HitlSendReply.Modules.Replies.Application.Runs;
+using HitlSendReply.Modules.Replies.Application.Runs.ReceiveInboundEmail;
 using HitlSendReply.Modules.Replies.Domain.Publishing;
 using HitlSendReply.Modules.Replies.Infrastructure.InMemory;
 using HitlSendReply.Modules.Replies.Infrastructure.Llm;

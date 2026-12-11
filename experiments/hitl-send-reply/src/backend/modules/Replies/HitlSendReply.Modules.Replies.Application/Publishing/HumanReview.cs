@@ -12,7 +12,7 @@ public sealed record AgentAnswer(bool Approved, string Reason);
 /// authorizes the exact text a person approved and, for an edit, sends the person's version. The
 /// agent adapter only relays the returned <see cref="AgentAnswer"/> to the agent.
 /// </summary>
-public sealed class HumanReview(ReplyGate gate, ApprovalLedger ledger, IReviewHistory reviews, IAuditLog audit, ReplySender sender)
+public sealed class HumanReview(ReplyGate gate, IApprovalLedger ledger, IReviewHistory reviews, IAuditLog audit, ReplySender sender)
 {
     /// <summary>
     /// Turns an edit that changes nothing into an approval, and refuses an edit that breaks a
