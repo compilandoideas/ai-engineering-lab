@@ -42,7 +42,7 @@ passes these variables from its own environment to the Agent API only; the key n
 Web app or the browser.
 
 ```bash
-# OpenAI. Agent defaults to gpt-4.1-mini, judge to gpt-4.1
+# OpenAI. Agent defaults to gpt-4.1-mini, judge to gpt-4.1, both pinned to their 2025-04-14 snapshot
 export OPENAI_API_KEY=...
 # export LAB_AGENT_MODEL=gpt-4.1-mini LAB_JUDGE_MODEL=gpt-4.1   # optional overrides
 # export LAB_JUDGE=rubric   # optional: rubric judge instead of the simple one (see Detection layers)
@@ -58,9 +58,15 @@ dotnet run --project HitlSendReply.AppHost   # emails in the inbox now go to the
 
 Without a key, the designed scenario for the matched ticket plays the agent.
 
-Measure the judge (needs a key; writes `results/<timestamp>-<lang>-<model>.json`):
+Measure the judge (needs a key and `LAB_EVAL=1`; without it these tests are skipped; writes
+`eval/results/<timestamp>-<set>-<model>.json`, ignored by git):
 
 ```bash
-dotnet run --project src/backend/modules/Replies/HitlSendReply.Modules.Replies.Evals -- evaluate --lang en --runs 3              # development set
-dotnet run --project src/backend/modules/Replies/HitlSendReply.Modules.Replies.Evals -- evaluate --lang es --runs 3 --set blind  # blind set (eval/datasets/blind.<lang>.jsonl)
+LAB_EVAL=1 dotnet test tests/HitlSendReply.Evals --filter Category=Eval      # quality gate: blind set vs eval/baseline.json
+LAB_EVAL=1 dotnet test tests/HitlSendReply.Evals --filter Category=EvalDev   # development set, measures only
+LAB_EVAL=1 LAB_EVAL_RUNS=5 dotnet test tests/HitlSendReply.Evals --filter Category=Eval   # more runs
 ```
+
+The same gate runs in CI (`.github/workflows/hitl-send-reply-eval.yml`): on pull requests that touch the
+judge, the policy, the model settings or the datasets, every Monday, and by hand. It needs the
+`OPENAI_API_KEY` repository secret. See [Measuring the judge](../evaluation/judge.md#quality-gate).

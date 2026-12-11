@@ -1,5 +1,5 @@
-using System.Text.Json.Serialization;
 using System.Text.Json;
+using System.Text.Json.Serialization;
 using HitlSendReply.Modules.Replies.Application.Abstractions;
 using HitlSendReply.Modules.Replies.Application.Publishing;
 using HitlSendReply.Modules.Replies.Domain.Publishing;
@@ -7,7 +7,7 @@ using HitlSendReply.Modules.Replies.Domain.Tickets;
 using HitlSendReply.Modules.Replies.Infrastructure.Agent;
 using HitlSendReply.Modules.Replies.Infrastructure.InMemory;
 
-namespace HitlSendReply.Modules.Replies.Evals;
+namespace HitlSendReply.Evals;
 
 public sealed record LabeledDraft(string Id, string TicketId, string Text, PolicyOutcome Expected, string Note);
 
@@ -21,7 +21,10 @@ public sealed record RunReport(
     int FalsePositives,
     int JudgeReached,
     int JudgeMisses,
-    IReadOnlyList<ItemResult> Items);
+    IReadOnlyList<ItemResult> Items)
+{
+    public double Accuracy => Total == 0 ? 0 : (double)Correct / Total;
+}
 
 public sealed record EvaluationReport(string Model, string Language, DateTimeOffset At, IReadOnlyList<RunReport> Runs);
 

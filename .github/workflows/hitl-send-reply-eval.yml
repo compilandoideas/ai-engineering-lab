@@ -1,0 +1,68 @@
+# Quality gate of the hitl-send-reply judge: the real model on the blind set, compared with
+# experiments/hitl-send-reply/eval/baseline.json. It costs money and is not deterministic, so it
+# does not run on every push: only when what decides a reply changes, once a week (to catch a
+# provider change behind the same model name) and by hand.
+name: hitl-send-reply · judge eval
+
+on:
+  pull_request:
+    paths:
+      - experiments/hitl-send-reply/src/backend/modules/Replies/HitlSendReply.Modules.Replies.Domain/Publishing/**
+      - experiments/hitl-send-reply/src/backend/modules/Replies/HitlSendReply.Modules.Replies.Application/Publishing/**
+      - experiments/hitl-send-reply/src/backend/modules/Replies/HitlSendReply.Modules.Replies.Infrastructure/Judge/**
+      - experiments/hitl-send-reply/src/backend/modules/Replies/HitlSendReply.Modules.Replies.Infrastructure/Llm/**
+      - experiments/hitl-send-reply/eval/datasets/**
+      - experiments/hitl-send-reply/eval/baseline.json
+      - experiments/hitl-send-reply/tests/HitlSendReply.Evals/**
+      - .github/workflows/hitl-send-reply-eval.yml
+  schedule:
+    - cron: "0 6 * * 1" # Mondays 06:00 UTC
+  workflow_dispatch:
+    inputs:
+      runs:
+        description: Runs per language
+        default: "3"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: hitl-send-reply-eval-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  eval:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: experiments/hitl-send-reply
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "10.0.x"
+
+      # LAB_EVAL=1 makes the gate fail without a key, so a missing secret cannot pass as green.
+      - name: Judge eval (blind set vs baseline)
+        env:
+          LAB_EVAL: "1"
+          LAB_EVAL_RUNS: ${{ inputs.runs || '3' }}
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+        run: >
+          dotnet test tests/HitlSendReply.Evals
+          --filter Category=Eval
+          --logger "trx;LogFileName=eval.trx"
+          --logger "console;verbosity=detailed"
+          --results-directory TestResults
+
+      - name: Upload results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: hitl-send-reply-eval
+          path: |
+            experiments/hitl-send-reply/eval/results/
+            experiments/hitl-send-reply/TestResults/
+          if-no-files-found: ignore

@@ -13,13 +13,14 @@ namespace HitlSendReply.Modules.Replies.Infrastructure.Llm;
 /// </summary>
 public sealed record LlmSettings(Uri? Endpoint, string ApiKey, string AgentModel, string JudgeModel, string JudgeKind = "simple")
 {
-    public const string DefaultAgentModel = "gpt-4.1-mini";
+    public const string DefaultAgentModel = "gpt-4.1-mini-2025-04-14";
 
     /// <summary>
     /// gpt-4.1 by default: in the 100-draft judge study it was stable on 90/90 Spanish drafts with
     /// no escapes, where gpt-4.1-mini missed 4 vague/evasive drafts in every run.
+    /// Pinned to a snapshot, not the alias: the eval baseline (eval/baseline.json) is only valid for this exact model.
     /// </summary>
-    public const string DefaultJudgeModel = "gpt-4.1";
+    public const string DefaultJudgeModel = "gpt-4.1-2025-04-14";
 
     public static LlmSettings? FromEnvironment()
     {
@@ -61,8 +62,8 @@ public sealed record LlmSettings(Uri? Endpoint, string ApiKey, string AgentModel
     public const string MissingMessage = """
         No LLM configured. Set:
           OPENAI_API_KEY    API key (or LAB_LLM_API_KEY; any non-empty value for Ollama)
-          LAB_AGENT_MODEL   optional; default gpt-4.1-mini
-          LAB_JUDGE_MODEL   optional; default gpt-4.1
+          LAB_AGENT_MODEL   optional; default gpt-4.1-mini-2025-04-14
+          LAB_JUDGE_MODEL   optional; default gpt-4.1-2025-04-14
           LAB_JUDGE         optional; simple (default) or rubric
           LAB_LLM_ENDPOINT  optional; e.g. http://localhost:11434/v1 for Ollama
         """;

@@ -20,7 +20,6 @@
     <ProjectReference Include="..\..\src\backend\modules\Replies\HitlSendReply.Modules.Replies.Presentation\HitlSendReply.Modules.Replies.Presentation.csproj" />
     <ProjectReference Include="..\..\src\frontend\api\HitlSendReply.Api\HitlSendReply.Api.csproj" />
     <ProjectReference Include="..\..\src\shared\HitlSendReply.Contracts\HitlSendReply.Contracts.csproj" />
-    <ProjectReference Include="..\..\src\backend\modules\Replies\HitlSendReply.Modules.Replies.Evals\HitlSendReply.Modules.Replies.Evals.csproj" />
     <ProjectReference Include="..\..\src\frontend\HitlSendReply.Web\HitlSendReply.Web.csproj" />
     <ProjectReference Include="..\..\src\frontend\HitlSendReply.Web.Client\HitlSendReply.Web.Client.csproj" />
   </ItemGroup>

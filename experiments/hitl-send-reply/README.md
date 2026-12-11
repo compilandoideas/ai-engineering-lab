@@ -54,8 +54,8 @@ through Aspire, and xUnit. Fictional data in **English and Spanish**.
 
 ```
 src/         backend: common (what every module shares) and modules/Replies (Domain, Application, Infrastructure,
-             Presentation, Evals); shared (Contracts); frontend: api (the host), Web server + client
-tests/       xUnit tests, e2e/ (browser smoke), last-run.txt
-eval/        datasets/ (labeled drafts) and runs/ (real-model runs and judge studies)
+             Presentation); shared (Contracts); frontend: api (the host), Web server + client
+tests/       xUnit tests, Evals (judge quality gate), e2e/ (browser smoke), last-run.txt
+eval/        datasets/ (labeled drafts), baseline.json (accepted judge numbers), runs/ (real-model runs and judge studies)
 docs/        architecture, ADRs, evaluation, guides, limits, images
 ```

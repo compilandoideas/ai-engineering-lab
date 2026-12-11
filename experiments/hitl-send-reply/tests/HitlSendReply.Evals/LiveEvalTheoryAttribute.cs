@@ -1,0 +1,19 @@
+using Xunit;
+
+namespace HitlSendReply.Evals;
+
+/// <summary>
+/// A theory that calls the real model. Skipped unless LAB_EVAL=1, so a key in the environment does not turn every
+/// local <c>dotnet test</c> into a paid run. With LAB_EVAL=1 and no key the test fails instead of skipping, so CI
+/// cannot pass by measuring nothing.
+/// </summary>
+public sealed class LiveEvalTheoryAttribute : TheoryAttribute
+{
+    public LiveEvalTheoryAttribute()
+    {
+        if (Environment.GetEnvironmentVariable("LAB_EVAL") != "1")
+        {
+            Skip = "Live eval: set LAB_EVAL=1 and OPENAI_API_KEY (or LAB_LLM_*) to run it.";
+        }
+    }
+}

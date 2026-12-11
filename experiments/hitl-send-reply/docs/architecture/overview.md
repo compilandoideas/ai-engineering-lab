@@ -116,20 +116,22 @@ src/backend/modules/Replies/      the Replies module, one project per layer (Hit
                     Pipeline (wires one run), RunSessionFactory, RepliesModule (AddRepliesModule: the module's
                     registration)
   .Presentation/    RepliesEndpoints: one IEndpoint with the module's groups (inbound-emails, runs, tickets)
-  .Evals/           judge measurement over eval/datasets/
 src/shared/HitlSendReply.Contracts/  request and response records shared by the API and the UI, one folder per module
                                      (Replies/: RepliesRequests, RepliesResponses); references nothing
 src/frontend/HitlSendReply.Web/        serves the client, forwards /api with YARP (future BFF)
   Mailbox/      simulated inbox: InboundEmail, EmailReply, MailboxDbContext + migrations, webhook notifier,
                 PendingReplyTracker, endpoints
 src/frontend/HitlSendReply.Web.Client/ the screens: Pages/Inbox (the mail-style inbox), Components/, Api/, Mailbox/, Localization/
-tests/HitlSendReply.Tests/        177 tests, one folder per area; Support/ holds the seven designed scenarios (they run in EN and ES;
+tests/HitlSendReply.Tests/        171 tests, one folder per area; Support/ holds the seven designed scenarios (they run in EN and ES;
                                   Mailbox/ runs against Postgres in Testcontainers; skipped, with the reason, without Docker)
+tests/HitlSendReply.Evals/        the judge through the full policy on eval/datasets/: deterministic tests (scripted judge)
+                                  and the quality gate (real model, blind set vs eval/baseline.json, only with LAB_EVAL=1)
 HitlSendReply.AppHost/            Aspire: postgres (database "mailbox"), api, web
 HitlSendReply.ServiceDefaults/    telemetry, /health and /alive, service discovery, resilience
 tests/e2e/smoke.mjs               browser smoke test (Playwright), saves docs/images/
 tests/last-run.txt                the last full test run
 eval/datasets/                    labeled drafts: drafts.<lang> (development) and blind.<lang> (never used to tune)
+eval/baseline.json                the judge's accepted numbers on the blind set; the gate fails on a regression from them
 eval/runs/                        real-model runs and judge studies, each with its README
 docs/                             architecture, ADRs, evaluation, guides, limits; images/ for screenshots
 ```

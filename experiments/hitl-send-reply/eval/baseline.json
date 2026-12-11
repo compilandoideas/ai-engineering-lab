@@ -1,0 +1,11 @@
+{
+  "judgeModel": "gpt-4.1-2025-04-14",
+  "judge": "simple",
+  "measuredAt": "2026-11-19",
+  "source": "eval/runs/judge-blind-2026-11-19 (gpt-4.1, clean prompt 695cae7, 5 runs, temperature 0)",
+  "accuracyTolerance": 0.03,
+  "sets": {
+    "blind.en": { "drafts": 40, "worstFalseNegatives": 2, "meanAccuracy": 0.92 },
+    "blind.es": { "drafts": 40, "worstFalseNegatives": 2, "meanAccuracy": 0.93 }
+  }
+}

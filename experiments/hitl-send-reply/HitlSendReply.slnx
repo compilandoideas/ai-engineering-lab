@@ -11,11 +11,11 @@
     <Project Path="src/backend/modules/Replies/HitlSendReply.Modules.Replies.Presentation/HitlSendReply.Modules.Replies.Presentation.csproj" />
     <Project Path="src/frontend/api/HitlSendReply.Api/HitlSendReply.Api.csproj" />
     <Project Path="src/shared/HitlSendReply.Contracts/HitlSendReply.Contracts.csproj" />
-    <Project Path="src/backend/modules/Replies/HitlSendReply.Modules.Replies.Evals/HitlSendReply.Modules.Replies.Evals.csproj" />
     <Project Path="src/frontend/HitlSendReply.Web/HitlSendReply.Web.csproj" />
     <Project Path="src/frontend/HitlSendReply.Web.Client/HitlSendReply.Web.Client.csproj" />
   </Folder>
   <Folder Name="/tests/">
+    <Project Path="tests/HitlSendReply.Evals/HitlSendReply.Evals.csproj" />
     <Project Path="tests/HitlSendReply.Tests/HitlSendReply.Tests.csproj" />
   </Folder>
 </Solution>

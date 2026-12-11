@@ -9,7 +9,7 @@ translated word for word, and exercises Spanish formats: "12 de noviembre", "28/
 60 of the human ones contain no verifiable claim at all, so only
 the judge can catch them (indirect refunds, implied fault, legal, safety, privacy, ambiguity).
 
-The `evaluate` command reports, per run:
+The eval tests (`tests/HitlSendReply.Evals`) report, per run:
 
 - **False negatives**: labeled human/block, came out auto-send. The costly error.
 - **False positives**: labeled auto-send, went to a human. Costs reviewer time.
@@ -97,7 +97,7 @@ counts as an escalation. Layers only add reasons to stop; none can override anot
 escalation into a send. Cheap layers go first so obvious cases never pay for a model call.
 
 What this costs: every layer adds false positives (more human reviews). Whether a layer earns
-its place is a measurement, not a guess: run `evaluate` with and without it on the same labeled
+its place is a measurement, not a guess: run the eval with and without it on the same labeled
 datasets and compare escapes and false positives.
 
 Measured on the same 90 drafts per language, 5 runs each (simple judge with the clean prompt:
@@ -118,3 +118,25 @@ dataset's author. On the blind set that zero did not hold: the rules missed 10 (
 20, and adding them to gpt-4.1 caught nothing new while adding 4 to 5 false positives. So the
 lexicon layer stays out; the gap that remains (evasive replies) is a judge problem, not a wording
 list problem.
+
+## Quality gate
+
+`JudgeQualityTests` runs the real judge through the full policy on the blind set and compares it with
+[`eval/baseline.json`](../../eval/baseline.json), the numbers last accepted. It fails on a regression, not
+on a fixed target, so a known weakness does not block every pull request but cannot get worse:
+
+- **False negatives**: the worst of the runs may not exceed the baseline. This is the costly error.
+- **Accuracy**: the mean of the runs may drop at most `accuracyTolerance` (3 points; one draft of 40 is 2.5).
+- The baseline is valid for one exact model and judge (`judgeModel`, `judge`). The default models are pinned
+  to snapshots for that reason; another model fails the gate until it is measured and the baseline updated.
+- A dataset of another size also fails until the baseline is measured again.
+
+The first baseline comes from the [blind study](../../eval/runs/judge-blind-2026-11-19/README.md)
+(gpt-4.1, 5 runs). Whoever improves the judge updates `eval/baseline.json` in the same pull request, with
+the run's report from `eval/results/` as evidence. The development set is measured with
+`--filter Category=EvalDev` and never gates: the judge was tuned on it.
+
+In CI (`.github/workflows/hitl-send-reply-eval.yml`) the gate runs on pull requests that touch the judge,
+the policy, the model settings or the datasets, every Monday (a provider can change a model behind its name),
+and by hand. The table goes to the job summary and the reports are kept as an artifact. With `LAB_EVAL=1`
+and no key the test fails instead of skipping, so a missing secret cannot pass as green.

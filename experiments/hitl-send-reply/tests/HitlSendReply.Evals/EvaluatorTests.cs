@@ -1,10 +1,9 @@
 using HitlSendReply.Modules.Replies.Domain.Publishing;
 using HitlSendReply.Modules.Replies.Domain.Tickets;
-using HitlSendReply.Modules.Replies.Evals;
 using HitlSendReply.Modules.Replies.Infrastructure.Scripted;
 using Xunit;
 
-namespace HitlSendReply.Tests.Evals;
+namespace HitlSendReply.Evals;
 
 public class EvaluatorTests
 {
