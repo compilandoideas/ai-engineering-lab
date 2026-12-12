@@ -1,6 +1,6 @@
 using HitlSendReply.Modules.Replies.Domain.Publishing;
 
-namespace HitlSendReply.Modules.Replies.Application.Abstractions;
+namespace HitlSendReply.Modules.Replies.Application.Abstractions.Approval;
 
 /// <summary>
 /// Who authorized which exact text. The send path refuses anything that is not here, so even

@@ -1,9 +1,9 @@
 using System.ComponentModel;
 using System.Globalization;
-using Microsoft.Extensions.AI;
-using HitlSendReply.Modules.Replies.Application.Abstractions;
+using HitlSendReply.Modules.Replies.Application.Abstractions.Judge;
 using HitlSendReply.Modules.Replies.Domain.Publishing;
 using HitlSendReply.Modules.Replies.Domain.Tickets;
+using Microsoft.Extensions.AI;
 
 namespace HitlSendReply.Modules.Replies.Infrastructure.Judge;
 

@@ -1,4 +1,4 @@
-namespace HitlSendReply.Modules.Replies.Application.Abstractions;
+namespace HitlSendReply.Modules.Replies.Application.Abstractions.Audit;
 
 public sealed record AuditEntry(
     DateTimeOffset At,

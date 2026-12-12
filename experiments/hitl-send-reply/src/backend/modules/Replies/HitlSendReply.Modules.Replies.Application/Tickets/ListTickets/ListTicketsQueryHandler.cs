@@ -1,7 +1,7 @@
 using HitlSendReply.Common.Application.Messaging;
 using HitlSendReply.Common.Domain;
 using HitlSendReply.Contracts.Replies;
-using HitlSendReply.Modules.Replies.Application.Abstractions;
+using HitlSendReply.Modules.Replies.Application.Abstractions.Tickets;
 using HitlSendReply.Modules.Replies.Domain.Tickets;
 
 namespace HitlSendReply.Modules.Replies.Application.Tickets.ListTickets;

@@ -1,5 +1,5 @@
 using System.Collections.Concurrent;
-using HitlSendReply.Modules.Replies.Application.Abstractions;
+using HitlSendReply.Modules.Replies.Application.Abstractions.Outbox;
 using HitlSendReply.Modules.Replies.Domain.Publishing;
 using HitlSendReply.Modules.Replies.Domain.Tickets;
 

@@ -26,7 +26,7 @@ public class LayeringTests
     private static readonly Assembly Domain = typeof(Ticket).Assembly;
     private static readonly Assembly Application = typeof(PublishPolicy).Assembly;
     private static readonly Assembly Infrastructure = typeof(SupportRunner).Assembly;
-    private static readonly Assembly Presentation = typeof(RepliesEndpoints).Assembly;
+    private static readonly Assembly Presentation = HitlSendReply.Modules.Replies.Presentation.AssemblyReference.Assembly;
     private static readonly Assembly Api = typeof(ApiMarker).Assembly;
     private static readonly Assembly Contract = typeof(RunDto).Assembly;
     private static readonly Assembly CommonDomain = typeof(Result).Assembly;

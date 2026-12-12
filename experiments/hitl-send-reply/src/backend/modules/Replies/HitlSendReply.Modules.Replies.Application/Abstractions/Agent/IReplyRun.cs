@@ -1,6 +1,6 @@
 using HitlSendReply.Modules.Replies.Domain.Publishing;
 
-namespace HitlSendReply.Modules.Replies.Application.Abstractions;
+namespace HitlSendReply.Modules.Replies.Application.Abstractions.Agent;
 
 /// <summary>One agent run on one ticket. It can stop while a person decides and continue in another request.</summary>
 public interface IReplyRun

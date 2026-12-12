@@ -1,10 +1,15 @@
-using Microsoft.Agents.AI;
-using Microsoft.Extensions.AI;
-using HitlSendReply.Modules.Replies.Application.Abstractions;
+using HitlSendReply.Modules.Replies.Application.Abstractions.Approval;
+using HitlSendReply.Modules.Replies.Application.Abstractions.Audit;
+using HitlSendReply.Modules.Replies.Application.Abstractions.Judge;
+using HitlSendReply.Modules.Replies.Application.Abstractions.Outbox;
+using HitlSendReply.Modules.Replies.Application.Abstractions.Sessions;
+using HitlSendReply.Modules.Replies.Application.Abstractions.Tickets;
 using HitlSendReply.Modules.Replies.Application.Publishing;
 using HitlSendReply.Modules.Replies.Domain.Tickets;
 using HitlSendReply.Modules.Replies.Infrastructure.Agent;
 using HitlSendReply.Modules.Replies.Infrastructure.InMemory;
+using Microsoft.Agents.AI;
+using Microsoft.Extensions.AI;
 
 namespace HitlSendReply.Modules.Replies.Infrastructure;
 

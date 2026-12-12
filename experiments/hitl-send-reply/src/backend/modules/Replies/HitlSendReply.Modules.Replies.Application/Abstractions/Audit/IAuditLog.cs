@@ -1,4 +1,4 @@
-namespace HitlSendReply.Modules.Replies.Application.Abstractions;
+namespace HitlSendReply.Modules.Replies.Application.Abstractions.Audit;
 
 /// <summary>Append-only record of every decision.</summary>
 public interface IAuditLog

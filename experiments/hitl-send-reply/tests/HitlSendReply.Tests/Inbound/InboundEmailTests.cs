@@ -1,11 +1,9 @@
 using System.Net.Http.Json;
 using System.Net;
-using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Logging.Abstractions;
 using HitlSendReply.Contracts.Replies;
-using HitlSendReply.Modules.Replies.Application.Abstractions;
-using HitlSendReply.Modules.Replies.Application.Runs;
+using HitlSendReply.Modules.Replies.Application.Abstractions.Sessions;
 using HitlSendReply.Modules.Replies.Application.Runs.ReceiveInboundEmail;
+using HitlSendReply.Modules.Replies.Application.Runs;
 using HitlSendReply.Modules.Replies.Domain.Publishing;
 using HitlSendReply.Modules.Replies.Infrastructure.InMemory;
 using HitlSendReply.Modules.Replies.Infrastructure.Llm;
@@ -14,6 +12,8 @@ using HitlSendReply.Modules.Replies.Infrastructure;
 using HitlSendReply.Tests.Api;
 using HitlSendReply.Tests.Fakes;
 using HitlSendReply.Tests.Support;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging.Abstractions;
 using Xunit;
 
 namespace HitlSendReply.Tests.Inbound;

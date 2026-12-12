@@ -39,6 +39,10 @@ Result → ProblemDetails. Common never references a module.
   outputs (`ProposedReply`, `ReplyKey`, `PolicyDecision`, `JudgeSignal`, `HumanVerdict`, ...) are
   value objects. Each has a private constructor and a factory. Records are for messages: commands,
   queries and DTOs.
+- Ordered as in the Clean Architecture template the layout follows: `Abstractions/` has one folder
+  per port with the records and enums that port carries (`Outbox/IOutbox` with `SentReply`), and
+  Presentation has one endpoint class per use case in the folder of its aggregate
+  (`Runs/ReviewRun`). The common projects stay one per layer because more modules will be added.
 - Commands and queries stay in Application, next to their validator and handler. Contracts holds
   only the HTTP requests and responses: the endpoint maps a request to a command. Moving commands to
   Contracts would split each slice and make Contracts (and so the browser client) depend on

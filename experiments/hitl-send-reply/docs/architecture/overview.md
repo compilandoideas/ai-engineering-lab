@@ -113,13 +113,15 @@ src/backend/modules/Replies/      the Replies module, one project per layer (Hit
                     its command or query, validator and handler in separate files: Runs/ (ReceiveInboundEmail/,
                     ReviewRun/, GetRun/, and what they share: store, mapper, errors, inbound email log, ticket matcher),
                     Tickets/ (ListTickets/). Publishing/ (PublishPolicy: loads ticket and history, applies the rules,
-                    asks the judge; gate, human review, the one send path), Abstractions/ (ports: stores, outbox,
-                    approval ledger, audit, judge, agent)
+                    asks the judge; gate, human review, the one send path), Abstractions/ (the ports, one folder
+                    per port with the types it carries: Agent/, Sessions/, Outbox/, Audit/, Approval/, Judge/,
+                    Tickets/)
   .Infrastructure/  the adapters: Agent/ (MAF agent, tools, resumable runner), Judge/ (LLM judges),
                     Llm/ (model settings), InMemory/ (stores, approval ledger, sample tickets), Scripted/ (no-key demo),
                     Pipeline (wires one run), RunSessionFactory, RepliesModule (AddRepliesModule: the module's
                     registration)
-  .Presentation/    RepliesEndpoints: one IEndpoint with the module's groups (inbound-emails, runs, tickets)
+  .Presentation/    one IEndpoint per use case, in the folder of its aggregate: InboundEmails/ReceiveInboundEmail,
+                    Runs/GetRun, Runs/ReviewRun, Tickets/ListTickets; Tags (OpenAPI tags)
 src/shared/HitlSendReply.Contracts/  request and response records shared by the API and the UI, one folder per module
                                      (Replies/: RepliesRequests, RepliesResponses); references nothing
 src/frontend/HitlSendReply.Web/        serves the client, forwards /api with YARP (future BFF)

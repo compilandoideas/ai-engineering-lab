@@ -1,6 +1,6 @@
 using HitlSendReply.Modules.Replies.Domain.Publishing;
 
-namespace HitlSendReply.Modules.Replies.Application.Abstractions;
+namespace HitlSendReply.Modules.Replies.Application.Abstractions.Agent;
 
 /// <summary>
 /// The agent that drafts replies and proposes send_reply. The application never sees how it is
