@@ -100,7 +100,7 @@ judge output can turn a failed deterministic check into auto-send; dataset sanit
 The scenarios also play the agent in the inbox when no model key is set: the ticket an email
 matches picks its scenario.
 
-Evidence: [`tests/last-run.txt`](../../tests/last-run.txt) (174 passed) and the screenshots in
+Evidence: [`tests/last-run.txt`](../../tests/last-run.txt) (178 passed) and the screenshots in
 [`docs/images/`](../images/), saved by `tests/e2e/smoke.mjs`, which takes them on the demo inbox, then
 sends emails of its own through the inbox in a real browser, approves one reply, edits another and rejects a third (its rewrite waits for a person)
 (opened with the e key).

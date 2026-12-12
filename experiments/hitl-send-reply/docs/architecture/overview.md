@@ -132,7 +132,7 @@ src/frontend/HitlSendReply.Web/        serves the client, forwards /api with YAR
   Mailbox/      simulated inbox: InboundEmail, EmailReply, MailboxDbContext + migrations, webhook notifier,
                 PendingReplyTracker, endpoints
 src/frontend/HitlSendReply.Web.Client/ the screens: Pages/Inbox (the mail-style inbox), Components/, Api/, Mailbox/, Localization/
-tests/HitlSendReply.Tests/        171 tests, one folder per area; Support/ holds the seven designed scenarios (they run in EN and ES;
+tests/HitlSendReply.Tests/        178 tests, one folder per area; Support/ holds the seven designed scenarios (they run in EN and ES;
                                   Mailbox/ runs against Postgres in Testcontainers; skipped, with the reason, without Docker)
 tests/HitlSendReply.Evals/        the judge through the full policy on eval/datasets/: deterministic tests (scripted judge)
                                   and the quality gate (real model, blind set vs eval/baseline.json, only with LAB_EVAL=1)
