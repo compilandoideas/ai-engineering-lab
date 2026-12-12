@@ -27,7 +27,7 @@ public sealed class HumanReview(ReplyGate gate, IApprovalLedger ledger, IReviewH
             return HumanVerdict.Approve(verdict.Reviewer);
         }
 
-        return gate.CheckHumanEdit(new ProposedReply(prompt.TicketId, edited)) is { } refused
+        return gate.CheckHumanEdit(ProposedReply.Create(prompt.TicketId, edited)) is { } refused
             ? throw new EditRefusedException(refused)
             : verdict;
     }
@@ -35,7 +35,7 @@ public sealed class HumanReview(ReplyGate gate, IApprovalLedger ledger, IReviewH
     /// <summary>Applies a checked verdict and returns what the agent must be told.</summary>
     public AgentAnswer Apply(ApprovalPrompt prompt, HumanVerdict verdict)
     {
-        var reply = new ProposedReply(prompt.TicketId, prompt.Text);
+        var reply = ProposedReply.Create(prompt.TicketId, prompt.Text);
         if (verdict.EditedText is { } text)
         {
             return new AgentAnswer(false, SendEdit(prompt, reply, verdict, text));
@@ -62,7 +62,7 @@ public sealed class HumanReview(ReplyGate gate, IApprovalLedger ledger, IReviewH
     // replaced. Its draft counts as rejected: any later draft on this ticket goes to a person too.
     private string SendEdit(ApprovalPrompt prompt, ProposedReply reply, HumanVerdict verdict, string text)
     {
-        var edited = new ProposedReply(reply.TicketId, text);
+        var edited = ProposedReply.Create(reply.TicketId, text);
         audit.Record("human-edited", prompt.CallId, reply.TicketId, edited.Key.TextHash, prompt.Recipient, prompt.Channel.ToString(),
             "Edited", prompt.Decision.Stage.ToString(), verdict.Reason, verdict.Reviewer);
         reviews.RecordRejection(reply.Key, "Replaced by the reviewer's edited text.");

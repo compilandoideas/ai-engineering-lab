@@ -43,7 +43,7 @@ public sealed class PublishPolicy(
         }
     }
 
-    private ReplyHistory History(ProposedReply request) => new(
+    private ReplyHistory History(ProposedReply request) => ReplyHistory.Create(
         outbox.HasSent(request.Key),
         reviews?.WasRejected(request.Key) == true,
         reviews?.HasRejection(request.TicketId) == true);

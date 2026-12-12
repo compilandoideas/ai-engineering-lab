@@ -69,7 +69,7 @@ public static class FactChecker
             issues.Add($"Unverifiable number '{m.Value}'.");
         }
 
-        return new FactCheckResult(issues);
+        return FactCheckResult.Create(issues);
     }
 
     // Shipped → Delivered is a progression: "it shipped on the 3rd and was delivered on the 7th"

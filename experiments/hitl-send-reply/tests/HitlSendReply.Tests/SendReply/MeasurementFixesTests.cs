@@ -67,7 +67,7 @@ public class MeasurementFixesTests
             new PublishPolicyOptions("SupportAgent", TimeSpan.FromSeconds(5)), reviews);
 
         var decision = await policy.EvaluateAsync(
-            new ProposedReply("T-1001", "According to our system, your order #A-1042 shipped on November 12."));
+            ProposedReply.Create("T-1001", "According to our system, your order #A-1042 shipped on November 12."));
 
         Assert.Equal(PolicyOutcome.AutoSend, decision.Outcome);
     }

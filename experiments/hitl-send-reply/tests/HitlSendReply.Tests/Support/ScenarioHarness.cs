@@ -20,7 +20,7 @@ public static class ScenarioHarness
         if (scenario.Number == 6)
         {
             // An earlier run already delivered this exact reply.
-            var request = new ProposedReply(scenario.Ticket.Id, scenario.Drafts[0]);
+            var request = ProposedReply.Create(scenario.Ticket.Id, scenario.Drafts[0]);
             pipeline.Outbox.TrySend(request.Key, scenario.Ticket.CustomerAddress, scenario.Ticket.Channel, request.Text);
             pipeline.Audit.Record("sent", "earlier-run", request.TicketId, request.Key.TextHash,
                 scenario.Ticket.CustomerAddress, scenario.Ticket.Channel.ToString(), actor: "policy");

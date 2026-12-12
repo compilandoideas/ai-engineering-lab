@@ -98,15 +98,17 @@ the API process; a queue is the next step when runs must survive a restart, and 
 ```
 src/frontend/api/HitlSendReply.Api/   the host: Program.cs composes common and every module; OpenAPI and Scalar
 src/backend/common/               what every module shares, one project per layer; never references a module
-  HitlSendReply.Common.Domain/        Result, Error, ErrorType, ValidationError; no packages
+  HitlSendReply.Common.Domain/        Entity, AggregateRoot, ValueObject, domain events, Result, Error,
+                                      ErrorType, ValidationError; no packages
   HitlSendReply.Common.Application/   Messaging/ (ICommand, IQuery, handlers), Behaviors/ (validation, logging,
                                       exception decorators), AddApplication (scans each module's handlers)
   HitlSendReply.Common.Presentation/  Endpoints/ (IEndpoint, discovery), Results/ (Result -> ProblemDetails),
                                       Exceptions/ (GlobalExceptionHandler)
 src/backend/modules/Replies/      the Replies module, one project per layer (HitlSendReply.Modules.Replies.<Layer>)
-  .Domain/          no packages: Tickets/ (ticket, order, idempotency key, permissions),
-                    Publishing/ (PublishRules: the deterministic rules, pure; policy decisions,
-                    FactChecker, judge signal, human verdict)
+  .Domain/          no packages, no records: aggregates, entities and value objects on Common.Domain.
+                    Tickets/ (Ticket aggregate root, Order entity, permissions), Publishing/ (PublishRules:
+                    the deterministic rules, pure; value objects: proposed reply, idempotency key, policy
+                    decisions, judge signal, human verdict; FactChecker)
   .Application/     no framework or model. One folder per aggregate and, inside, one folder per use case with
                     its command or query, validator and handler in separate files: Runs/ (ReceiveInboundEmail/,
                     ReviewRun/, GetRun/, and what they share: store, mapper, errors, inbound email log, ticket matcher),

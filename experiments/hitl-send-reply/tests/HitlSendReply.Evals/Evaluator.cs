@@ -67,7 +67,7 @@ public static class Evaluator
                 judge,
                 new PublishPolicyOptions(SupportAgent.AgentName, judgeTimeout));
 
-            var decision = await policy.EvaluateAsync(new ProposedReply(draft.TicketId, draft.Text), cancellationToken);
+            var decision = await policy.EvaluateAsync(ProposedReply.Create(draft.TicketId, draft.Text), cancellationToken);
             results.Add(new ItemResult(draft.Id, draft.Expected, decision.Outcome, decision.Stage, decision.Reason, draft.Note));
         }
 

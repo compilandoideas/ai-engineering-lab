@@ -1,5 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
-  <!-- Common domain: Result and Error, the building blocks every module shares.
+  <!-- Common domain: Entity, AggregateRoot, ValueObject, domain events, Result and Error:
+       the building blocks every module shares.
        No packages and no project references. Nothing here knows a module's business. -->
   <ItemGroup>
     <InternalsVisibleTo Include="HitlSendReply.Tests" />

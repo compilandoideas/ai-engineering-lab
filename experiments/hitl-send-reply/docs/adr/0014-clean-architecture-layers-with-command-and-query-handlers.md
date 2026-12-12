@@ -33,6 +33,16 @@ Result → ProblemDetails. Common never references a module.
   `PublishPolicy` is the application service that loads the ticket and history through ports, applies
   them and asks the judge. The approval ledger is a store: a port (`IApprovalLedger`) with an
   in-memory adapter.
+- The domain holds aggregates, entities and value objects, on the base types in
+  `Common.Domain` (`AggregateRoot<TId>`, `Entity<TId>`, `ValueObject`, domain events), as in the
+  reference codebase. `Ticket` is the aggregate root and `Order` its entity; the policy's inputs and
+  outputs (`ProposedReply`, `ReplyKey`, `PolicyDecision`, `JudgeSignal`, `HumanVerdict`, ...) are
+  value objects. Each has a private constructor and a factory. Records are for messages: commands,
+  queries and DTOs.
+- Commands and queries stay in Application, next to their validator and handler. Contracts holds
+  only the HTTP requests and responses: the endpoint maps a request to a command. Moving commands to
+  Contracts would split each slice and make Contracts (and so the browser client) depend on
+  `Common.Application`.
 - The agent is a port (`IReplyAgent`, `IReplyRun`): Application starts and resumes a run and never
   sees a Microsoft Agent Framework type. The review rules that used to live in the MAF runner
   (record the verdict, authorize the exact text, send an edit) moved to `Application/Publishing`;
