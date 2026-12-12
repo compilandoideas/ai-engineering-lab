@@ -2,6 +2,7 @@ using HitlSendReply.Common.Application.Messaging;
 using HitlSendReply.Common.Domain;
 using HitlSendReply.Contracts.Replies;
 using HitlSendReply.Modules.Replies.Application.Abstractions.Sessions;
+using HitlSendReply.Modules.Replies.Domain.Runs;
 using Microsoft.Extensions.Logging;
 
 namespace HitlSendReply.Modules.Replies.Application.Runs.ReceiveInboundEmail;
@@ -16,6 +17,7 @@ internal sealed partial class ReceiveInboundEmailCommandHandler(
     RunStore runs,
     IRunSessionFactory sessions,
     TicketMatcher matcher,
+    IDomainEventDispatcher events,
     ILogger<ReceiveInboundEmailCommandHandler> logger)
     : ICommandHandler<ReceiveInboundEmailCommand, InboundEmailResult>
 {
@@ -42,12 +44,13 @@ internal sealed partial class ReceiveInboundEmailCommandHandler(
         }
 
         var session = sessions.Create(ticket);
-        var entry = new RunEntry(Guid.NewGuid().ToString("n"), ticket.Id, email.Body, session);
+        var entry = new RunEntry(Run.Start(Guid.NewGuid().ToString("n"), ticket.Id, email.Body), session);
         runs.Add(entry);
         entry.StartInBackground(
             () => session.Agent.StartAsync(ticket.Id, email.Body, CancellationToken.None),
-            ex => LogStartFailed(entry.Id, ticket.Id, ex));
-        return new InboundEmailResult(InboundEmailStatus.Started, entry.Id, ticket.Id, null);
+            ex => LogStartFailed(entry.Run.Id, ticket.Id, ex),
+            run => events.DispatchAsync(run));
+        return new InboundEmailResult(InboundEmailStatus.Started, entry.Run.Id, ticket.Id, null);
     }
 
     [LoggerMessage(Level = LogLevel.Error, Message = "Run {RunId} for ticket {TicketId} failed to start")]

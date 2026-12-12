@@ -7,7 +7,7 @@ public sealed class RunStore
 {
     private readonly ConcurrentDictionary<string, RunEntry> _runs = new();
 
-    public void Add(RunEntry entry) => _runs[entry.Id] = entry;
+    public void Add(RunEntry entry) => _runs[entry.Run.Id] = entry;
 
     public RunEntry? Find(string id) => _runs.GetValueOrDefault(id);
 }

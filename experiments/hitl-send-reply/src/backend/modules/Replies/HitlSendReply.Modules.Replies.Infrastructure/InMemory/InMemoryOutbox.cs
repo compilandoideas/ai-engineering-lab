@@ -1,6 +1,7 @@
 using System.Collections.Concurrent;
 using HitlSendReply.Modules.Replies.Application.Abstractions.Outbox;
 using HitlSendReply.Modules.Replies.Domain.Publishing;
+using HitlSendReply.Modules.Replies.Domain.Runs;
 using HitlSendReply.Modules.Replies.Domain.Tickets;
 
 namespace HitlSendReply.Modules.Replies.Infrastructure.InMemory;
@@ -17,5 +18,5 @@ public sealed class InMemoryOutbox(TimeProvider clock) : IOutbox
     public bool HasSent(ReplyKey key) => _sent.ContainsKey(key);
 
     public bool TrySend(ReplyKey key, string recipient, Channel channel, string text) =>
-        _sent.TryAdd(key, new SentReply(key, recipient, channel, text, clock.GetUtcNow()));
+        _sent.TryAdd(key, SentReply.Create(key, recipient, channel, text, clock.GetUtcNow()));
 }

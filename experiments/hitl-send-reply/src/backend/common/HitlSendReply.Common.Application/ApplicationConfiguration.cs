@@ -9,7 +9,7 @@ namespace HitlSendReply.Common.Application;
 public static class ApplicationConfiguration
 {
     /// <summary>
-    /// Registers the command and query handlers and the validators of every module, and wraps each
+    /// Registers the command, query and domain event handlers and the validators of every module, and wraps each
     /// handler in the decorators. The host passes one assembly per module.
     /// </summary>
     public static IServiceCollection AddApplication(
@@ -25,7 +25,12 @@ public static class ApplicationConfiguration
                 .WithScopedLifetime()
             .AddClasses(classes => classes.AssignableTo(typeof(ICommandHandler<,>)), publicOnly: false)
                 .AsImplementedInterfaces()
+                .WithScopedLifetime()
+            .AddClasses(classes => classes.AssignableTo(typeof(IDomainEventHandler<>)), publicOnly: false)
+                .AsImplementedInterfaces()
                 .WithScopedLifetime());
+
+        services.AddSingleton<IDomainEventDispatcher, DomainEventDispatcher>();
 
         // TryDecorate decorates only registered handlers. At runtime the order is the reverse of registration.
         // Register: Validation -> Logging -> ExceptionHandling

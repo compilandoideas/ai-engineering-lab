@@ -1,7 +1,7 @@
 using HitlSendReply.Common.Domain;
 using HitlSendReply.Modules.Replies.Domain.Publishing;
 
-namespace HitlSendReply.Modules.Replies.Application.Runs;
+namespace HitlSendReply.Modules.Replies.Domain.Runs;
 
 public static class RunErrors
 {

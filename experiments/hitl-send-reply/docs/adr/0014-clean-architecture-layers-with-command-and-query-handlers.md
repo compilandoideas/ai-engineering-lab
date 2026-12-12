@@ -40,9 +40,17 @@ Result → ProblemDetails. Common never references a module.
   value objects. Each has a private constructor and a factory. Records are for messages: commands,
   queries and DTOs.
 - Ordered as in the Clean Architecture template the layout follows: `Abstractions/` has one folder
-  per port with the records and enums that port carries (`Outbox/IOutbox` with `SentReply`), and
+  per port with the records and enums that port carries (`Agent/IReplyRun` with `ReplyRunStatus`), and
   Presentation has one endpoint class per use case in the folder of its aggregate
   (`Runs/ReviewRun`). The common projects stay one per layer because more modules will be added.
+- A run is the `Run` aggregate (`Domain/Runs`): its status, the reviews waiting for a person,
+  the replies sent and the verdicts. It decides whether a review can be taken (`CanReview`) and
+  raises `ReplySent`, `ReplyApproved` and `ReplyRejected`, which are classes on `DomainEvent`, one
+  per file next to the aggregate, as in the reference codebase. The agent still drafts and pauses
+  (Microsoft Agent Framework, behind `IReplyRun`); after each start or resume the use case copies
+  where it stopped onto the run (`Advance`), records the verdict, and dispatches the events in
+  process (`IDomainEventDispatcher`). Their handlers log today; a notification would go there. The
+  audit log stays as it is: it also records policy decisions and refusals, which change no state.
 - Commands and queries stay in Application, next to their validator and handler. Contracts holds
   only the HTTP requests and responses: the endpoint maps a request to a command. Moving commands to
   Contracts would split each slice and make Contracts (and so the browser client) depend on

@@ -3,10 +3,15 @@ using HitlSendReply.Common.Domain;
 using HitlSendReply.Contracts.Replies;
 using HitlSendReply.Modules.Replies.Application.Publishing;
 using HitlSendReply.Modules.Replies.Domain.Publishing;
+using HitlSendReply.Modules.Replies.Domain.Runs;
 
 namespace HitlSendReply.Modules.Replies.Application.Runs.ReviewRun;
 
-internal sealed class ReviewRunCommandHandler(RunStore runs) : ICommandHandler<ReviewRunCommand, RunDto>
+/// <summary>
+/// A person's verdict on a pending review. The run says whether it can take it; the agent resumes
+/// with it; the run then records the verdict and where the agent stopped, and its events are dispatched.
+/// </summary>
+internal sealed class ReviewRunCommandHandler(RunStore runs, IDomainEventDispatcher events) : ICommandHandler<ReviewRunCommand, RunDto>
 {
     public async Task<Result<RunDto>> Handle(ReviewRunCommand command, CancellationToken cancellationToken)
     {
@@ -25,20 +30,24 @@ internal sealed class ReviewRunCommandHandler(RunStore runs) : ICommandHandler<R
         };
 
         // A run still starting holds the gate while the agent drafts: answer now instead of waiting.
-        if (entry.Run is null)
+        // Checked again under the gate, where another reviewer may have taken the review meanwhile.
+        if (entry.Run.CanReview(command.CallId) is { IsFailure: true } early)
         {
-            return Result.Failure<RunDto>(RunErrors.Starting(entry.Error));
+            return Result.Failure<RunDto>(early.Error);
         }
 
         await entry.Gate.WaitAsync(cancellationToken);
         try
         {
-            if (entry.Run is not { } run || run.PendingReviews.All(p => p.CallId != command.CallId))
+            if (entry.Run.CanReview(command.CallId) is { IsFailure: true } refused)
             {
-                return Result.Failure<RunDto>(RunErrors.NoPendingReview(command.CallId));
+                return Result.Failure<RunDto>(refused.Error);
             }
 
-            await entry.Session.Agent.ResumeAsync(run, command.CallId, verdict, cancellationToken);
+            await entry.Session.Agent.ResumeAsync(entry.AgentRun!, command.CallId, verdict, cancellationToken);
+            entry.Run.RecordVerdict(command.CallId, verdict);
+            entry.Sync();
+            await events.DispatchAsync(entry.Run, cancellationToken);
             return RunMapper.ToDto(entry);
         }
         catch (EditRefusedException refused)
