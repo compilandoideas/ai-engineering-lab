@@ -22,6 +22,6 @@ public sealed class ScenarioSessionFactory : IRunSessionFactory
     {
         var scenario = Next ?? throw new InvalidOperationException("Set Next before sending the email.");
         var (pipeline, _) = ScenarioHarness.Build(scenario, approver: null);
-        return pipeline.Session(RunMode.Scenario, scenario.Number);
+        return pipeline.Session(RunSessionMode.Scenario, scenario.Number);
     }
 }

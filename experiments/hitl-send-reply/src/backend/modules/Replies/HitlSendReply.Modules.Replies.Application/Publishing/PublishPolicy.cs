@@ -4,8 +4,6 @@ using HitlSendReply.Modules.Replies.Domain.Tickets;
 
 namespace HitlSendReply.Modules.Replies.Application.Publishing;
 
-public sealed record PublishPolicyOptions(string AgentName, TimeSpan JudgeTimeout);
-
 /// <summary>
 /// Runs the publishing rules on a send_reply call: loads the ticket and the reply history through the
 /// ports, applies <see cref="PublishRules"/> (domain) and, when they pass, asks the judge within a time
@@ -20,10 +18,10 @@ public sealed class PublishPolicy(
     IReviewHistory? reviews = null)
 {
     /// <summary>The rules a reviewer's own text must pass. Null when it passes.</summary>
-    public PolicyDecision? CheckHumanEdit(ReplyRequest request) =>
+    public PolicyDecision? CheckHumanEdit(ProposedReply request) =>
         PublishRules.CheckReviewerText(request, tickets.Find(request.TicketId), permissions, options.AgentName, History(request));
 
-    public async Task<PolicyDecision> EvaluateAsync(ReplyRequest request, CancellationToken cancellationToken = default)
+    public async Task<PolicyDecision> EvaluateAsync(ProposedReply request, CancellationToken cancellationToken = default)
     {
         try
         {
@@ -45,7 +43,7 @@ public sealed class PublishPolicy(
         }
     }
 
-    private ReplyHistory History(ReplyRequest request) => new(
+    private ReplyHistory History(ProposedReply request) => new(
         outbox.HasSent(request.Key),
         reviews?.WasRejected(request.Key) == true,
         reviews?.HasRejection(request.TicketId) == true);

@@ -15,17 +15,17 @@ public sealed class ReplyGate(PublishPolicy policy, IApprovalLedger ledger, IAud
     private readonly ConcurrentDictionary<string, Lazy<Task<PolicyDecision>>> _decisions = new();
 
     /// <param name="request">Null when the agent's call did not carry a ticket id and a text.</param>
-    public Task<PolicyDecision> EvaluateAsync(string callId, ReplyRequest? request, CancellationToken cancellationToken = default) =>
+    public Task<PolicyDecision> EvaluateAsync(string callId, ProposedReply? request, CancellationToken cancellationToken = default) =>
         _decisions.GetOrAdd(CacheKey(callId, request), _ => new Lazy<Task<PolicyDecision>>(() => EvaluateCoreAsync(callId, request, cancellationToken))).Value;
 
     // Call id plus the exact arguments: a reused call id with different text is a different decision.
-    private static string CacheKey(string callId, ReplyRequest? request) =>
+    private static string CacheKey(string callId, ProposedReply? request) =>
         request is null ? $"{callId}|invalid" : $"{callId}|{request.Key.TicketId}|{request.Key.TextHash}";
 
     /// <summary>The deterministic rules on a reviewer's own text; null when it passes.</summary>
-    public PolicyDecision? CheckHumanEdit(ReplyRequest request) => policy.CheckHumanEdit(request);
+    public PolicyDecision? CheckHumanEdit(ProposedReply request) => policy.CheckHumanEdit(request);
 
-    private async Task<PolicyDecision> EvaluateCoreAsync(string callId, ReplyRequest? request, CancellationToken cancellationToken)
+    private async Task<PolicyDecision> EvaluateCoreAsync(string callId, ProposedReply? request, CancellationToken cancellationToken)
     {
         if (request is null)
         {

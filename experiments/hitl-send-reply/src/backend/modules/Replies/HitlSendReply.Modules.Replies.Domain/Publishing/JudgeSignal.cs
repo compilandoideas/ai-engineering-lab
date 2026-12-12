@@ -1,7 +1,5 @@
 namespace HitlSendReply.Modules.Replies.Domain.Publishing;
 
-public enum JudgeCategory { None, Commitment, Fault, Legal, Ambiguous, Other }
-
 /// <summary>
 /// The judge's output is a signal, not an authorization. <see cref="Clear"/> only means
 /// "I see no reason to escalate"; the policy still has to verify everything else.

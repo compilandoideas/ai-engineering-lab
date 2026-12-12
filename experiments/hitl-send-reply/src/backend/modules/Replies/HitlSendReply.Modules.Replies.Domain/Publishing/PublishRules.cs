@@ -2,12 +2,6 @@ using HitlSendReply.Modules.Replies.Domain.Tickets;
 
 namespace HitlSendReply.Modules.Replies.Domain.Publishing;
 
-/// <summary>What is known about earlier replies when a text is checked.</summary>
-/// <param name="AlreadySent">This exact text was already sent on the ticket.</param>
-/// <param name="TextRejected">A reviewer already rejected this exact text.</param>
-/// <param name="TicketHasRejection">A reviewer rejected some earlier draft on the ticket.</param>
-public sealed record ReplyHistory(bool AlreadySent, bool TextRejected, bool TicketHasRejection);
-
 /// <summary>
 /// The deterministic publishing rules. Order: ticket → permissions → duplicate → prior rejection → facts.
 /// Pure: the caller loads the ticket and the history. Rules can block or escalate; the judge, which needs a
@@ -17,7 +11,7 @@ public static class PublishRules
 {
     /// <summary>An agent's draft. Null when every rule passes: the judge decides.</summary>
     public static PolicyDecision? CheckDraft(
-        ReplyRequest request, Ticket? ticket, AgentPermissions permissions, string agentName, ReplyHistory history)
+        ProposedReply request, Ticket? ticket, AgentPermissions permissions, string agentName, ReplyHistory history)
     {
         if (CheckTicketAndHistory(request, ticket, permissions, agentName, history) is { } stop)
         {
@@ -47,7 +41,7 @@ public static class PublishRules
     /// Null when it passes.
     /// </summary>
     public static PolicyDecision? CheckReviewerText(
-        ReplyRequest request, Ticket? ticket, AgentPermissions permissions, string agentName, ReplyHistory history)
+        ProposedReply request, Ticket? ticket, AgentPermissions permissions, string agentName, ReplyHistory history)
     {
         if (CheckTicketAndHistory(request, ticket, permissions, agentName, history) is { } stop)
         {
@@ -70,7 +64,7 @@ public static class PublishRules
             : PolicyDecision.Auto("Permissions, duplicate and facts verified; judge raised nothing.");
 
     private static PolicyDecision? CheckTicketAndHistory(
-        ReplyRequest request, Ticket? ticket, AgentPermissions permissions, string agentName, ReplyHistory history)
+        ProposedReply request, Ticket? ticket, AgentPermissions permissions, string agentName, ReplyHistory history)
     {
         if (ticket is null)
         {

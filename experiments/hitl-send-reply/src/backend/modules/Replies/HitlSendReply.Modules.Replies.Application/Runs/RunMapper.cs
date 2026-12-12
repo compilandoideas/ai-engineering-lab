@@ -10,13 +10,13 @@ public static class RunMapper
     {
         if (entry.Run is not { } run)
         {
-            return new RunDto(entry.Id, entry.Session.Mode, entry.Session.Scenario, entry.TicketId, entry.CustomerMessage,
+            return new RunDto(entry.Id, ToContract(entry.Session.Mode), entry.Session.Scenario, entry.TicketId, entry.CustomerMessage,
                 entry.Error is null ? RunStatus.Starting : RunStatus.Failed, [], [], Audit(entry), "", entry.Error);
         }
 
         return new RunDto(
             entry.Id,
-            entry.Session.Mode,
+            ToContract(entry.Session.Mode),
             entry.Session.Scenario,
             run.TicketId,
             entry.CustomerMessage,
@@ -27,6 +27,12 @@ public static class RunMapper
             Audit(entry),
             run.FinalText);
     }
+
+    private static RunMode ToContract(RunSessionMode mode) => mode switch
+    {
+        RunSessionMode.Live => RunMode.Live,
+        _ => RunMode.Scenario,
+    };
 
     private static List<AuditEntryDto> Audit(RunEntry entry) =>
         entry.Session.Audit.Entries.Select(a => new AuditEntryDto(a.At, a.Event, a.CallId, a.TicketId, a.TextHash, a.Recipient,

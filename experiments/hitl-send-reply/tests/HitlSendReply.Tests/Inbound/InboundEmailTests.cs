@@ -109,7 +109,7 @@ public class InboundEmailTests
     {
         var model = new ControlledChatClient(new ScriptedChatClient("T-1002", ["We're so sorry, this was our mistake. We will refund your order."]));
         var handler = Handler(new DelegateSessionFactory(_ =>
-            Pipeline.Create(model, ScriptedJudge.AlwaysEscalate(JudgeCategory.Commitment, "Promises a refund."), null).Session(RunMode.Live)));
+            Pipeline.Create(model, ScriptedJudge.AlwaysEscalate(JudgeCategory.Commitment, "Promises a refund."), null).Session(RunSessionMode.Live)));
 
         var result = Receive(handler, Email("li.wang@example.com"));
         var starting = RunMapper.ToDto(_runs.Find(result.RunId!)!);
@@ -126,7 +126,7 @@ public class InboundEmailTests
     public async Task A_run_that_cannot_start_is_failed_with_the_reason_and_sends_nothing()
     {
         var model = new ControlledChatClient(new ScriptedChatClient("T-1002", ["unused"]));
-        var handler = Handler(new DelegateSessionFactory(_ => Pipeline.Create(model, ScriptedJudge.AlwaysClear(), null).Session(RunMode.Live)));
+        var handler = Handler(new DelegateSessionFactory(_ => Pipeline.Create(model, ScriptedJudge.AlwaysClear(), null).Session(RunSessionMode.Live)));
 
         var result = Receive(handler, Email("li.wang@example.com"));
         model.Fail(new HttpRequestException("model endpoint unavailable"));
@@ -164,7 +164,7 @@ public class InboundEmailTests
         using var factory = new RunsApiTests.ApiFactory();
         var http = factory.CreateClient();
         var model = new ControlledChatClient(new ScriptedChatClient("T-1002", ["unused"]));
-        var entry = new RunEntry("starting-run", "T-1002", "hi", Pipeline.Create(model, ScriptedJudge.AlwaysClear(), null).Session(RunMode.Live));
+        var entry = new RunEntry("starting-run", "T-1002", "hi", Pipeline.Create(model, ScriptedJudge.AlwaysClear(), null).Session(RunSessionMode.Live));
         factory.Services.GetRequiredService<RunStore>().Add(entry);
         entry.StartInBackground(() => entry.Session.Agent.StartAsync("T-1002", "hi", CancellationToken.None), _ => { });
 

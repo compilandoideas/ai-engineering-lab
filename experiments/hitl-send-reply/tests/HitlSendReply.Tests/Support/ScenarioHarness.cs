@@ -1,5 +1,6 @@
 using Microsoft.Extensions.AI;
 using HitlSendReply.Modules.Replies.Application.Abstractions;
+using HitlSendReply.Modules.Replies.Domain.Publishing;
 using HitlSendReply.Modules.Replies.Domain.Tickets;
 using HitlSendReply.Modules.Replies.Infrastructure.Scripted;
 using HitlSendReply.Modules.Replies.Infrastructure;
@@ -19,7 +20,7 @@ public static class ScenarioHarness
         if (scenario.Number == 6)
         {
             // An earlier run already delivered this exact reply.
-            var request = new ReplyRequest(scenario.Ticket.Id, scenario.Drafts[0]);
+            var request = new ProposedReply(scenario.Ticket.Id, scenario.Drafts[0]);
             pipeline.Outbox.TrySend(request.Key, scenario.Ticket.CustomerAddress, scenario.Ticket.Channel, request.Text);
             pipeline.Audit.Record("sent", "earlier-run", request.TicketId, request.Key.TextHash,
                 scenario.Ticket.CustomerAddress, scenario.Ticket.Channel.ToString(), actor: "policy");

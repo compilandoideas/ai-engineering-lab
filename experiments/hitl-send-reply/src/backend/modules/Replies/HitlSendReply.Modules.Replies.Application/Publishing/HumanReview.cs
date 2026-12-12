@@ -4,9 +4,6 @@ using HitlSendReply.Modules.Replies.Domain.Tickets;
 
 namespace HitlSendReply.Modules.Replies.Application.Publishing;
 
-/// <summary>What the agent is told about its proposed send after a person decided.</summary>
-public sealed record AgentAnswer(bool Approved, string Reason);
-
 /// <summary>
 /// A person's verdict on one pending review: approve, edit or reject. It records the decision,
 /// authorizes the exact text a person approved and, for an edit, sends the person's version. The
@@ -30,7 +27,7 @@ public sealed class HumanReview(ReplyGate gate, IApprovalLedger ledger, IReviewH
             return HumanVerdict.Approve(verdict.Reviewer);
         }
 
-        return gate.CheckHumanEdit(new ReplyRequest(prompt.TicketId, edited)) is { } refused
+        return gate.CheckHumanEdit(new ProposedReply(prompt.TicketId, edited)) is { } refused
             ? throw new EditRefusedException(refused)
             : verdict;
     }
@@ -38,7 +35,7 @@ public sealed class HumanReview(ReplyGate gate, IApprovalLedger ledger, IReviewH
     /// <summary>Applies a checked verdict and returns what the agent must be told.</summary>
     public AgentAnswer Apply(ApprovalPrompt prompt, HumanVerdict verdict)
     {
-        var reply = new ReplyRequest(prompt.TicketId, prompt.Text);
+        var reply = new ProposedReply(prompt.TicketId, prompt.Text);
         if (verdict.EditedText is { } text)
         {
             return new AgentAnswer(false, SendEdit(prompt, reply, verdict, text));
@@ -63,9 +60,9 @@ public sealed class HumanReview(ReplyGate gate, IApprovalLedger ledger, IReviewH
     // The agent framework replays the agent's own call on approval, never edited arguments, so the
     // reviewer's text is sent here through the same send path, and the agent's call is answered as
     // replaced. Its draft counts as rejected: any later draft on this ticket goes to a person too.
-    private string SendEdit(ApprovalPrompt prompt, ReplyRequest reply, HumanVerdict verdict, string text)
+    private string SendEdit(ApprovalPrompt prompt, ProposedReply reply, HumanVerdict verdict, string text)
     {
-        var edited = new ReplyRequest(reply.TicketId, text);
+        var edited = new ProposedReply(reply.TicketId, text);
         audit.Record("human-edited", prompt.CallId, reply.TicketId, edited.Key.TextHash, prompt.Recipient, prompt.Channel.ToString(),
             "Edited", prompt.Decision.Stage.ToString(), verdict.Reason, verdict.Reviewer);
         reviews.RecordRejection(reply.Key, "Replaced by the reviewer's edited text.");

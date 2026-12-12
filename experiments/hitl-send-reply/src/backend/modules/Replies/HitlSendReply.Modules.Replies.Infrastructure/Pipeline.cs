@@ -1,6 +1,5 @@
 using Microsoft.Agents.AI;
 using Microsoft.Extensions.AI;
-using HitlSendReply.Contracts.Replies;
 using HitlSendReply.Modules.Replies.Application.Abstractions;
 using HitlSendReply.Modules.Replies.Application.Publishing;
 using HitlSendReply.Modules.Replies.Domain.Tickets;
@@ -22,7 +21,7 @@ public sealed class Pipeline
     public required SupportRunner Runner { get; init; }
 
     /// <summary>The run as the application sees it: the agent behind its port and what it recorded.</summary>
-    public RunSession Session(RunMode mode, int? scenario = null) => new(Runner, Outbox, Audit, mode, scenario);
+    public RunSession Session(RunSessionMode mode, int? scenario = null) => new(Runner, Outbox, Audit, mode, scenario);
 
     public static Pipeline Create(
         IChatClient agentModel,

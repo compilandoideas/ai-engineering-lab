@@ -1,7 +1,7 @@
 using System.Security.Cryptography;
 using System.Text;
 
-namespace HitlSendReply.Modules.Replies.Domain.Tickets;
+namespace HitlSendReply.Modules.Replies.Domain.Publishing;
 
 /// <summary>
 /// Idempotency key: ticket id + SHA-256 of the exact text. Also used to bind an approval

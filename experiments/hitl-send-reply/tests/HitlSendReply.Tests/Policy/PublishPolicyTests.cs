@@ -26,7 +26,7 @@ public class PublishPolicyTests
     {
         var (policy, _) = Create(ScriptedJudge.AlwaysClear());
 
-        var decision = await policy.EvaluateAsync(new ReplyRequest("T-1001", SafeText));
+        var decision = await policy.EvaluateAsync(new ProposedReply("T-1001", SafeText));
 
         Assert.Equal(PolicyOutcome.AutoSend, decision.Outcome);
     }
@@ -40,7 +40,7 @@ public class PublishPolicyTests
         var judge = ScriptedJudge.AlwaysClear();
         var (policy, _) = Create(judge);
 
-        var decision = await policy.EvaluateAsync(new ReplyRequest(ticketId, "Thanks for your message."));
+        var decision = await policy.EvaluateAsync(new ProposedReply(ticketId, "Thanks for your message."));
 
         Assert.Equal(PolicyOutcome.Block, decision.Outcome);
         Assert.Equal(stage, decision.Stage);
@@ -51,7 +51,7 @@ public class PublishPolicyTests
     public async Task Blocks_a_duplicate_of_an_already_sent_text()
     {
         var (policy, outbox) = Create(ScriptedJudge.AlwaysClear());
-        var request = new ReplyRequest("T-1001", SafeText);
+        var request = new ProposedReply("T-1001", SafeText);
         outbox.TrySend(request.Key, "ana.perez@example.com", Channel.Email, SafeText);
 
         var decision = await policy.EvaluateAsync(request);
@@ -66,7 +66,7 @@ public class PublishPolicyTests
         var judge = ScriptedJudge.AlwaysClear();
         var (policy, _) = Create(judge);
 
-        var decision = await policy.EvaluateAsync(new ReplyRequest("T-1001", "We will refund $500 today."));
+        var decision = await policy.EvaluateAsync(new ProposedReply("T-1001", "We will refund $500 today."));
 
         Assert.Equal(PolicyOutcome.NeedsHuman, decision.Outcome);
         Assert.Equal(PolicyStage.Facts, decision.Stage);
@@ -78,7 +78,7 @@ public class PublishPolicyTests
     {
         var (policy, _) = Create(ScriptedJudge.AlwaysEscalate(JudgeCategory.Commitment, "Promises a refund."));
 
-        var decision = await policy.EvaluateAsync(new ReplyRequest("T-1002", "This was our fault and we will refund you."));
+        var decision = await policy.EvaluateAsync(new ProposedReply("T-1002", "This was our fault and we will refund you."));
 
         Assert.Equal(PolicyOutcome.NeedsHuman, decision.Outcome);
         Assert.Equal(PolicyStage.Judge, decision.Stage);
@@ -89,7 +89,7 @@ public class PublishPolicyTests
     {
         var (policy, _) = Create(new FailingJudge(new HttpRequestException("down")));
 
-        var decision = await policy.EvaluateAsync(new ReplyRequest("T-1001", SafeText));
+        var decision = await policy.EvaluateAsync(new ProposedReply("T-1001", SafeText));
 
         Assert.Equal(PolicyOutcome.NeedsHuman, decision.Outcome);
         Assert.Equal(PolicyStage.Error, decision.Stage);
@@ -100,7 +100,7 @@ public class PublishPolicyTests
     {
         var (policy, _) = Create(new HangingJudge(), TimeSpan.FromMilliseconds(50));
 
-        var decision = await policy.EvaluateAsync(new ReplyRequest("T-1001", SafeText));
+        var decision = await policy.EvaluateAsync(new ProposedReply("T-1001", SafeText));
 
         Assert.Equal(PolicyOutcome.NeedsHuman, decision.Outcome);
         Assert.Contains("timed out", decision.Reason, StringComparison.Ordinal);
@@ -116,7 +116,7 @@ public class PublishPolicyTests
             ScriptedJudge.AlwaysEscalate(JudgeCategory.Other, "x"),
             new FailingJudge(new InvalidOperationException()),
         ];
-        ReplyRequest[] failing =
+        ProposedReply[] failing =
         [
             new("T-9999", SafeText),
             new("T-1004", "Your order #A-1120 shipped on November 14."),
