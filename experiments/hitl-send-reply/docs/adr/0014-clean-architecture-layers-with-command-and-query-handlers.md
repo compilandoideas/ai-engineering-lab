@@ -8,16 +8,18 @@ The backend is split into four layers, one project each, and a host that only co
 
 ```
 HitlSendReply.Api  host: composition only (Program.cs), OpenAPI at runtime
-  ├─► HitlSendReply.Modules.Replies.Presentation    minimal API endpoints, one IEndpoint per area
+  ├─► HitlSendReply.Modules.Replies.Presentation    minimal API endpoints, one IEndpoint per use case
   │     └─► HitlSendReply.Modules.Replies.Application
   └─► HitlSendReply.Modules.Replies.Infrastructure  MAF agent and runner, LLM judges, model client, in-memory stores, scripted demo
         └─► HitlSendReply.Modules.Replies.Application  one folder per use case, policy orchestration, review, ports
-              └─► HitlSendReply.Modules.Replies.Domain  tickets, verdicts, publishing rules, fact checking; no packages
+              └─► HitlSendReply.Modules.Replies.Domain  the Run and Ticket aggregates, value objects, domain
+                                                        events, publishing rules, fact checking; no packages
+```
 
 Each module layer references the common layer of the same name (HitlSendReply.Common.Domain,
-.Application, .Presentation): Result/Error, the handler interfaces and decorators, IEndpoint and
-Result → ProblemDetails. Common never references a module.
-```
+.Application, .Presentation): the DDD base types and Result/Error; the handler interfaces, the
+decorators and the domain event dispatcher; IEndpoint and Result → ProblemDetails. Common never
+references a module.
 
 - Each use case is a command or a query with its handler (`ICommand`/`ICommandHandler`,
   `IQuery`/`IQueryHandler`) and returns `Result`/`Result<T>` with a typed `Error`. Expected refusals
@@ -62,8 +64,9 @@ Result → ProblemDetails. Common never references a module.
 - The scripted demo and the seven designed scenarios left the API. The demo (no key needed) is an
   adapter in `Infrastructure/Scripted`; the scenario catalog lives with the tests. `POST /api/runs`
   and `GET /api/scenarios` were removed: a run starts only from an inbound email, as in production.
-- The base building blocks (Result/Error, the handler interfaces, the decorators, `IEndpoint`,
-  `ApiResults`, `GlobalExceptionHandler`) were reused from an existing .NET codebase of the author,
+- The base building blocks (`Entity`, `AggregateRoot`, `ValueObject`, the domain events,
+  Result/Error, the handler interfaces, the decorators, `IEndpoint`, `ApiResults`,
+  `GlobalExceptionHandler`) were reused from an existing .NET codebase of the author,
   with namespaces renamed and three technical changes: `ILogger` scopes instead of Serilog, a module
   tag that does not assume a namespace depth, RFC 9110 links. `ErrorType.Unprocessable` (422) was
   added for the refused edit.
@@ -79,8 +82,10 @@ Result → ProblemDetails. Common never references a module.
 
 ## Evidence
 
-`LayeringTests` checks the compiled assemblies: Domain references nothing; Application references
+`LayeringTests` checks the compiled assemblies: Domain references only the common domain; Application references
 no adapter, no ASP.NET Core and no model framework; Presentation references Application and no
 adapter; Infrastructure references no endpoint and no host. A guard test checks the rule is not
-vacuous (the agent adapter does depend on MAF). The full suite and the browser smoke pass on the
+vacuous (the agent adapter does depend on MAF). `RunTests` covers the run aggregate (which reviews it
+takes, one ReplySent per delivery, the verdict events) and `DomainEventRegistrationTests` that the host
+finds a handler for each event. The full suite and the browser smoke pass on the
 new layout (see `tests/last-run.txt`).
