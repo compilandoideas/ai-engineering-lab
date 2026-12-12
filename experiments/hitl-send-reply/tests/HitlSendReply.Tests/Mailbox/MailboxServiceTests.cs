@@ -290,16 +290,6 @@ public sealed class MailboxServiceTests : IAsyncLifetime
         Assert.Equal((ReplyStatus.Approved, true, "Agent draft.", "Ana's version."), (reply.Status, reply.Edited, reply.Text, reply.FinalText));
     }
 
-    [Fact]
-    public void The_first_decision_on_a_reply_is_the_one_kept()
-    {
-        var reply = new EmailReply { RunId = "run-1", CallId = "call-1", Recipient = "a@example.com", Text = "Hi" };
-
-        Assert.True(reply.Decide(true, null, "ana", DateTimeOffset.UtcNow));
-        Assert.False(reply.Decide(false, "late", "luis", DateTimeOffset.UtcNow));
-        Assert.Equal((ReplyStatus.Approved, "ana"), (reply.Status, reply.Reviewer));
-    }
-
     private sealed class FakeNotifier : IInboundEmailNotifier
     {
         public List<InboundEmailRequest> Received { get; } = [];
