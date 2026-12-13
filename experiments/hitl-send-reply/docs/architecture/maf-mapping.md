@@ -28,7 +28,7 @@ HitlSendReply.Api (host) ──► Presentation (endpoints) ──► Applicatio
   asks `HumanReview` what to tell the agent and turns it into `CreateResponse(...)`. Swap the
   framework and only this folder changes.
 - `Infrastructure/Judge` holds the two judges that talk to a model, behind `IReplyJudge`.
-- `LayeringTests` (NetArchTest and assembly references) fails if Domain or Application take a
+- `LayerTests` in `HitlSendReply.Modules.Replies.ArchitectureTests` (NetArchTest and assembly references) fails if Domain or Application take a
   dependency on a model framework or on an adapter, or if Presentation references Infrastructure.
   A guard test checks the rule is not vacuous.
 

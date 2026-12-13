@@ -3,6 +3,7 @@
        the building blocks every module shares.
        No packages and no project references. Nothing here knows a module's business. -->
   <ItemGroup>
-    <InternalsVisibleTo Include="HitlSendReply.Tests" />
+    <InternalsVisibleTo Include="HitlSendReply.Modules.Replies.UnitTests" />
+    <InternalsVisibleTo Include="HitlSendReply.Modules.Replies.IntegrationTests" />
   </ItemGroup>
 </Project>

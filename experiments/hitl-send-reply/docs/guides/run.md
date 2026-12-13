@@ -10,6 +10,7 @@ brew install --cask dotnet-sdk        # or the installer from https://dotnet.mic
 dotnet --version                      # 10.x
 git clone <this repo> && cd ai-engineering-lab/experiments/hitl-send-reply
 dotnet test                           # the Mailbox tests start Postgres with Testcontainers (Docker)
+dotnet test tests/Modules/Replies/HitlSendReply.Modules.Replies.UnitTests   # one project: unit, integration or architecture
 dotnet run --project HitlSendReply.AppHost   # dashboard URL with its login token is printed here
 ```
 

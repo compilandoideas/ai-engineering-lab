@@ -25,7 +25,7 @@ Built with C# / .NET 10, **Microsoft Agent Framework 1.28.0** (`Microsoft.Agents
 Core minimal API, a Blazor Web App (WebAssembly, MudBlazor) behind a YARP forwarder, Postgres
 through Aspire, and xUnit. Fictional data in **English and Spanish**.
 
-> Status: experiment, not production code. 178/178 tests ([last run](tests/last-run.txt)).
+> Status: experiment, not production code. 196 tests pass, 2 skipped: the live judge gate, which needs a key ([last run](tests/last-run.txt)).
 > Real-model runs and judge studies are in [`eval/runs/`](eval/runs/).
 
 ## Documentation
@@ -54,8 +54,9 @@ through Aspire, and xUnit. Fictional data in **English and Spanish**.
 
 ```
 src/         backend: common (what every module shares) and modules/Replies (Domain, Application, Infrastructure,
-             Presentation); shared (Contracts); frontend: api (the host), Web server + client
-tests/       xUnit tests, Evals (judge quality gate), e2e/ (browser smoke), last-run.txt
+             Presentation, IntegrationEvents); shared (Contracts); frontend: api (the host), Web server + client
+tests/       Modules/Replies (the module's UnitTests, IntegrationTests and ArchitectureTests), cross-project
+             architecture tests, Web (inbox) tests, Evals (judge quality gate), e2e/ (browser smoke), last-run.txt
 eval/        datasets/ (labeled drafts), baseline.json (accepted judge numbers), runs/ (real-model runs and judge studies)
 docs/        architecture, ADRs, evaluation, guides, limits, images
 ```

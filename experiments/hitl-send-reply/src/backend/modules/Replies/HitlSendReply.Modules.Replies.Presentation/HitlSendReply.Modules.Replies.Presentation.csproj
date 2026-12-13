@@ -9,6 +9,7 @@
     <ProjectReference Include="..\HitlSendReply.Modules.Replies.Application\HitlSendReply.Modules.Replies.Application.csproj" />
   </ItemGroup>
   <ItemGroup>
-    <InternalsVisibleTo Include="HitlSendReply.Tests" />
+    <InternalsVisibleTo Include="HitlSendReply.Modules.Replies.IntegrationTests" />
+    <InternalsVisibleTo Include="HitlSendReply.Modules.Replies.ArchitectureTests" />
   </ItemGroup>
 </Project>

@@ -18,4 +18,4 @@ screen does not change).
 
 `RunsApiTests` (every scenario through HTTP, plus rejection without a reason → 400,
 double review → 409); `SupportRunnerResumeTests` (the paused run resumes with the same guarantees);
-`LayeringTests` (Web and Web.Client reference neither the system nor MAF; Contracts references nothing).
+`SolutionTests` in `tests/HitlSendReply.ArchitectureTests` (Web and Web.Client reference neither the system nor MAF; Contracts references nothing).

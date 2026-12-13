@@ -9,6 +9,8 @@
     <PackageReference Include="Microsoft.Extensions.AI.OpenAI" />
   </ItemGroup>
   <ItemGroup>
-    <InternalsVisibleTo Include="HitlSendReply.Tests" />
+    <InternalsVisibleTo Include="HitlSendReply.Modules.Replies.UnitTests" />
+    <InternalsVisibleTo Include="HitlSendReply.Modules.Replies.IntegrationTests" />
+    <InternalsVisibleTo Include="HitlSendReply.Web.Tests" />
   </ItemGroup>
 </Project>

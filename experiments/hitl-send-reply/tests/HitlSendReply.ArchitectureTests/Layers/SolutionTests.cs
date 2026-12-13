@@ -1,0 +1,135 @@
+using System.Reflection;
+using HitlSendReply.Api;
+using HitlSendReply.Common.Application;
+using HitlSendReply.Common.Domain;
+using HitlSendReply.Common.Infrastructure;
+using HitlSendReply.Common.Presentation.Endpoints;
+using HitlSendReply.Contracts.Replies;
+using HitlSendReply.Web.Client.Api;
+using NetArchTest.Rules;
+using Xunit;
+
+namespace HitlSendReply.ArchitectureTests.Layers;
+
+/// <summary>
+/// The rules between projects: modules talk to each other only through integration events, common
+/// never knows a module, the host only composes, and the UI reaches the agent only through the HTTP
+/// contract. One module per row of <see cref="Modules"/>: add the next one there.
+/// </summary>
+public class SolutionTests
+{
+    private static readonly Assembly Api = typeof(ApiMarker).Assembly;
+    private static readonly Assembly Contract = typeof(RunDto).Assembly;
+    private static readonly Assembly CommonDomain = typeof(Result).Assembly;
+    private static readonly Assembly CommonApplication = typeof(ApplicationConfiguration).Assembly;
+    private static readonly Assembly CommonInfrastructure = typeof(InfrastructureConfiguration).Assembly;
+    private static readonly Assembly CommonPresentation = typeof(IEndpoint).Assembly;
+
+    /// <summary>Every module's layers, as the host loads them.</summary>
+    private static readonly string[] Modules = ["Replies"];
+
+    private static readonly string[] Layers = ["Domain", "Application", "Infrastructure", "Presentation", "IntegrationEvents"];
+
+    private static readonly string[] ModelFrameworks = ["Microsoft.Agents.AI", "Microsoft.Extensions.AI", "OpenAI"];
+
+    private static List<string> References(Assembly assembly) => assembly.GetReferencedAssemblies().Select(a => a.Name!).ToList();
+
+    private static string Name(Assembly assembly) => assembly.GetName().Name!;
+
+    private static Assembly ModuleLayer(string module, string layer) => Assembly.Load($"HitlSendReply.Modules.{module}.{layer}");
+
+    [Fact]
+    public void A_module_reaches_another_module_only_through_its_integration_events()
+    {
+        foreach (var module in Modules)
+        {
+            foreach (var layer in Layers)
+            {
+                var others = References(ModuleLayer(module, layer))
+                    .Where(r => r.StartsWith("HitlSendReply.Modules.", StringComparison.Ordinal)
+                        && !r.StartsWith($"HitlSendReply.Modules.{module}.", StringComparison.Ordinal));
+
+                Assert.All(others, r => Assert.EndsWith(".IntegrationEvents", r, StringComparison.Ordinal));
+            }
+        }
+    }
+
+    [Fact]
+    public void The_contract_references_nothing_in_the_solution_nor_a_framework()
+    {
+        var references = References(Contract);
+
+        Assert.DoesNotContain(references, r => r.StartsWith("HitlSendReply", StringComparison.Ordinal));
+        Assert.DoesNotContain(references, r => ModelFrameworks.Any(f => r.StartsWith(f, StringComparison.Ordinal)));
+    }
+
+    [Theory]
+    [InlineData(typeof(AgentApiClient))]
+    [InlineData(typeof(HitlSendReply.Web.Components.App))]
+    public void The_ui_reaches_the_agent_only_through_the_contract(Type uiType)
+    {
+        var references = References(uiType.Assembly);
+
+        Assert.DoesNotContain(references, r => r.StartsWith("HitlSendReply", StringComparison.Ordinal)
+            && !r.StartsWith("HitlSendReply.Web", StringComparison.Ordinal) && r != Name(Contract) && r != "HitlSendReply.ServiceDefaults");
+        Assert.DoesNotContain(references, r => ModelFrameworks.Any(f => r.StartsWith(f, StringComparison.Ordinal)));
+    }
+
+    [Fact]
+    public void The_agent_api_knows_nothing_about_the_mailbox_storage_or_the_ui()
+    {
+        var assemblies = Modules.SelectMany(m => Layers.Select(l => ModuleLayer(m, l))).Append(Api);
+        foreach (var assembly in assemblies)
+        {
+            Assert.DoesNotContain(References(assembly), r => r.StartsWith("Microsoft.EntityFrameworkCore", StringComparison.Ordinal)
+                || r.StartsWith("Npgsql", StringComparison.Ordinal) || r.StartsWith("HitlSendReply.Web", StringComparison.Ordinal)
+                || r == "MudBlazor");
+        }
+    }
+
+    [Fact]
+    public void The_common_domain_references_nothing_in_the_solution_nor_a_framework()
+    {
+        var references = References(CommonDomain);
+
+        Assert.DoesNotContain(references, r => r.StartsWith("HitlSendReply", StringComparison.Ordinal));
+        Assert.DoesNotContain(references, r => r.StartsWith("Microsoft.AspNetCore", StringComparison.Ordinal)
+            || r.StartsWith("Microsoft.Extensions", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void Common_never_knows_a_module()
+    {
+        foreach (var assembly in new[] { CommonDomain, CommonApplication, CommonInfrastructure, CommonPresentation })
+        {
+            Assert.DoesNotContain(References(assembly), r => r.StartsWith("HitlSendReply.Modules", StringComparison.Ordinal));
+
+            var result = Types.InAssembly(assembly)
+                .ShouldNot().HaveDependencyOn("HitlSendReply.Modules")
+                .GetResult();
+            Assert.True(result.IsSuccessful,
+                $"{Name(assembly)} depends on a module: {string.Join(", ", result.FailingTypeNames ?? [])}");
+        }
+    }
+
+    [Fact]
+    public void The_common_application_knows_no_web_and_no_model_framework()
+    {
+        var references = References(CommonApplication);
+
+        Assert.DoesNotContain(references, r => ModelFrameworks.Any(f => r.StartsWith(f, StringComparison.Ordinal))
+            || r.StartsWith("Microsoft.AspNetCore", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void The_common_infrastructure_knows_only_the_common_application()
+    {
+        var references = References(CommonInfrastructure).Where(r => r.StartsWith("HitlSendReply", StringComparison.Ordinal));
+
+        Assert.Equal([Name(CommonApplication)], references);
+    }
+
+    [Fact]
+    public void The_client_is_built_on_the_contract() =>
+        Assert.Contains(Name(Contract), References(typeof(AgentApiClient).Assembly));
+}

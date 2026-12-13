@@ -12,6 +12,7 @@
     <PackageReference Include="Scrutor" />
   </ItemGroup>
   <ItemGroup>
-    <InternalsVisibleTo Include="HitlSendReply.Tests" />
+    <InternalsVisibleTo Include="HitlSendReply.Modules.Replies.UnitTests" />
+    <InternalsVisibleTo Include="HitlSendReply.Modules.Replies.IntegrationTests" />
   </ItemGroup>
 </Project>

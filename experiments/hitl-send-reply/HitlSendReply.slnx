@@ -4,10 +4,12 @@
   <Folder Name="/src/">
     <Project Path="src/backend/common/HitlSendReply.Common.Domain/HitlSendReply.Common.Domain.csproj" />
     <Project Path="src/backend/common/HitlSendReply.Common.Application/HitlSendReply.Common.Application.csproj" />
+    <Project Path="src/backend/common/HitlSendReply.Common.Infrastructure/HitlSendReply.Common.Infrastructure.csproj" />
     <Project Path="src/backend/common/HitlSendReply.Common.Presentation/HitlSendReply.Common.Presentation.csproj" />
     <Project Path="src/backend/modules/Replies/HitlSendReply.Modules.Replies.Domain/HitlSendReply.Modules.Replies.Domain.csproj" />
     <Project Path="src/backend/modules/Replies/HitlSendReply.Modules.Replies.Application/HitlSendReply.Modules.Replies.Application.csproj" />
     <Project Path="src/backend/modules/Replies/HitlSendReply.Modules.Replies.Infrastructure/HitlSendReply.Modules.Replies.Infrastructure.csproj" />
+    <Project Path="src/backend/modules/Replies/HitlSendReply.Modules.Replies.IntegrationEvents/HitlSendReply.Modules.Replies.IntegrationEvents.csproj" />
     <Project Path="src/backend/modules/Replies/HitlSendReply.Modules.Replies.Presentation/HitlSendReply.Modules.Replies.Presentation.csproj" />
     <Project Path="src/frontend/api/HitlSendReply.Api/HitlSendReply.Api.csproj" />
     <Project Path="src/shared/HitlSendReply.Contracts/HitlSendReply.Contracts.csproj" />
@@ -15,7 +17,11 @@
     <Project Path="src/frontend/HitlSendReply.Web.Client/HitlSendReply.Web.Client.csproj" />
   </Folder>
   <Folder Name="/tests/">
+    <Project Path="tests/Modules/Replies/HitlSendReply.Modules.Replies.UnitTests/HitlSendReply.Modules.Replies.UnitTests.csproj" />
+    <Project Path="tests/Modules/Replies/HitlSendReply.Modules.Replies.IntegrationTests/HitlSendReply.Modules.Replies.IntegrationTests.csproj" />
+    <Project Path="tests/Modules/Replies/HitlSendReply.Modules.Replies.ArchitectureTests/HitlSendReply.Modules.Replies.ArchitectureTests.csproj" />
     <Project Path="tests/HitlSendReply.Evals/HitlSendReply.Evals.csproj" />
-    <Project Path="tests/HitlSendReply.Tests/HitlSendReply.Tests.csproj" />
+    <Project Path="tests/HitlSendReply.ArchitectureTests/HitlSendReply.ArchitectureTests.csproj" />
+    <Project Path="tests/HitlSendReply.Web.Tests/HitlSendReply.Web.Tests.csproj" />
   </Folder>
 </Solution>

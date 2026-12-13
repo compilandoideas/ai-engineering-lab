@@ -8,6 +8,6 @@
     <ProjectReference Include="..\HitlSendReply.Common.Domain\HitlSendReply.Common.Domain.csproj" />
   </ItemGroup>
   <ItemGroup>
-    <InternalsVisibleTo Include="HitlSendReply.Tests" />
+    <InternalsVisibleTo Include="HitlSendReply.Modules.Replies.IntegrationTests" />
   </ItemGroup>
 </Project>

@@ -101,39 +101,54 @@ src/backend/common/               what every module shares, one project per laye
   HitlSendReply.Common.Domain/        Entity, AggregateRoot, ValueObject, domain events, Result, Error,
                                       ErrorType, ValidationError; no packages
   HitlSendReply.Common.Application/   Messaging/ (ICommand, IQuery, handlers, domain event handlers and the
-                                      in-process dispatcher), Behaviors/ (validation, logging,
-                                      exception decorators), AddApplication (scans each module's handlers)
+                                      in-process dispatcher), EventBus/ (IEventBus, integration events and
+                                      their handlers), Behaviors/ (validation, logging, exception
+                                      decorators), AddApplication (scans each module's handlers)
+  HitlSendReply.Common.Infrastructure/ EventBus/ (the in-process bus), AddInfrastructure (the bus and every
+                                      module's integration event handlers); a broker, outbox and inbox go here
   HitlSendReply.Common.Presentation/  Endpoints/ (IEndpoint, discovery), Results/ (Result -> ProblemDetails),
                                       Exceptions/ (GlobalExceptionHandler)
 src/backend/modules/Replies/      the Replies module, one project per layer (HitlSendReply.Modules.Replies.<Layer>)
   .Domain/          no packages: aggregates, entities, value objects and domain events on Common.Domain.
                     Runs/ (Run aggregate root: status, pending reviews, sent replies; RunErrors; events
-                    ReplySent, ReplyApproved, ReplyRejected), Tickets/ (Ticket aggregate root, Order entity,
-                    permissions), Publishing/ (PublishRules:
+                    ReplySent, ReplyApproved, ReplyRejected; IRunRepository), Tickets/ (Ticket aggregate root,
+                    Order entity, permissions; ITicketRepository, ITicketDirectory), Publishing/ (PublishRules:
                     the deterministic rules, pure; value objects: proposed reply, idempotency key, policy
                     decisions, judge signal, human verdict; FactChecker)
   .Application/     no framework or model. One folder per aggregate and, inside, one folder per use case with
                     its command or query, validator and handler in separate files: Runs/ (ReceiveInboundEmail/,
-                    ReviewRun/, GetRun/, and what they share: RunEntry (the Run plus its agent session), store, mapper,
-                    inbound email log, ticket matcher; each event handler sits with the use case that raises it),
+                    ReviewRun/, GetRun/, and what they share: ActiveRuns and ActiveRun (what the process holds
+                    while it drives a run: agent session, paused agent run, gate), mapper, inbound email log,
+                    ticket matcher; each event handler sits with the use case that raises it, and the ReplySent
+                    handler publishes ReplySentIntegrationEvent),
                     Tickets/ (ListTickets/). Publishing/ (PublishPolicy: loads ticket and history, applies the rules,
                     asks the judge; gate, human review, the one send path), Abstractions/ (the ports, one folder
-                    per port with the types it carries: Agent/, Sessions/, Outbox/, Audit/, Approval/, Judge/,
-                    Tickets/)
+                    per port with the types it carries: Agent/, Sessions/, Outbox/, Audit/, Approval/, Judge/;
+                    the repositories are in Domain)
   .Infrastructure/  the adapters: Agent/ (MAF agent, tools, resumable runner), Judge/ (LLM judges),
-                    Llm/ (model settings), InMemory/ (stores, approval ledger, sample tickets), Scripted/ (no-key demo),
+                    Llm/ (model settings), InMemory/ (repositories, outbox, ledger, audit, sample tickets), Scripted/ (no-key demo),
                     Pipeline (wires one run), RunSessionFactory, RepliesModule (AddRepliesModule: the module's
                     registration)
   .Presentation/    one IEndpoint per use case, in the folder of its aggregate: InboundEmails/ReceiveInboundEmail,
-                    Runs/GetRun, Runs/ReviewRun, Tickets/ListTickets; Tags (OpenAPI tags)
+                    Runs/GetRun, Runs/ReviewRun, Tickets/ListTickets; Tags (OpenAPI tags). Handlers of other
+                    modules' integration events would go here too
+  .IntegrationEvents/ what the module tells other modules (ReplySentIntegrationEvent); plain data, the only
+                    project of the module another module may reference
 src/shared/HitlSendReply.Contracts/  request and response records shared by the API and the UI, one folder per module
                                      (Replies/: RepliesRequests, RepliesResponses); references nothing
 src/frontend/HitlSendReply.Web/        serves the client, forwards /api with YARP (future BFF)
   Mailbox/      simulated inbox: InboundEmail, EmailReply, MailboxDbContext + migrations, webhook notifier,
                 PendingReplyTracker, endpoints
 src/frontend/HitlSendReply.Web.Client/ the screens: Pages/Inbox (the mail-style inbox), Components/, Api/, Mailbox/, Localization/
-tests/HitlSendReply.Tests/        178 tests, one folder per area; Support/ holds the seven designed scenarios (they run in EN and ES;
-                                  Mailbox/ runs against Postgres in Testcontainers; skipped, with the reason, without Docker)
+tests/Modules/Replies/HitlSendReply.Modules.Replies
+  .UnitTests/       no host: the Run aggregate, the publishing policy, fact checking, the judges with fake models
+  .IntegrationTests/ wired: the API through WebApplicationFactory, inbound email, the seven designed scenarios
+                    (Support/, EN and ES) on the agent pipeline with a scripted model, domain and integration events
+  .ArchitectureTests/ the dependency rule between the module's layers
+tests/HitlSendReply.ArchitectureTests/ the rules between projects: modules only through integration events,
+                                  common never knows a module, the UI only through the contract
+tests/HitlSendReply.Web.Tests/    the simulated inbox against Postgres in Testcontainers (skipped, with the
+                                  reason, without Docker)
 tests/HitlSendReply.Evals/        the judge through the full policy on eval/datasets/: deterministic tests (scripted judge)
                                   and the quality gate (real model, blind set vs eval/baseline.json, only with LAB_EVAL=1)
 HitlSendReply.AppHost/            Aspire: postgres (database "mailbox"), api, web

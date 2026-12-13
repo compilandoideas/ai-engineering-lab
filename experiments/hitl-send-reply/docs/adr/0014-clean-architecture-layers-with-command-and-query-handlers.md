@@ -8,18 +8,21 @@ The backend is split into four layers, one project each, and a host that only co
 
 ```
 HitlSendReply.Api  host: composition only (Program.cs), OpenAPI at runtime
+  ├─► HitlSendReply.Common.Infrastructure            the event bus between modules
   ├─► HitlSendReply.Modules.Replies.Presentation    minimal API endpoints, one IEndpoint per use case
   │     └─► HitlSendReply.Modules.Replies.Application
   └─► HitlSendReply.Modules.Replies.Infrastructure  MAF agent and runner, LLM judges, model client, in-memory stores, scripted demo
         └─► HitlSendReply.Modules.Replies.Application  one folder per use case, policy orchestration, review, ports
+              ├─► HitlSendReply.Modules.Replies.IntegrationEvents  what the module tells other modules; plain data
               └─► HitlSendReply.Modules.Replies.Domain  the Run and Ticket aggregates, value objects, domain
                                                         events, publishing rules, fact checking; no packages
 ```
 
 Each module layer references the common layer of the same name (HitlSendReply.Common.Domain,
 .Application, .Presentation): the DDD base types and Result/Error; the handler interfaces, the
-decorators and the domain event dispatcher; IEndpoint and Result → ProblemDetails. Common never
-references a module.
+decorators, the domain event dispatcher and the event bus contracts; IEndpoint and Result →
+ProblemDetails. The host references HitlSendReply.Common.Infrastructure, the in-process event bus;
+no module adapter needs it yet. Common never references a module.
 
 - Each use case is a command or a query with its handler (`ICommand`/`ICommandHandler`,
   `IQuery`/`IQueryHandler`) and returns `Result`/`Result<T>` with a typed `Error`. Expected refusals
@@ -53,6 +56,26 @@ references a module.
   where it stopped onto the run (`Advance`), records the verdict, and dispatches the events in
   process (`IDomainEventDispatcher`). Their handlers log today; a notification would go there. The
   audit log stays as it is: it also records policy decisions and refusals, which change no state.
+- Repositories are declared in Domain next to their aggregate, as in Evently, the modular monolith
+  the reference codebase grew from: `IRunRepository` in `Domain/Runs`, `ITicketRepository` and
+  `ITicketDirectory` in `Domain/Tickets`, in-memory adapters in Infrastructure. The other ports
+  (agent, judge, outbox, audit, approvals) stay in `Application/Abstractions`. What a process holds
+  while it drives a run (the agent session, the paused agent run, the gate that serializes start and
+  resume) is not part of the aggregate: it lives in `ActiveRuns` in Application, keyed by run id. A run
+  in the repository with no active session answers `Runs.NotActive` (409).
+- Modules talk to each other only through integration events. Each module has an
+  `IntegrationEvents` project, the only one another module may reference; `ReplySentIntegrationEvent`
+  is published by the `ReplySent` domain event handler. `Common.Infrastructure` holds the event bus,
+  in process today, and registers the handlers of every module (they go in the consuming module's
+  Presentation). There is no outbox or inbox: they make delivery reliable across a database
+  transaction and a broker, and the runs are in memory. They go in `Common.Infrastructure` when a
+  database or a second process arrives.
+- Each module has its own test projects under `tests/Modules/<Module>/`: `UnitTests` (no host),
+  `IntegrationTests` (the API host, the agent pipeline with a scripted model, events) and
+  `ArchitectureTests` (its layers). `src/` holds only production code.
+  `tests/HitlSendReply.ArchitectureTests` checks the rules between projects (modules only through
+  integration events, common never knows a module, the UI only through the contract) and
+  `tests/HitlSendReply.Web.Tests` the simulated inbox.
 - Commands and queries stay in Application, next to their validator and handler. Contracts holds
   only the HTTP requests and responses: the endpoint maps a request to a command. Moving commands to
   Contracts would split each slice and make Contracts (and so the browser client) depend on
@@ -75,17 +98,20 @@ references a module.
 
 - Pure vertical slices (one folder per feature, no layers). Slices make a change local, but the
   thesis here is that the code decides and the LLM cannot approve. That is easiest to keep when the
-  compiler and `LayeringTests` stop Domain and Application from referencing a model framework.
+  compiler and the architecture tests stop Domain and Application from referencing a model framework.
 - Layers by folders inside one project. Cheaper, but only a test guards the rule; with projects the
   compiler refuses the reference.
 - MediatR. The handlers are resolved directly from DI; there is nothing a mediator adds here.
 
 ## Evidence
 
-`LayeringTests` checks the compiled assemblies: Domain references only the common domain; Application references
+`LayerTests` (in the module's ArchitectureTests) checks the compiled assemblies: Domain references only the common domain; Application references
 no adapter, no ASP.NET Core and no model framework; Presentation references Application and no
-adapter; Infrastructure references no endpoint and no host. A guard test checks the rule is not
+adapter; Infrastructure references no endpoint and no host; IntegrationEvents references only the common
+application. `SolutionTests` checks the rules between projects. A guard test checks the rule is not
 vacuous (the agent adapter does depend on MAF). `RunTests` covers the run aggregate (which reviews it
 takes, one ReplySent per delivery, the verdict events) and `DomainEventRegistrationTests` that the host
-finds a handler for each event. The full suite and the browser smoke pass on the
+finds a handler for each event; `IntegrationEventTests` that a delivery reaches a handler in another
+assembly as `ReplySentIntegrationEvent`, and `InactiveRunTests` the 409 for a run without its session.
+The full suite and the browser smoke pass on the
 new layout (see `tests/last-run.txt`).
