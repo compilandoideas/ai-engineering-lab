@@ -135,7 +135,7 @@ src/backend/modules/Replies/      the Replies module, one project per layer (Hit
   .IntegrationEvents/ what the module tells other modules (ReplySentIntegrationEvent); plain data, the only
                     project of the module another module may reference
 src/shared/HitlSendReply.Contracts/  request and response records shared by the API and the UI, one folder per module
-                                     (Replies/: RepliesRequests, RepliesResponses); references nothing
+                                     (Replies/InboundEmails, Runs, Tickets), one type per file; references nothing
 src/frontend/web/HitlSendReply.Web/        serves the client, forwards /api with YARP (future BFF)
   Mailbox/      simulated inbox: InboundEmail, EmailReply, MailboxDbContext + migrations, webhook notifier,
                 PendingReplyTracker, endpoints

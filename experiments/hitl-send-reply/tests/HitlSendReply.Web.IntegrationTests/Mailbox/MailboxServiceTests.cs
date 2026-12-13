@@ -1,6 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging.Abstractions;
-using HitlSendReply.Contracts.Replies;
+using HitlSendReply.Contracts.Replies.InboundEmails;
 using HitlSendReply.Web.IntegrationTests.Fakes;
 using HitlSendReply.Web.Client.Mailbox;
 using HitlSendReply.Web.Mailbox;

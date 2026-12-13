@@ -1,5 +1,5 @@
 using System.Net.Http.Json;
-using HitlSendReply.Contracts.Replies;
+using HitlSendReply.Contracts.Replies.InboundEmails;
 
 namespace HitlSendReply.Web.Mailbox;
 

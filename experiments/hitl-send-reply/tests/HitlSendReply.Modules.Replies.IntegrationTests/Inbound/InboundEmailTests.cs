@@ -1,6 +1,7 @@
 using System.Net.Http.Json;
 using System.Net;
-using HitlSendReply.Contracts.Replies;
+using HitlSendReply.Contracts.Replies.InboundEmails;
+using HitlSendReply.Contracts.Replies.Runs;
 using HitlSendReply.Modules.Replies.Application.Abstractions.Sessions;
 using HitlSendReply.Modules.Replies.Application.Runs.ReceiveInboundEmail;
 using HitlSendReply.Modules.Replies.Application.Runs;

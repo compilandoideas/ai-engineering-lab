@@ -1,4 +1,3 @@
-using HitlSendReply.Contracts.Replies;
 using HitlSendReply.Modules.Replies.Application.Abstractions.Sessions;
 using HitlSendReply.Modules.Replies.Domain.Tickets;
 

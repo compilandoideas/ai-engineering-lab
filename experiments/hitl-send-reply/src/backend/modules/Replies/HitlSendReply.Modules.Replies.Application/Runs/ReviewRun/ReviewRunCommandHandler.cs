@@ -1,6 +1,6 @@
 using HitlSendReply.Common.Application.Messaging;
 using HitlSendReply.Common.Domain;
-using HitlSendReply.Contracts.Replies;
+using HitlSendReply.Contracts.Replies.Runs;
 using HitlSendReply.Modules.Replies.Application.Publishing;
 using HitlSendReply.Modules.Replies.Domain.Publishing;
 using HitlSendReply.Modules.Replies.Domain.Runs;

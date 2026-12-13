@@ -1,5 +1,6 @@
 using System.Net.Http.Json;
-using HitlSendReply.Contracts.Replies;
+using HitlSendReply.Contracts.Replies.Runs;
+using HitlSendReply.Contracts.Replies.Tickets;
 
 namespace HitlSendReply.Web.Client.Api;
 

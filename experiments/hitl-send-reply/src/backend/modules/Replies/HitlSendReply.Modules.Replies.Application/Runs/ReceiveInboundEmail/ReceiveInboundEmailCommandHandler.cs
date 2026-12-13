@@ -1,6 +1,6 @@
 using HitlSendReply.Common.Application.Messaging;
 using HitlSendReply.Common.Domain;
-using HitlSendReply.Contracts.Replies;
+using HitlSendReply.Contracts.Replies.InboundEmails;
 using HitlSendReply.Modules.Replies.Application.Abstractions.Sessions;
 using HitlSendReply.Modules.Replies.Domain.Runs;
 using Microsoft.Extensions.Logging;

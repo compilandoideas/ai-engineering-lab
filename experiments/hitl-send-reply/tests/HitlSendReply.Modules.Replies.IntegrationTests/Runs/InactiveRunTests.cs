@@ -1,6 +1,6 @@
 using System.Net;
 using System.Net.Http.Json;
-using HitlSendReply.Contracts.Replies;
+using HitlSendReply.Contracts.Replies.Runs;
 using HitlSendReply.Modules.Replies.Domain.Runs;
 using HitlSendReply.Modules.Replies.IntegrationTests.Api;
 using Microsoft.Extensions.DependencyInjection;

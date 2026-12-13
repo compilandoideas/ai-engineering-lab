@@ -1,5 +1,5 @@
 using HitlSendReply.Common.Application.Messaging;
-using HitlSendReply.Contracts.Replies;
+using HitlSendReply.Contracts.Replies.Tickets;
 
 namespace HitlSendReply.Modules.Replies.Application.Tickets.ListTickets;
 

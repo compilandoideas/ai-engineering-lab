@@ -4,7 +4,7 @@ using HitlSendReply.Common.Application;
 using HitlSendReply.Common.Domain;
 using HitlSendReply.Common.Infrastructure;
 using HitlSendReply.Common.Presentation.Endpoints;
-using HitlSendReply.Contracts.Replies;
+using HitlSendReply.Contracts.Replies.Runs;
 using HitlSendReply.Web.Client.Api;
 using NetArchTest.Rules;
 using Xunit;

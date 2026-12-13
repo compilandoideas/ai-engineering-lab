@@ -1,5 +1,5 @@
 using System.Text.RegularExpressions;
-using HitlSendReply.Contracts.Replies;
+using HitlSendReply.Contracts.Replies.Runs;
 using HitlSendReply.Web.Client.Mailbox;
 
 namespace HitlSendReply.Web.Client.Localization;

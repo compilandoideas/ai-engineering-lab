@@ -1,7 +1,7 @@
-using HitlSendReply.Contracts.Replies;
+using HitlSendReply.Contracts.Replies.Runs;
 using HitlSendReply.Modules.Replies.Application.Abstractions.Sessions;
 using HitlSendReply.Modules.Replies.Domain.Runs;
-using RunStatus = HitlSendReply.Contracts.Replies.RunStatus;
+using RunStatus = HitlSendReply.Contracts.Replies.Runs.RunStatus;
 
 namespace HitlSendReply.Modules.Replies.Application.Runs;
 

@@ -1,4 +1,4 @@
-using HitlSendReply.Contracts.Replies;
+using HitlSendReply.Contracts.Replies.InboundEmails;
 using HitlSendReply.Web.Client.Mailbox;
 using Microsoft.EntityFrameworkCore;
 

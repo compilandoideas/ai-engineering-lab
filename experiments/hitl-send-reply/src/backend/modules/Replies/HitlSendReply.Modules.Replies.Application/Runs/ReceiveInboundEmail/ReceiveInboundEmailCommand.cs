@@ -1,5 +1,5 @@
 using HitlSendReply.Common.Application.Messaging;
-using HitlSendReply.Contracts.Replies;
+using HitlSendReply.Contracts.Replies.InboundEmails;
 
 namespace HitlSendReply.Modules.Replies.Application.Runs.ReceiveInboundEmail;
 

@@ -1,5 +1,5 @@
 using System.Collections.Concurrent;
-using HitlSendReply.Contracts.Replies;
+using HitlSendReply.Contracts.Replies.InboundEmails;
 
 namespace HitlSendReply.Modules.Replies.Application.Runs;
 
