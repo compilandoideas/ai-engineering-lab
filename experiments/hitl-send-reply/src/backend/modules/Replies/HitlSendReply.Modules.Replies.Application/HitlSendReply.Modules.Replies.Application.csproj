@@ -4,6 +4,7 @@
   <ItemGroup>
     <ProjectReference Include="..\..\..\common\HitlSendReply.Common.Application\HitlSendReply.Common.Application.csproj" />
     <ProjectReference Include="..\HitlSendReply.Modules.Replies.Domain\HitlSendReply.Modules.Replies.Domain.csproj" />
+    <ProjectReference Include="..\HitlSendReply.Modules.Replies.IntegrationEvents\HitlSendReply.Modules.Replies.IntegrationEvents.csproj" />
     <ProjectReference Include="..\..\..\..\shared\HitlSendReply.Contracts\HitlSendReply.Contracts.csproj" />
   </ItemGroup>
   <ItemGroup>
@@ -11,6 +12,8 @@
     <PackageReference Include="Microsoft.Extensions.Logging.Abstractions" />
   </ItemGroup>
   <ItemGroup>
-    <InternalsVisibleTo Include="HitlSendReply.Tests" />
+    <InternalsVisibleTo Include="HitlSendReply.Modules.Replies.UnitTests" />
+    <InternalsVisibleTo Include="HitlSendReply.Modules.Replies.IntegrationTests" />
+    <InternalsVisibleTo Include="HitlSendReply.Web.Tests" />
   </ItemGroup>
 </Project>

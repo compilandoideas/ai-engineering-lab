@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Common infrastructure: the adapters every module shares. Today the in-process event bus; a
+       message broker, and the outbox and inbox that make it reliable, would go here with a database.
+       Nothing here knows a module's business. -->
+  <ItemGroup>
+    <ProjectReference Include="..\HitlSendReply.Common.Application\HitlSendReply.Common.Application.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="Scrutor" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="HitlSendReply.Modules.Replies.IntegrationTests" />
+  </ItemGroup>
+</Project>

@@ -6,6 +6,7 @@
     <ProjectReference Include="..\..\..\backend\modules\Replies\HitlSendReply.Modules.Replies.Application\HitlSendReply.Modules.Replies.Application.csproj" />
     <ProjectReference Include="..\..\..\backend\common\HitlSendReply.Common.Presentation\HitlSendReply.Common.Presentation.csproj" />
     <ProjectReference Include="..\..\..\backend\common\HitlSendReply.Common.Application\HitlSendReply.Common.Application.csproj" />
+    <ProjectReference Include="..\..\..\backend\common\HitlSendReply.Common.Infrastructure\HitlSendReply.Common.Infrastructure.csproj" />
     <ProjectReference Include="..\..\..\backend\modules\Replies\HitlSendReply.Modules.Replies.Infrastructure\HitlSendReply.Modules.Replies.Infrastructure.csproj" />
     <ProjectReference Include="..\..\..\backend\modules\Replies\HitlSendReply.Modules.Replies.Presentation\HitlSendReply.Modules.Replies.Presentation.csproj" />
     <ProjectReference Include="..\..\..\shared\HitlSendReply.Contracts\HitlSendReply.Contracts.csproj" />
@@ -16,6 +17,7 @@
     <PackageReference Include="Scalar.AspNetCore" />
   </ItemGroup>
   <ItemGroup>
-    <InternalsVisibleTo Include="HitlSendReply.Tests" />
+    <InternalsVisibleTo Include="HitlSendReply.Modules.Replies.IntegrationTests" />
+    <InternalsVisibleTo Include="HitlSendReply.ArchitectureTests" />
   </ItemGroup>
 </Project>
