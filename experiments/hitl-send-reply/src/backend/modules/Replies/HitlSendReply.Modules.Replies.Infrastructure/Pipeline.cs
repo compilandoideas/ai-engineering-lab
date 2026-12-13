@@ -3,9 +3,8 @@ using HitlSendReply.Modules.Replies.Application.Abstractions.Audit;
 using HitlSendReply.Modules.Replies.Application.Abstractions.Judge;
 using HitlSendReply.Modules.Replies.Application.Abstractions.Outbox;
 using HitlSendReply.Modules.Replies.Application.Abstractions.Sessions;
-using HitlSendReply.Modules.Replies.Application.Abstractions.Tickets;
-using HitlSendReply.Modules.Replies.Application.Publishing;
 using HitlSendReply.Modules.Replies.Domain.Tickets;
+using HitlSendReply.Modules.Replies.Application.Publishing;
 using HitlSendReply.Modules.Replies.Infrastructure.Agent;
 using HitlSendReply.Modules.Replies.Infrastructure.InMemory;
 using Microsoft.Agents.AI;
@@ -19,7 +18,7 @@ namespace HitlSendReply.Modules.Replies.Infrastructure;
 /// </summary>
 public sealed class Pipeline
 {
-    public required ITicketStore Tickets { get; init; }
+    public required ITicketRepository Tickets { get; init; }
     public required IOutbox Outbox { get; init; }
     public required IAuditLog Audit { get; init; }
     public required SupportTools Tools { get; init; }

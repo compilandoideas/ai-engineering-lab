@@ -1,9 +1,8 @@
 using System.Collections.Concurrent;
 using HitlSendReply.Modules.Replies.Application.Abstractions.Approval;
 using HitlSendReply.Modules.Replies.Application.Abstractions.Audit;
-using HitlSendReply.Modules.Replies.Application.Abstractions.Tickets;
-using HitlSendReply.Modules.Replies.Domain.Publishing;
 using HitlSendReply.Modules.Replies.Domain.Tickets;
+using HitlSendReply.Modules.Replies.Domain.Publishing;
 
 namespace HitlSendReply.Modules.Replies.Application.Publishing;
 
@@ -12,7 +11,7 @@ namespace HitlSendReply.Modules.Replies.Application.Publishing;
 /// exact text), so the auto-approval rule and the orchestrator always see the same decision and the
 /// judge is not called twice. An AutoSend authorizes that exact text in the ledger.
 /// </summary>
-public sealed class ReplyGate(PublishPolicy policy, IApprovalLedger ledger, IAuditLog audit, ITicketStore tickets)
+public sealed class ReplyGate(PublishPolicy policy, IApprovalLedger ledger, IAuditLog audit, ITicketRepository tickets)
 {
     private readonly ConcurrentDictionary<string, Lazy<Task<PolicyDecision>>> _decisions = new();
 

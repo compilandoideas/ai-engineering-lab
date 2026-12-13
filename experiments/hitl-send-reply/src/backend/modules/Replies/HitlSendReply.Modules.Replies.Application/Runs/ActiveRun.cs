@@ -5,15 +5,14 @@ using HitlSendReply.Modules.Replies.Domain.Runs;
 namespace HitlSendReply.Modules.Replies.Application.Runs;
 
 /// <summary>
-/// A run as the process holds it: the <see cref="Domain.Runs.Run"/> aggregate, its isolated session
-/// (agent, outbox, audit) and the paused agent run. A run started from an inbound email is registered
-/// first and starts in the background, so AgentRun is null while it is starting.
+/// What a run needs while the process runs it, next to the <see cref="Run"/> aggregate kept in the
+/// repository: its isolated session (agent, outbox, audit), the paused agent run, and the gate that
+/// lets one caller at a time start or resume it. A run started from an inbound email starts in the
+/// background, so AgentRun is null while it is starting.
 /// </summary>
-public sealed class RunEntry(Run run, RunSession session)
+public sealed class ActiveRun(RunSession session)
 {
     private volatile IReplyRun? _agentRun;
-
-    public Run Run { get; } = run;
 
     public RunSession Session { get; } = session;
 
@@ -29,17 +28,17 @@ public sealed class RunEntry(Run run, RunSession session)
     /// Starts the agent in the background. The run records where it stopped (or why it failed), and
     /// <paramref name="publish"/> then dispatches the events it raised.
     /// </summary>
-    public void StartInBackground(Func<Task<IReplyRun>> start, Action<Exception> onFailure, Func<Run, Task>? publish = null) =>
+    public void StartInBackground(Run run, Func<Task<IReplyRun>> start, Action<Exception> onFailure, Func<Run, Task>? publish = null) =>
         Started = Task.Run(async () =>
         {
             await Gate.WaitAsync();
             try
             {
                 _agentRun = await start();
-                Sync();
+                Sync(run);
                 if (publish is not null)
                 {
-                    await publish(Run);
+                    await publish(run);
                 }
             }
             catch (Exception ex)
@@ -47,7 +46,7 @@ public sealed class RunEntry(Run run, RunSession session)
                 // Nobody awaits this task: the failure is kept on the run, where GET /api/runs shows it.
                 if (_agentRun is null)
                 {
-                    Run.Fail(ex.Message);
+                    run.Fail(ex.Message);
                 }
 
                 onFailure(ex);
@@ -59,13 +58,13 @@ public sealed class RunEntry(Run run, RunSession session)
         });
 
     /// <summary>Copies where the agent stopped, and what the outbox delivered, onto the run.</summary>
-    public void Sync()
+    public void Sync(Run run)
     {
         if (_agentRun is not { } agent)
         {
             return;
         }
 
-        Run.Advance(agent.Status == ReplyRunStatus.AwaitingReview, agent.PendingReviews, agent.FinalText, Session.Outbox.Sent);
+        run.Advance(agent.Status == ReplyRunStatus.AwaitingReview, agent.PendingReviews, agent.FinalText, Session.Outbox.Sent);
     }
 }

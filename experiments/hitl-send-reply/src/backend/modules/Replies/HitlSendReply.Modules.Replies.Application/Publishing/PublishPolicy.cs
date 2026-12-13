@@ -1,9 +1,8 @@
 using HitlSendReply.Modules.Replies.Application.Abstractions.Approval;
 using HitlSendReply.Modules.Replies.Application.Abstractions.Judge;
 using HitlSendReply.Modules.Replies.Application.Abstractions.Outbox;
-using HitlSendReply.Modules.Replies.Application.Abstractions.Tickets;
-using HitlSendReply.Modules.Replies.Domain.Publishing;
 using HitlSendReply.Modules.Replies.Domain.Tickets;
+using HitlSendReply.Modules.Replies.Domain.Publishing;
 
 namespace HitlSendReply.Modules.Replies.Application.Publishing;
 
@@ -13,7 +12,7 @@ namespace HitlSendReply.Modules.Replies.Application.Publishing;
 /// limit. AutoSend requires every stage to pass. Any exception ends in NeedsHuman.
 /// </summary>
 public sealed class PublishPolicy(
-    ITicketStore tickets,
+    ITicketRepository tickets,
     AgentPermissions permissions,
     IOutbox outbox,
     IReplyJudge judge,

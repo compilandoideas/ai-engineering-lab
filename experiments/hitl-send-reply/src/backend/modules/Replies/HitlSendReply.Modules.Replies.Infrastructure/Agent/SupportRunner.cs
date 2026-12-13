@@ -1,6 +1,6 @@
 using HitlSendReply.Modules.Replies.Application.Abstractions.Agent;
 using HitlSendReply.Modules.Replies.Application.Abstractions.Approval;
-using HitlSendReply.Modules.Replies.Application.Abstractions.Tickets;
+using HitlSendReply.Modules.Replies.Domain.Tickets;
 using HitlSendReply.Modules.Replies.Application.Publishing;
 using HitlSendReply.Modules.Replies.Domain.Publishing;
 using Microsoft.Agents.AI;
@@ -19,7 +19,7 @@ public sealed class SupportRunner(
     AIAgent agent,
     ReplyGate gate,
     HumanReview review,
-    ITicketStore tickets,
+    ITicketRepository tickets,
     IHumanApprover? human = null,
     int maxApprovalRounds = 4) : IReplyAgent
 {

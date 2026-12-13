@@ -1,9 +1,8 @@
 using HitlSendReply.Modules.Replies.Application.Abstractions.Approval;
 using HitlSendReply.Modules.Replies.Application.Abstractions.Audit;
 using HitlSendReply.Modules.Replies.Application.Abstractions.Outbox;
-using HitlSendReply.Modules.Replies.Application.Abstractions.Tickets;
-using HitlSendReply.Modules.Replies.Domain.Publishing;
 using HitlSendReply.Modules.Replies.Domain.Tickets;
+using HitlSendReply.Modules.Replies.Domain.Publishing;
 
 namespace HitlSendReply.Modules.Replies.Application.Publishing;
 
@@ -11,7 +10,7 @@ namespace HitlSendReply.Modules.Replies.Application.Publishing;
 /// The one send path: the agent's send_reply and a reviewer's edited text both go through it, so
 /// both need the exact text authorized in the ledger. Recipient and channel come from the ticket.
 /// </summary>
-public sealed class ReplySender(ITicketStore tickets, IOutbox outbox, IApprovalLedger ledger, IAuditLog audit)
+public sealed class ReplySender(ITicketRepository tickets, IOutbox outbox, IApprovalLedger ledger, IAuditLog audit)
 {
     public string Send(string ticketId, string text, string? callId)
     {

@@ -5,10 +5,17 @@ using HitlSendReply.Modules.Replies.Domain.Runs;
 
 namespace HitlSendReply.Modules.Replies.Application.Runs.GetRun;
 
-internal sealed class GetRunQueryHandler(RunStore runs) : IQueryHandler<GetRunQuery, RunDto>
+internal sealed class GetRunQueryHandler(IRunRepository runs, ActiveRuns active) : IQueryHandler<GetRunQuery, RunDto>
 {
-    public Task<Result<RunDto>> Handle(GetRunQuery query, CancellationToken cancellationToken) =>
-        Task.FromResult(runs.Find(query.RunId) is { } entry
-            ? Result.Success(RunMapper.ToDto(entry))
-            : Result.Failure<RunDto>(RunErrors.NotFound(query.RunId)));
+    public Task<Result<RunDto>> Handle(GetRunQuery query, CancellationToken cancellationToken)
+    {
+        if (runs.Find(query.RunId) is not { } run)
+        {
+            return Task.FromResult(Result.Failure<RunDto>(RunErrors.NotFound(query.RunId)));
+        }
+
+        return Task.FromResult(active.Find(run.Id) is { } session
+            ? Result.Success(RunMapper.ToDto(run, session))
+            : Result.Failure<RunDto>(ActiveRunErrors.NotActive(run.Id)));
+    }
 }

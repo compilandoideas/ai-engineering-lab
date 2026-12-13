@@ -33,7 +33,7 @@ public static class SampleTickets
             Ticket.Create("T-1005", "maria.gomez@example.com", Channel.Email, true, ClosedOrder),
         ];
 
-    public static InMemoryTicketStore Store(Language language = Language.En) => new(For(language));
+    public static InMemoryTicketRepository Store(Language language = Language.En) => new(For(language));
 
     public static Ticket Get(string id, Language language = Language.En) => For(language).Single(t => t.Id == id);
 }

@@ -1,8 +1,7 @@
 using System.ComponentModel;
 using System.Globalization;
-using HitlSendReply.Modules.Replies.Application.Abstractions.Tickets;
-using HitlSendReply.Modules.Replies.Application.Publishing;
 using HitlSendReply.Modules.Replies.Domain.Tickets;
+using HitlSendReply.Modules.Replies.Application.Publishing;
 using Microsoft.Extensions.AI;
 
 namespace HitlSendReply.Modules.Replies.Infrastructure.Agent;
@@ -11,7 +10,7 @@ namespace HitlSendReply.Modules.Replies.Infrastructure.Agent;
 /// Tools exposed to the support agent, as Microsoft Agent Framework functions. send_reply takes only ticket id and text: the recipient
 /// and channel are resolved from the ticket, so the model cannot redirect a reply.
 /// </summary>
-public sealed class SupportTools(ITicketStore tickets, ReplySender sender)
+public sealed class SupportTools(ITicketRepository tickets, ReplySender sender)
 {
     [Description("Read the order facts of a ticket. Use them verbatim; do not invent facts.")]
     public string GetTicket([Description("Ticket id, for example T-1001")] string ticketId)

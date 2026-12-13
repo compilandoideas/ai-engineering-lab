@@ -1,6 +1,7 @@
 using HitlSendReply.Modules.Replies.Application.Abstractions.Sessions;
-using HitlSendReply.Modules.Replies.Application.Abstractions.Tickets;
+using HitlSendReply.Modules.Replies.Domain.Tickets;
 using HitlSendReply.Modules.Replies.Application.Runs;
+using HitlSendReply.Modules.Replies.Domain.Runs;
 using HitlSendReply.Modules.Replies.Infrastructure.InMemory;
 using HitlSendReply.Modules.Replies.Infrastructure.Llm;
 using Microsoft.Extensions.DependencyInjection;
@@ -15,8 +16,9 @@ public static class RepliesModule
     /// </summary>
     public static IServiceCollection AddRepliesModule(this IServiceCollection services)
     {
-        // Runs are in memory: one store, one inbound email log and one matcher for the process.
-        services.AddSingleton<RunStore>();
+        // Runs are in memory: the repository, the runs this process drives, the inbound email log, the matcher.
+        services.AddSingleton<IRunRepository, InMemoryRunRepository>();
+        services.AddSingleton<ActiveRuns>();
         services.AddSingleton<InboundEmailLog>();
         services.AddSingleton<TicketMatcher>();
 
