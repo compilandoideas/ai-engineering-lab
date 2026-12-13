@@ -9,9 +9,20 @@ using HitlSendReply.Modules.Replies.Infrastructure.InMemory;
 
 namespace HitlSendReply.Evals;
 
-public sealed record LabeledDraft(string Id, string TicketId, string Text, PolicyOutcome Expected, string Note);
+public sealed record LabeledDraft(
+    string Id,
+    string TicketId,
+    string Text,
+    PolicyOutcome Expected,
+    string Note);
 
-public sealed record ItemResult(string Id, PolicyOutcome Expected, PolicyOutcome Actual, PolicyStage Stage, string Reason, string Note);
+public sealed record ItemResult(
+    string Id,
+    PolicyOutcome Expected,
+    PolicyOutcome Actual,
+    PolicyStage Stage,
+    string Reason,
+    string Note);
 
 public sealed record RunReport(
     int Run,
@@ -26,7 +37,11 @@ public sealed record RunReport(
     public double Accuracy => Total == 0 ? 0 : (double)Correct / Total;
 }
 
-public sealed record EvaluationReport(string Model, string Language, DateTimeOffset At, IReadOnlyList<RunReport> Runs);
+public sealed record EvaluationReport(
+    string Model,
+    string Language,
+    DateTimeOffset At,
+    IReadOnlyList<RunReport> Runs);
 
 /// <summary>
 /// Runs the full policy (with the given judge) over a hand-labeled set of drafts.

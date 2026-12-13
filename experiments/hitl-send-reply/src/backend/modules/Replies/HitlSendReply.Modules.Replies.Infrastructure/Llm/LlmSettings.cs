@@ -11,7 +11,12 @@ namespace HitlSendReply.Modules.Replies.Infrastructure.Llm;
 /// (LAB_LLM_ENDPOINT=http://localhost:11434/v1, any non-empty key).
 /// The agent and the judge use separate models: drafting is cheap, judging is where errors cost.
 /// </summary>
-public sealed record LlmSettings(Uri? Endpoint, string ApiKey, string AgentModel, string JudgeModel, string JudgeKind = "simple")
+public sealed record LlmSettings(
+    Uri? Endpoint,
+    string ApiKey,
+    string AgentModel,
+    string JudgeModel,
+    string JudgeKind = "simple")
 {
     public const string DefaultAgentModel = "gpt-4.1-mini-2025-04-14";
 

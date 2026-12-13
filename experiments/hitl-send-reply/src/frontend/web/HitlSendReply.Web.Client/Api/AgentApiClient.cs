@@ -41,8 +41,13 @@ public sealed class AgentApiClient(HttpClient http)
         }
     }
 
-    private sealed record Problem(string? Title, string? Detail);
+    private sealed record Problem(
+        string? Title,
+        string? Detail);
 }
 
 /// <summary>A call's value, or why it failed and the HTTP status (422: an edited text broke a rule).</summary>
-public sealed record ApiResult<T>(T? Value, string? Error, int? Status = null);
+public sealed record ApiResult<T>(
+    T? Value,
+    string? Error,
+    int? Status = null);

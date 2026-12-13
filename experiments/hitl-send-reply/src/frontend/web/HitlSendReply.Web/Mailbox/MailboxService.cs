@@ -256,4 +256,10 @@ public sealed partial class MailboxService(
 }
 
 /// <summary>Server-side paging and sorting for the grid. Page is zero-based.</summary>
-public sealed record EmailQuery(string? Search, string? Sort, bool Descending, int Page, int PageSize, MailFolder Folder = MailFolder.All);
+public sealed record EmailQuery(
+    string? Search,
+    string? Sort,
+    bool Descending,
+    int Page,
+    int PageSize,
+    MailFolder Folder = MailFolder.All);

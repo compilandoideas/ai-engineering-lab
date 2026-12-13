@@ -10,7 +10,11 @@ public enum InboundEmailStatus { Started, Unmatched, Duplicate }
 /// status Starting until the agent has drafted). Unmatched: no ticket for this email. Duplicate:
 /// RunId of the first delivery.
 /// </summary>
-public sealed record InboundEmailResult(InboundEmailStatus Status, string? RunId, string? TicketId, string? Reason);
+public sealed record InboundEmailResult(
+    InboundEmailStatus Status,
+    string? RunId,
+    string? TicketId,
+    string? Reason);
 
 [JsonConverter(typeof(JsonStringEnumConverter<RunMode>))]
 /// <summary>Live: a real model drafts. Scenario: no model is configured and a designed case plays the agent.</summary>
@@ -20,16 +24,40 @@ public enum RunMode { Scenario, Live }
 public enum RunStatus { AwaitingReview, Completed, Starting, Failed }
 
 /// <summary>What the policy decided and why. Outcome: Block, NeedsHuman or AutoSend.</summary>
-public sealed record DecisionDto(string Outcome, string Stage, string Reason);
+public sealed record DecisionDto(
+    string Outcome,
+    string Stage,
+    string Reason);
 
 /// <summary>What the reviewer must see: the exact text, where it goes (from the ticket) and why it stopped.</summary>
-public sealed record PendingReviewDto(string CallId, string TicketId, string Recipient, string Channel, string Text, DecisionDto Decision);
+public sealed record PendingReviewDto(
+    string CallId,
+    string TicketId,
+    string Recipient,
+    string Channel,
+    string Text,
+    DecisionDto Decision);
 
-public sealed record SentReplyDto(string TicketId, string Recipient, string Channel, string Text, string TextHash, DateTimeOffset SentAt);
+public sealed record SentReplyDto(
+    string TicketId,
+    string Recipient,
+    string Channel,
+    string Text,
+    string TextHash,
+    DateTimeOffset SentAt);
 
 public sealed record AuditEntryDto(
-    DateTimeOffset At, string Event, string? CallId, string TicketId, string TextHash,
-    string? Recipient, string? Channel, string? Outcome, string? Stage, string? Reason, string? Actor);
+    DateTimeOffset At,
+    string Event,
+    string? CallId,
+    string TicketId,
+    string TextHash,
+    string? Recipient,
+    string? Channel,
+    string? Outcome,
+    string? Stage,
+    string? Reason,
+    string? Actor);
 
 public sealed record RunDto(
     string RunId,
@@ -44,6 +72,18 @@ public sealed record RunDto(
     string AgentReply,
     string? Error = null);
 
-public sealed record OrderDto(string Id, string Status, DateOnly? ShippedOn, DateOnly? EstimatedDelivery, decimal Total, string Currency);
+public sealed record OrderDto(
+    string Id,
+    string Status,
+    DateOnly? ShippedOn,
+    DateOnly? EstimatedDelivery,
+    decimal Total,
+    string Currency);
 
-public sealed record TicketDto(string Id, string CustomerAddress, string Channel, bool IsClosed, string Language, OrderDto Order);
+public sealed record TicketDto(
+    string Id,
+    string CustomerAddress,
+    string Channel,
+    bool IsClosed,
+    string Language,
+    OrderDto Order);

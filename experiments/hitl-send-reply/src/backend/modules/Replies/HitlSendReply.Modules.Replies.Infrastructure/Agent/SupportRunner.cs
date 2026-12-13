@@ -8,7 +8,9 @@ using Microsoft.Extensions.AI;
 
 namespace HitlSendReply.Modules.Replies.Infrastructure.Agent;
 
-public sealed record RunResult(string FinalText, int ApprovalRounds);
+public sealed record RunResult(
+    string FinalText,
+    int ApprovalRounds);
 
 /// <summary>
 /// The <see cref="IReplyAgent"/> on Microsoft Agent Framework. Runs the agent for one ticket and resolves every approval request the framework surfaces:

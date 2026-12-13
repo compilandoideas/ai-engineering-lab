@@ -13,7 +13,12 @@ namespace HitlSendReply.Web.Mailbox;
 public sealed partial class DemoMailboxSeeder(
     IServiceScopeFactory scopes, IConfiguration configuration, TimeProvider clock, ILogger<DemoMailboxSeeder> logger) : BackgroundService
 {
-    public sealed record DemoEmail(Guid Id, TimeSpan Age, string From, string Subject, string Body);
+    public sealed record DemoEmail(
+        Guid Id,
+        TimeSpan Age,
+        string From,
+        string Subject,
+        string Body);
 
     public static readonly IReadOnlyList<DemoEmail> Emails =
     [

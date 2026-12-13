@@ -17,11 +17,23 @@ public static class Mailbox
 }
 
 /// <summary>The contract between the screen and the Web server's mailbox (not the Agent API).</summary>
-public sealed record ComposeEmailRequest(string From, string Subject, string Body);
+public sealed record ComposeEmailRequest(
+    string From,
+    string Subject,
+    string Body);
 
 public sealed record EmailRowDto(
-    Guid Id, string From, string To, string Subject, string Body, DateTimeOffset ReceivedAt,
-    EmailStatus Status, string? TicketId, string? RunId, string? Detail, EmailReplyDto? Reply = null);
+    Guid Id,
+    string From,
+    string To,
+    string Subject,
+    string Body,
+    DateTimeOffset ReceivedAt,
+    EmailStatus Status,
+    string? TicketId,
+    string? RunId,
+    string? Detail,
+    EmailReplyDto? Reply = null);
 
 /// <summary>Where a reply that needed a person stands. It starts Pending; the first decision is final.</summary>
 [JsonConverter(typeof(JsonStringEnumConverter<ReplyStatus>))]
@@ -29,9 +41,17 @@ public enum ReplyStatus { Pending, Approved, Rejected }
 
 /// <summary>A reply the agent drafted and the policy sent to a person, as kept in email_replies.</summary>
 public sealed record EmailReplyDto(
-    Guid Id, string CallId, string Recipient, string Text, ReplyStatus Status,
-    string? Reason, string? Reviewer, DateTimeOffset CreatedAt, DateTimeOffset? DecidedAt,
-    string? FinalText = null, bool Edited = false);
+    Guid Id,
+    string CallId,
+    string Recipient,
+    string Text,
+    ReplyStatus Status,
+    string? Reason,
+    string? Reviewer,
+    DateTimeOffset CreatedAt,
+    DateTimeOffset? DecidedAt,
+    string? FinalText = null,
+    bool Edited = false);
 
 /// <summary>
 /// The inbox categories: where an email stands in the human-in-the-loop flow. Review: a reply waits
@@ -41,7 +61,12 @@ public sealed record EmailReplyDto(
 [JsonConverter(typeof(JsonStringEnumConverter<MailFolder>))]
 public enum MailFolder { All, Review, Agent, Sent, NotSent, Failed }
 
-public sealed record FolderCountDto(MailFolder Folder, int Count);
+public sealed record FolderCountDto(
+    MailFolder Folder,
+    int Count);
 
 /// <summary>One page of the folder asked for, and how many emails every folder holds (with the same search).</summary>
-public sealed record EmailPageDto(IReadOnlyList<EmailRowDto> Items, int Total, IReadOnlyList<FolderCountDto>? Folders = null);
+public sealed record EmailPageDto(
+    IReadOnlyList<EmailRowDto> Items,
+    int Total,
+    IReadOnlyList<FolderCountDto>? Folders = null);

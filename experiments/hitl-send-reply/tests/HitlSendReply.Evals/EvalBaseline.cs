@@ -3,7 +3,10 @@ using System.Text.Json;
 namespace HitlSendReply.Evals;
 
 /// <summary>The accepted numbers of one set, e.g. <c>blind.es</c>.</summary>
-public sealed record SetBaseline(int Drafts, int WorstFalseNegatives, double MeanAccuracy);
+public sealed record SetBaseline(
+    int Drafts,
+    int WorstFalseNegatives,
+    double MeanAccuracy);
 
 /// <summary>
 /// <c>tests/HitlSendReply.Evals/baseline.json</c>: what the judge scored when its numbers were last accepted. The gate fails on a

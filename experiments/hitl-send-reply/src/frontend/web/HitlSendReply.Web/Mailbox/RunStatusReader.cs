@@ -16,14 +16,25 @@ public interface IRunStatusReader
 /// waiting for a person and the verdicts people gave.
 /// </summary>
 public sealed record RunState(
-    EmailStatus Status, string? Error = null,
-    IReadOnlyList<PendingReply>? Pending = null, IReadOnlyList<ReplyVerdict>? Verdicts = null);
+    EmailStatus Status,
+    string? Error = null,
+    IReadOnlyList<PendingReply>? Pending = null,
+    IReadOnlyList<ReplyVerdict>? Verdicts = null);
 
-public sealed record PendingReply(string CallId, string Recipient, string Text);
+public sealed record PendingReply(
+    string CallId,
+    string Recipient,
+    string Text);
 
 /// <summary>A person's verdict. FinalText is what reached the customer, when something did; Edited when the person wrote it.</summary>
 public sealed record ReplyVerdict(
-    string CallId, bool Approved, string? Reason, string? Reviewer, DateTimeOffset At, bool Edited = false, string? FinalText = null);
+    string CallId,
+    bool Approved,
+    string? Reason,
+    string? Reviewer,
+    DateTimeOffset At,
+    bool Edited = false,
+    string? FinalText = null);
 
 /// <summary>Reads a run back from the Agent API (GET /api/runs/{id}) to show it on the email's row.</summary>
 public sealed class RunStatusReader(HttpClient http) : IRunStatusReader
