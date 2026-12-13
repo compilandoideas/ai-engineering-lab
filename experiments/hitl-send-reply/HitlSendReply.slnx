@@ -11,7 +11,7 @@
     <Project Path="src/backend/modules/Replies/HitlSendReply.Modules.Replies.Infrastructure/HitlSendReply.Modules.Replies.Infrastructure.csproj" />
     <Project Path="src/backend/modules/Replies/HitlSendReply.Modules.Replies.IntegrationEvents/HitlSendReply.Modules.Replies.IntegrationEvents.csproj" />
     <Project Path="src/backend/modules/Replies/HitlSendReply.Modules.Replies.Presentation/HitlSendReply.Modules.Replies.Presentation.csproj" />
-    <Project Path="src/backend/api/HitlSendReply.Api/HitlSendReply.Api.csproj" />
+    <Project Path="src/frontend/api/HitlSendReply.Api/HitlSendReply.Api.csproj" />
     <Project Path="src/shared/HitlSendReply.Contracts/HitlSendReply.Contracts.csproj" />
     <Project Path="src/frontend/web/HitlSendReply.Web/HitlSendReply.Web.csproj" />
     <Project Path="src/frontend/web/HitlSendReply.Web.Client/HitlSendReply.Web.Client.csproj" />

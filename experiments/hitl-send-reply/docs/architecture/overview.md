@@ -96,7 +96,7 @@ the API process; a queue is the next step when runs must survive a restart, and 
 ## Layout
 
 ```
-src/backend/api/HitlSendReply.Api/   the host: Program.cs composes common and every module; OpenAPI and Scalar
+src/frontend/api/HitlSendReply.Api/   the host: Program.cs composes common and every module; OpenAPI and Scalar
 src/backend/common/               what every module shares, one project per layer; never references a module
   HitlSendReply.Common.Domain/        Entity, AggregateRoot, ValueObject, domain events, Result, Error,
                                       ErrorType, ValidationError; no packages
