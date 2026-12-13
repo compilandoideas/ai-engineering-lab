@@ -1,2 +1,2 @@
-# Live eval output (tests/HitlSendReply.Evals); accepted numbers go to tests/HitlSendReply.Evals/baseline.json.
-tests/HitlSendReply.Evals/results/
+# Live eval output (tests/HitlSendReply.Modules.Replies.Evals); accepted numbers go to tests/HitlSendReply.Modules.Replies.Evals/baseline.json.
+tests/HitlSendReply.Modules.Replies.Evals/results/

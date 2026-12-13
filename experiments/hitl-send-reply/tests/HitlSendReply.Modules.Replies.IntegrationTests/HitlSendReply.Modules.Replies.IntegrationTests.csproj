@@ -12,6 +12,6 @@
     <PackageReference Include="Microsoft.AspNetCore.Mvc.Testing" />
   </ItemGroup>
   <ItemGroup>
-    <ProjectReference Include="..\..\..\..\src\frontend\api\HitlSendReply.Api\HitlSendReply.Api.csproj" />
+    <ProjectReference Include="..\..\src\frontend\api\HitlSendReply.Api\HitlSendReply.Api.csproj" />
   </ItemGroup>
 </Project>

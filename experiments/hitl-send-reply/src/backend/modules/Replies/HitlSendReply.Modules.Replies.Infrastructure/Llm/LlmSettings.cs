@@ -23,7 +23,7 @@ public sealed record LlmSettings(
     /// <summary>
     /// gpt-4.1 by default: in the 100-draft judge study it was stable on 90/90 Spanish drafts with
     /// no escapes, where gpt-4.1-mini missed 4 vague/evasive drafts in every run.
-    /// Pinned to a snapshot, not the alias: the eval baseline (tests/HitlSendReply.Evals/baseline.json) is only valid for this exact model.
+    /// Pinned to a snapshot, not the alias: the eval baseline (tests/HitlSendReply.Modules.Replies.Evals/baseline.json) is only valid for this exact model.
     /// </summary>
     public const string DefaultJudgeModel = "gpt-4.1-2025-04-14";
 

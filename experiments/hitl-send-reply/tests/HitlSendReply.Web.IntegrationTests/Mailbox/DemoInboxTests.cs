@@ -5,7 +5,7 @@ using HitlSendReply.Web.Client.Mailbox;
 using HitlSendReply.Web.Mailbox;
 using Xunit;
 
-namespace HitlSendReply.Web.Tests.Mailbox;
+namespace HitlSendReply.Web.IntegrationTests.Mailbox;
 
 /// <summary>The demo inbox and how a sender is shown in the list.</summary>
 public sealed class DemoInboxTests

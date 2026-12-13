@@ -140,19 +140,21 @@ src/frontend/web/HitlSendReply.Web/        serves the client, forwards /api with
   Mailbox/      simulated inbox: InboundEmail, EmailReply, MailboxDbContext + migrations, webhook notifier,
                 PendingReplyTracker, endpoints
 src/frontend/web/HitlSendReply.Web.Client/ the screens: Pages/Inbox (the mail-style inbox), Components/, Api/, Mailbox/, Localization/
-tests/Modules/Replies/HitlSendReply.Modules.Replies
-  .UnitTests/       no host: the Run aggregate, the publishing policy, fact checking, the judges with fake models
-  .IntegrationTests/ wired: the API through WebApplicationFactory, inbound email, the seven designed scenarios
-                    (Support/, EN and ES) on the agent pipeline with a scripted model, domain and integration events
-  .ArchitectureTests/ the dependency rule between the module's layers
-tests/HitlSendReply.ArchitectureTests/ the rules between projects: modules only through integration events,
-                                  common never knows a module, the UI only through the contract
-tests/HitlSendReply.Web.Tests/    the simulated inbox against Postgres in Testcontainers (skipped, with the
-                                  reason, without Docker)
-tests/HitlSendReply.Evals/        the judge through the full policy on its datasets/: deterministic tests (scripted judge)
-                                  and the quality gate (real model, blind set vs its baseline.json, only with LAB_EVAL=1)
-  datasets/                       labeled drafts: drafts.<lang> (development) and blind.<lang> (never used to tune)
-  baseline.json                   the judge's accepted numbers on the blind set; the gate fails on a regression from them
+tests/HitlSendReply.Modules.Replies.UnitTests/         no host: the Run aggregate, the publishing policy, fact checking,
+                                                       the judges with fake models
+tests/HitlSendReply.Modules.Replies.IntegrationTests/  wired: the API through WebApplicationFactory, inbound email, the seven
+                                                       designed scenarios (Support/, EN and ES) on the agent pipeline with a
+                                                       scripted model, domain and integration events
+tests/HitlSendReply.Modules.Replies.ArchitectureTests/ the dependency rule between the module's layers
+tests/HitlSendReply.Modules.Replies.Evals/             the judge through the full policy on its datasets/: deterministic tests
+                                                       (scripted judge) and the quality gate (real model, blind set vs its
+                                                       baseline.json, only with LAB_EVAL=1)
+  datasets/                                            drafts.<lang> (development) and blind.<lang> (never used to tune)
+  baseline.json                                        the judge's accepted numbers on the blind set
+tests/HitlSendReply.ArchitectureTests/                 the rules between projects: modules only through integration events,
+                                                       common never knows a module, the UI only through the contract
+tests/HitlSendReply.Web.IntegrationTests/              the simulated inbox against Postgres in Testcontainers (skipped, with
+                                                       the reason, without Docker)
 HitlSendReply.AppHost/            Aspire: postgres (database "mailbox"), api, web
 HitlSendReply.ServiceDefaults/    telemetry, /health and /alive, service discovery, resilience
 tests/e2e/smoke.mjs               browser smoke test (Playwright), saves docs/images/

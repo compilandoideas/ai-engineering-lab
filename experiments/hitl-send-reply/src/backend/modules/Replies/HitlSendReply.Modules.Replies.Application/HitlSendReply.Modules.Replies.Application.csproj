@@ -14,6 +14,6 @@
   <ItemGroup>
     <InternalsVisibleTo Include="HitlSendReply.Modules.Replies.UnitTests" />
     <InternalsVisibleTo Include="HitlSendReply.Modules.Replies.IntegrationTests" />
-    <InternalsVisibleTo Include="HitlSendReply.Web.Tests" />
+    <InternalsVisibleTo Include="HitlSendReply.Web.IntegrationTests" />
   </ItemGroup>
 </Project>

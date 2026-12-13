@@ -1,5 +1,5 @@
 # Quality gate of the hitl-send-reply judge: the real model on the blind set, compared with
-# experiments/hitl-send-reply/tests/HitlSendReply.Evals/baseline.json. It costs money and is not deterministic, so it
+# experiments/hitl-send-reply/tests/HitlSendReply.Modules.Replies.Evals/baseline.json. It costs money and is not deterministic, so it
 # does not run on every push: only when what decides a reply changes, once a week (to catch a
 # provider change behind the same model name) and by hand.
 name: hitl-send-reply · judge eval
@@ -11,7 +11,7 @@ on:
       - experiments/hitl-send-reply/src/backend/modules/Replies/HitlSendReply.Modules.Replies.Application/Publishing/**
       - experiments/hitl-send-reply/src/backend/modules/Replies/HitlSendReply.Modules.Replies.Infrastructure/Judge/**
       - experiments/hitl-send-reply/src/backend/modules/Replies/HitlSendReply.Modules.Replies.Infrastructure/Llm/**
-      - experiments/hitl-send-reply/tests/HitlSendReply.Evals/**
+      - experiments/hitl-send-reply/tests/HitlSendReply.Modules.Replies.Evals/**
       - .github/workflows/hitl-send-reply-eval.yml
   schedule:
     - cron: "0 6 * * 1" # Mondays 06:00 UTC
@@ -49,7 +49,7 @@ jobs:
           LAB_EVAL_RUNS: ${{ inputs.runs || '3' }}
           OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
         run: >
-          dotnet test tests/HitlSendReply.Evals
+          dotnet test tests/HitlSendReply.Modules.Replies.Evals
           --filter Category=Eval
           --logger "trx;LogFileName=eval.trx"
           --logger "console;verbosity=detailed"
@@ -61,6 +61,6 @@ jobs:
         with:
           name: hitl-send-reply-eval
           path: |
-            experiments/hitl-send-reply/tests/HitlSendReply.Evals/results/
+            experiments/hitl-send-reply/tests/HitlSendReply.Modules.Replies.Evals/results/
             experiments/hitl-send-reply/TestResults/
           if-no-files-found: ignore

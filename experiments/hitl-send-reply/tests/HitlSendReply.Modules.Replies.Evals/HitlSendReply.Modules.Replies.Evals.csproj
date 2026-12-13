@@ -2,7 +2,7 @@
   <!--
     Evals of the judge through the full policy on labeled drafts.
     Two kinds of tests: deterministic ones (scripted judge, run with every dotnet test) and the quality gate
-    (Category=Eval, real model, compared with tests/HitlSendReply.Evals/baseline.json; runs only with LAB_EVAL=1 and a key).
+    (Category=Eval, real model, compared with tests/HitlSendReply.Modules.Replies.Evals/baseline.json; runs only with LAB_EVAL=1 and a key).
   -->
   <PropertyGroup>
     <IsPackable>false</IsPackable>

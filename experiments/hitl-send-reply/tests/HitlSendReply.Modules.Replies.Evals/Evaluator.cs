@@ -7,7 +7,7 @@ using HitlSendReply.Modules.Replies.Domain.Tickets;
 using HitlSendReply.Modules.Replies.Infrastructure.Agent;
 using HitlSendReply.Modules.Replies.Infrastructure.InMemory;
 
-namespace HitlSendReply.Evals;
+namespace HitlSendReply.Modules.Replies.Evals;
 
 public sealed record LabeledDraft(
     string Id,

@@ -55,8 +55,9 @@ through Aspire, and xUnit. Fictional data in **English and Spanish**.
 ```
 src/         backend: common (what every module shares) and modules/Replies (Domain, Application, Infrastructure,
              Presentation, IntegrationEvents); shared (Contracts); frontend: api/ (the host), web/ (Web server + client; mobile or other apps would sit beside it)
-tests/       Modules/Replies (the module's UnitTests, IntegrationTests and ArchitectureTests), cross-project
-             architecture tests, Web (inbox) tests, Evals (judge quality gate with its datasets/ and
-             baseline.json), e2e/ (browser smoke), last-run.txt
+tests/       flat, one project per module and kind (as in dotnet/eShop): HitlSendReply.Modules.Replies.{UnitTests,
+             IntegrationTests, ArchitectureTests, Evals (judge quality gate with its datasets/ and baseline.json)},
+             HitlSendReply.ArchitectureTests (rules between projects), HitlSendReply.Web.IntegrationTests (inbox),
+             e2e/ (browser smoke), last-run.txt
 docs/        architecture, ADRs, evaluation (with runs/: real-model runs and judge studies), guides, limits, images
 ```

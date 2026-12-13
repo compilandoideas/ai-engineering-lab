@@ -1,6 +1,6 @@
 using Xunit;
 
-namespace HitlSendReply.Evals;
+namespace HitlSendReply.Modules.Replies.Evals;
 
 /// <summary>
 /// A theory that calls the real model. Skipped unless LAB_EVAL=1, so a key in the environment does not turn every

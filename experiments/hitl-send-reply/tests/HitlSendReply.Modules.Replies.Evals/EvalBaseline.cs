@@ -1,6 +1,6 @@
 using System.Text.Json;
 
-namespace HitlSendReply.Evals;
+namespace HitlSendReply.Modules.Replies.Evals;
 
 /// <summary>The accepted numbers of one set, e.g. <c>blind.es</c>.</summary>
 public sealed record SetBaseline(
@@ -9,7 +9,7 @@ public sealed record SetBaseline(
     double MeanAccuracy);
 
 /// <summary>
-/// <c>tests/HitlSendReply.Evals/baseline.json</c>: what the judge scored when its numbers were last accepted. The gate fails on a
+/// <c>tests/HitlSendReply.Modules.Replies.Evals/baseline.json</c>: what the judge scored when its numbers were last accepted. The gate fails on a
 /// regression from it, not on a fixed target. Whoever improves the judge updates it in the same pull request.
 /// </summary>
 public sealed record EvalBaseline(
@@ -30,9 +30,9 @@ public static class EvalPaths
 {
     public static string Root { get; } = FindRoot();
 
-    public static string Baseline => Path.Combine(Root, "tests", "HitlSendReply.Evals", "baseline.json");
+    public static string Baseline => Path.Combine(Root, "tests", "HitlSendReply.Modules.Replies.Evals", "baseline.json");
 
-    public static string Results => Path.Combine(Root, "tests", "HitlSendReply.Evals", "results");
+    public static string Results => Path.Combine(Root, "tests", "HitlSendReply.Modules.Replies.Evals", "results");
 
     private static string FindRoot()
     {

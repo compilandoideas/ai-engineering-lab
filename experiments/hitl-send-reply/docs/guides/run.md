@@ -10,7 +10,7 @@ brew install --cask dotnet-sdk        # or the installer from https://dotnet.mic
 dotnet --version                      # 10.x
 git clone <this repo> && cd ai-engineering-lab/experiments/hitl-send-reply
 dotnet test                           # the Mailbox tests start Postgres with Testcontainers (Docker)
-dotnet test tests/Modules/Replies/HitlSendReply.Modules.Replies.UnitTests   # one project: unit, integration or architecture
+dotnet test tests/HitlSendReply.Modules.Replies.UnitTests   # one project: unit, integration or architecture
 dotnet run --project HitlSendReply.AppHost   # dashboard URL with its login token is printed here
 ```
 
@@ -60,12 +60,12 @@ dotnet run --project HitlSendReply.AppHost   # emails in the inbox now go to the
 Without a key, the designed scenario for the matched ticket plays the agent.
 
 Measure the judge (needs a key and `LAB_EVAL=1`; without it these tests are skipped; writes
-`tests/HitlSendReply.Evals/results/<timestamp>-<set>-<model>.json`, ignored by git):
+`tests/HitlSendReply.Modules.Replies.Evals/results/<timestamp>-<set>-<model>.json`, ignored by git):
 
 ```bash
-LAB_EVAL=1 dotnet test tests/HitlSendReply.Evals --filter Category=Eval      # quality gate: blind set vs tests/HitlSendReply.Evals/baseline.json
-LAB_EVAL=1 dotnet test tests/HitlSendReply.Evals --filter Category=EvalDev   # development set, measures only
-LAB_EVAL=1 LAB_EVAL_RUNS=5 dotnet test tests/HitlSendReply.Evals --filter Category=Eval   # more runs
+LAB_EVAL=1 dotnet test tests/HitlSendReply.Modules.Replies.Evals --filter Category=Eval      # quality gate: blind set vs tests/HitlSendReply.Modules.Replies.Evals/baseline.json
+LAB_EVAL=1 dotnet test tests/HitlSendReply.Modules.Replies.Evals --filter Category=EvalDev   # development set, measures only
+LAB_EVAL=1 LAB_EVAL_RUNS=5 dotnet test tests/HitlSendReply.Modules.Replies.Evals --filter Category=Eval   # more runs
 ```
 
 The same gate runs in CI (`.github/workflows/hitl-send-reply-eval.yml`): on pull requests that touch the

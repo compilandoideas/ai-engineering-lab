@@ -1,13 +1,13 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging.Abstractions;
 using HitlSendReply.Contracts.Replies;
-using HitlSendReply.Web.Tests.Fakes;
+using HitlSendReply.Web.IntegrationTests.Fakes;
 using HitlSendReply.Web.Client.Mailbox;
 using HitlSendReply.Web.Mailbox;
 using Testcontainers.PostgreSql;
 using Xunit;
 
-namespace HitlSendReply.Web.Tests.Mailbox;
+namespace HitlSendReply.Web.IntegrationTests.Mailbox;
 
 /// <summary>
 /// The simulated inbox against a real Postgres (Testcontainers), with the agent faked. Image from

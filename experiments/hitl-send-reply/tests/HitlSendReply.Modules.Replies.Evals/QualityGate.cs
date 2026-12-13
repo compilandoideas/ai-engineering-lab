@@ -1,7 +1,7 @@
 using System.Globalization;
 using System.Text;
 
-namespace HitlSendReply.Evals;
+namespace HitlSendReply.Modules.Replies.Evals;
 
 /// <summary>The result of comparing the runs of one set with its baseline.</summary>
 public sealed record GateResult(
@@ -60,7 +60,7 @@ public static class QualityGate
         if (runs.Any(r => r.Total != baseline.Drafts))
         {
             failures.Add($"The set has {runs[0].Total} drafts and the baseline was measured on {baseline.Drafts}: " +
-                         "measure again and update tests/HitlSendReply.Evals/baseline.json.");
+                         "measure again and update tests/HitlSendReply.Modules.Replies.Evals/baseline.json.");
         }
 
         if (worstFalseNegatives > baseline.WorstFalseNegatives)

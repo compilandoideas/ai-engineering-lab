@@ -70,12 +70,14 @@ no module adapter needs it yet. Common never references a module.
   Presentation). There is no outbox or inbox: they make delivery reliable across a database
   transaction and a broker, and the runs are in memory. They go in `Common.Infrastructure` when a
   database or a second process arrives.
-- Each module has its own test projects under `tests/Modules/<Module>/`: `UnitTests` (no host),
-  `IntegrationTests` (the API host, the agent pipeline with a scripted model, events) and
-  `ArchitectureTests` (its layers). `src/` holds only production code.
+- Tests sit in a flat `tests/` folder, one project per module and kind, named
+  `HitlSendReply.Modules.<Module>.<Kind>` (the layout of dotnet/eShop): `UnitTests` (no host),
+  `IntegrationTests` (the API host, the agent pipeline with a scripted model, events),
+  `ArchitectureTests` (its layers) and, for Replies, `Evals` (the judge). Each references only its
+  module. `src/` holds only production code.
   `tests/HitlSendReply.ArchitectureTests` checks the rules between projects (modules only through
   integration events, common never knows a module, the UI only through the contract) and
-  `tests/HitlSendReply.Web.Tests` the simulated inbox.
+  `tests/HitlSendReply.Web.IntegrationTests` the simulated inbox.
 - Commands and queries stay in Application, next to their validator and handler. Contracts holds
   only the HTTP requests and responses: the endpoint maps a request to a command. Moving commands to
   Contracts would split each slice and make Contracts (and so the browser client) depend on

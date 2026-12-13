@@ -3,7 +3,7 @@ using HitlSendReply.Modules.Replies.Domain.Tickets;
 using HitlSendReply.Modules.Replies.Infrastructure.Scripted;
 using Xunit;
 
-namespace HitlSendReply.Evals;
+namespace HitlSendReply.Modules.Replies.Evals;
 
 public class EvaluatorTests
 {

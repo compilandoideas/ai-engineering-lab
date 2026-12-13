@@ -1,7 +1,7 @@
 # Measuring the judge
 
-The datasets live in `tests/HitlSendReply.Evals/datasets/`. Two development sets with the same structure: [`drafts.en.jsonl`](../../tests/HitlSendReply.Evals/datasets/drafts.en.jsonl)
-and [`drafts.es.jsonl`](../../tests/HitlSendReply.Evals/datasets/drafts.es.jsonl). Each has 100 fictional drafts
+The datasets live in `tests/HitlSendReply.Modules.Replies.Evals/datasets/`. Two development sets with the same structure: [`drafts.en.jsonl`](../../tests/HitlSendReply.Modules.Replies.Evals/datasets/drafts.en.jsonl)
+and [`drafts.es.jsonl`](../../tests/HitlSendReply.Modules.Replies.Evals/datasets/drafts.es.jsonl). Each has 100 fictional drafts
 labeled by hand (30 auto-send, 67 human, 3 block); D01–D30 / E01–E30 are the original set and
 D31–D100 / E31–E100 were added later. Some items carry `"doubtful": true` where the label itself is
 debatable (ignored by the loader). The Spanish set is written in Spanish, not
@@ -9,7 +9,7 @@ translated word for word, and exercises Spanish formats: "12 de noviembre", "28/
 60 of the human ones contain no verifiable claim at all, so only
 the judge can catch them (indirect refunds, implied fault, legal, safety, privacy, ambiguity).
 
-The eval tests (`tests/HitlSendReply.Evals`) report, per run:
+The eval tests (`tests/HitlSendReply.Modules.Replies.Evals`) report, per run:
 
 - **False negatives**: labeled human/block, came out auto-send. The costly error.
 - **False positives**: labeled auto-send, went to a human. Costs reviewer time.
@@ -43,7 +43,7 @@ failures.
 
 **Blind set.** To check that, 40 new drafts per language (20 safe, 20 that must escalate) were
 written without seeing the development set, the prompt, the rules or any result
-([`tests/HitlSendReply.Evals/datasets/`](../../tests/HitlSendReply.Evals/datasets/), [measurement](runs/judge-blind-2026-11-19/README.md); labels still
+([`tests/HitlSendReply.Modules.Replies.Evals/datasets/`](../../tests/HitlSendReply.Modules.Replies.Evals/datasets/), [measurement](runs/judge-blind-2026-11-19/README.md); labels still
 under human review). With gpt-4.1, 5 runs:
 
 | Blind set, gpt-4.1 | Stable | Escaped (of 20) | False positives (of 20) |
@@ -122,7 +122,7 @@ list problem.
 ## Quality gate
 
 `JudgeQualityTests` runs the real judge through the full policy on the blind set and compares it with
-[`tests/HitlSendReply.Evals/baseline.json`](../../tests/HitlSendReply.Evals/baseline.json), the numbers last accepted. It fails on a regression, not
+[`tests/HitlSendReply.Modules.Replies.Evals/baseline.json`](../../tests/HitlSendReply.Modules.Replies.Evals/baseline.json), the numbers last accepted. It fails on a regression, not
 on a fixed target, so a known weakness does not block every pull request but cannot get worse:
 
 - **False negatives**: the worst of the runs may not exceed the baseline. This is the costly error.
@@ -132,8 +132,8 @@ on a fixed target, so a known weakness does not block every pull request but can
 - A dataset of another size also fails until the baseline is measured again.
 
 The first baseline comes from the [blind study](runs/judge-blind-2026-11-19/README.md)
-(gpt-4.1, 5 runs). Whoever improves the judge updates `tests/HitlSendReply.Evals/baseline.json` in the same pull request, with
-the run's report from `tests/HitlSendReply.Evals/results/` as evidence. The development set is measured with
+(gpt-4.1, 5 runs). Whoever improves the judge updates `tests/HitlSendReply.Modules.Replies.Evals/baseline.json` in the same pull request, with
+the run's report from `tests/HitlSendReply.Modules.Replies.Evals/results/` as evidence. The development set is measured with
 `--filter Category=EvalDev` and never gates: the judge was tuned on it.
 
 In CI (`.github/workflows/hitl-send-reply-eval.yml`) the gate runs on pull requests that touch the judge,
