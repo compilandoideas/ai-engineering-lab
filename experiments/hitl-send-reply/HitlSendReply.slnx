@@ -13,8 +13,8 @@
     <Project Path="src/backend/modules/Replies/HitlSendReply.Modules.Replies.Presentation/HitlSendReply.Modules.Replies.Presentation.csproj" />
     <Project Path="src/frontend/api/HitlSendReply.Api/HitlSendReply.Api.csproj" />
     <Project Path="src/shared/HitlSendReply.Contracts/HitlSendReply.Contracts.csproj" />
-    <Project Path="src/frontend/HitlSendReply.Web/HitlSendReply.Web.csproj" />
-    <Project Path="src/frontend/HitlSendReply.Web.Client/HitlSendReply.Web.Client.csproj" />
+    <Project Path="src/frontend/web/HitlSendReply.Web/HitlSendReply.Web.csproj" />
+    <Project Path="src/frontend/web/HitlSendReply.Web.Client/HitlSendReply.Web.Client.csproj" />
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/Modules/Replies/HitlSendReply.Modules.Replies.UnitTests/HitlSendReply.Modules.Replies.UnitTests.csproj" />

@@ -47,14 +47,14 @@ through Aspire, and xUnit. Fictional data in **English and Spanish**.
 3. `src/backend/modules/Replies/HitlSendReply.Modules.Replies.Infrastructure/Agent/SupportAgent.cs` and `SupportRunner.cs`: the agent on Microsoft Agent Framework; it pauses for the person and resumes with the verdict.
 4. `src/backend/modules/Replies/HitlSendReply.Modules.Replies.Infrastructure/Judge/LlmReplyJudge.cs`: the only LLM call in the decision; it can add reasons to stop, never approve.
 5. `src/backend/modules/Replies/HitlSendReply.Modules.Replies.Application/Runs/` and `HitlSendReply.Modules.Replies.Presentation/Runs/`: the use cases (one folder each, e.g. `ReviewRun/`, with the command or query, its validator and its handler in separate files, all returning `Result`) and their endpoints (one class per use case, e.g. `ReviewRun.cs`).
-6. `src/frontend/HitlSendReply.Web/Mailbox/MailboxService.cs`: the inbox in Postgres and the replies kept in `email_replies`.
-7. `src/frontend/HitlSendReply.Web.Client/Pages/Inbox.razor` and `Components/MailReply.razor`: the screen, built only on the HTTP contract.
+6. `src/frontend/web/HitlSendReply.Web/Mailbox/MailboxService.cs`: the inbox in Postgres and the replies kept in `email_replies`.
+7. `src/frontend/web/HitlSendReply.Web.Client/Pages/Inbox.razor` and `Components/MailReply.razor`: the screen, built only on the HTTP contract.
 
 ## Folders
 
 ```
 src/         backend: common (what every module shares) and modules/Replies (Domain, Application, Infrastructure,
-             Presentation, IntegrationEvents); shared (Contracts); frontend: api (the host), Web server + client
+             Presentation, IntegrationEvents); shared (Contracts); frontend: api/ (the host), web/ (Web server + client; mobile or other apps would sit beside it)
 tests/       Modules/Replies (the module's UnitTests, IntegrationTests and ArchitectureTests), cross-project
              architecture tests, Web (inbox) tests, Evals (judge quality gate with its datasets/ and
              baseline.json), e2e/ (browser smoke), last-run.txt

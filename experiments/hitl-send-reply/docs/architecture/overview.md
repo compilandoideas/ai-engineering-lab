@@ -136,10 +136,10 @@ src/backend/modules/Replies/      the Replies module, one project per layer (Hit
                     project of the module another module may reference
 src/shared/HitlSendReply.Contracts/  request and response records shared by the API and the UI, one folder per module
                                      (Replies/: RepliesRequests, RepliesResponses); references nothing
-src/frontend/HitlSendReply.Web/        serves the client, forwards /api with YARP (future BFF)
+src/frontend/web/HitlSendReply.Web/        serves the client, forwards /api with YARP (future BFF)
   Mailbox/      simulated inbox: InboundEmail, EmailReply, MailboxDbContext + migrations, webhook notifier,
                 PendingReplyTracker, endpoints
-src/frontend/HitlSendReply.Web.Client/ the screens: Pages/Inbox (the mail-style inbox), Components/, Api/, Mailbox/, Localization/
+src/frontend/web/HitlSendReply.Web.Client/ the screens: Pages/Inbox (the mail-style inbox), Components/, Api/, Mailbox/, Localization/
 tests/Modules/Replies/HitlSendReply.Modules.Replies
   .UnitTests/       no host: the Run aggregate, the publishing policy, fact checking, the judges with fake models
   .IntegrationTests/ wired: the API through WebApplicationFactory, inbound email, the seven designed scenarios
