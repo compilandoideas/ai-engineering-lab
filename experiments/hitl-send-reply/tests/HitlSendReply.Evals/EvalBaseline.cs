@@ -6,7 +6,7 @@ namespace HitlSendReply.Evals;
 public sealed record SetBaseline(int Drafts, int WorstFalseNegatives, double MeanAccuracy);
 
 /// <summary>
-/// <c>eval/baseline.json</c>: what the judge scored when its numbers were last accepted. The gate fails on a
+/// <c>tests/HitlSendReply.Evals/baseline.json</c>: what the judge scored when its numbers were last accepted. The gate fails on a
 /// regression from it, not on a fixed target. Whoever improves the judge updates it in the same pull request.
 /// </summary>
 public sealed record EvalBaseline(
@@ -27,9 +27,9 @@ public static class EvalPaths
 {
     public static string Root { get; } = FindRoot();
 
-    public static string Baseline => Path.Combine(Root, "eval", "baseline.json");
+    public static string Baseline => Path.Combine(Root, "tests", "HitlSendReply.Evals", "baseline.json");
 
-    public static string Results => Path.Combine(Root, "eval", "results");
+    public static string Results => Path.Combine(Root, "tests", "HitlSendReply.Evals", "results");
 
     private static string FindRoot()
     {

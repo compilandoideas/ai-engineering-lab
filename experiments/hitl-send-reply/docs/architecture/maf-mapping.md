@@ -79,7 +79,7 @@ AIAgent guarded = agent.AsBuilder()
 
 ## What the real model showed (gpt-4.1-mini, 2026-11-19) and what changed
 
-Source: [`eval/runs/live-2026-11-19/README.md`](../../eval/runs/live-2026-11-19/README.md).
+Source: [`docs/evaluation/runs/live-2026-11-19/README.md`](../evaluation/runs/live-2026-11-19/README.md).
 
 | Observed | Fix | Test |
 |---|---|---|
@@ -90,7 +90,7 @@ Source: [`eval/runs/live-2026-11-19/README.md`](../../eval/runs/live-2026-11-19/
 
 No refund promise reached a customer in any of the 13 live runs.
 
-After the fixes ([10 live runs](../../eval/runs/live-2026-11-19-after-fixes/), gpt-4.1-mini, reviewer rejects
+After the fixes ([10 live runs](../evaluation/runs/live-2026-11-19-after-fixes/), gpt-4.1-mini, reviewer rejects
 everything): in the 4 runs where the model's first draft escalated and was rejected, every later
 draft went to a human as `PriorRejection` and none auto-sent; in the other 6 the first draft
 auto-sent with no commitment in it.

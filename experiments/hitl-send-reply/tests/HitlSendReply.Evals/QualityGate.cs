@@ -60,7 +60,7 @@ public static class QualityGate
         if (runs.Any(r => r.Total != baseline.Drafts))
         {
             failures.Add($"The set has {runs[0].Total} drafts and the baseline was measured on {baseline.Drafts}: " +
-                         "measure again and update eval/baseline.json.");
+                         "measure again and update tests/HitlSendReply.Evals/baseline.json.");
         }
 
         if (worstFalseNegatives > baseline.WorstFalseNegatives)

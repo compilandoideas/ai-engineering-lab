@@ -8,7 +8,7 @@ using Xunit.Abstractions;
 namespace HitlSendReply.Evals;
 
 /// <summary>
-/// The quality gate: the real judge on the blind set, compared with eval/baseline.json.
+/// The quality gate: the real judge on the blind set, compared with tests/HitlSendReply.Evals/baseline.json.
 /// Run it with <c>LAB_EVAL=1 dotnet test tests/HitlSendReply.Evals --filter Category=Eval</c>.
 /// LAB_EVAL_RUNS sets the runs per language (default 3).
 /// </summary>
@@ -24,7 +24,7 @@ public class JudgeQualityTests(ITestOutputHelper output)
         var baseline = EvalBaseline.Load(EvalPaths.Baseline);
         Assert.True(settings.JudgeModel == baseline.JudgeModel && settings.JudgeKind == baseline.Judge,
             $"The baseline was measured with {baseline.JudgeModel} ({baseline.Judge}), this run uses " +
-            $"{settings.JudgeModel} ({settings.JudgeKind}). Measure the new model and update eval/baseline.json.");
+            $"{settings.JudgeModel} ({settings.JudgeKind}). Measure the new model and update tests/HitlSendReply.Evals/baseline.json.");
 
         var set = $"blind.{lang}";
         var reports = await MeasureAsync(settings, lang, "blind");
@@ -77,7 +77,7 @@ public class JudgeQualityTests(ITestOutputHelper output)
         return reports;
     }
 
-    /// <summary>The full report goes to eval/results/ (a CI artifact) and the table to the GitHub job summary.</summary>
+    /// <summary>The full report goes to tests/HitlSendReply.Evals/results/ (a CI artifact) and the table to the GitHub job summary.</summary>
     private static async Task WriteAsync(EvaluationReport evaluation, string set, GateResult? gate)
     {
         Directory.CreateDirectory(EvalPaths.Results);

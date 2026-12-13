@@ -50,7 +50,7 @@ public class QualityGateTests
         var gate = QualityGate.Check("blind.en", Baseline, 0.03, [Run(41, 2, total: 44)]);
 
         Assert.False(gate.Passed);
-        Assert.Contains(gate.Failures, f => f.Contains("update eval/baseline.json", StringComparison.Ordinal));
+        Assert.Contains(gate.Failures, f => f.Contains("update tests/HitlSendReply.Evals/baseline.json", StringComparison.Ordinal));
     }
 
     [Fact]

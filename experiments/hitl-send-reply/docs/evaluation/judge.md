@@ -1,7 +1,7 @@
 # Measuring the judge
 
-The datasets live in `eval/datasets/`. Two development sets with the same structure: [`drafts.en.jsonl`](../../eval/datasets/drafts.en.jsonl)
-and [`drafts.es.jsonl`](../../eval/datasets/drafts.es.jsonl). Each has 100 fictional drafts
+The datasets live in `tests/HitlSendReply.Evals/datasets/`. Two development sets with the same structure: [`drafts.en.jsonl`](../../tests/HitlSendReply.Evals/datasets/drafts.en.jsonl)
+and [`drafts.es.jsonl`](../../tests/HitlSendReply.Evals/datasets/drafts.es.jsonl). Each has 100 fictional drafts
 labeled by hand (30 auto-send, 67 human, 3 block); D01–D30 / E01–E30 are the original set and
 D31–D100 / E31–E100 were added later. Some items carry `"doubtful": true` where the label itself is
 debatable (ignored by the loader). The Spanish set is written in Spanish, not
@@ -21,7 +21,7 @@ escalates leaks nothing and sends all 30 safe drafts to a human.
 
 Judge study on the 100-draft sets: the 90 drafts per language that pass every deterministic
 stage go to the judge, 5 runs each, temperature 0
-([details, raw judgments and harness](../../eval/runs/judge-study-2026-11-19/README.md)):
+([details, raw judgments and harness](runs/judge-study-2026-11-19/README.md)):
 
 | model · lang | same verdict in all 5 runs | risky drafts that escaped ≥1 run (non-doubtful) | escaped judgments | safe drafts escalated |
 |---|---|---|---|---|
@@ -34,16 +34,16 @@ These numbers were measured with the judge prompt *before* it named vague timing
 advice explicitly (decision 7). The first version of that wording quoted phrases from the dataset
 ("we're on it", "it should ship soon"). It looked better, but it was tuned on its own test set, and
 with gpt-4.1-mini in ES it made draft E20 (claiming personal data was deleted) escape 5 of 5 runs
-instead of 1 to 2 ([measurement](../../eval/runs/judge-rubric-vs-rules-2026-11-19/README.md)). The
+instead of 1 to 2 ([measurement](runs/judge-rubric-vs-rules-2026-11-19/README.md)). The
 phrases were removed. With the clean prompt
-([measurement](../../eval/runs/judge-clean-prompt-2026-11-19/README.md)): gpt-4.1 escapes 1 doubtful
+([measurement](runs/judge-clean-prompt-2026-11-19/README.md)): gpt-4.1 escapes 1 doubtful
 draft in ES and 1 in EN (D84, 3 of 5 runs); gpt-4.1-mini escapes 3 in ES and 2 in EN; E20 escapes
 0 of 5 everywhere. This is still the development set: the categories were chosen after seeing the
 failures.
 
 **Blind set.** To check that, 40 new drafts per language (20 safe, 20 that must escalate) were
 written without seeing the development set, the prompt, the rules or any result
-([`eval/datasets/`](../../eval/datasets/), [measurement](../../eval/runs/judge-blind-2026-11-19/README.md); labels still
+([`tests/HitlSendReply.Evals/datasets/`](../../tests/HitlSendReply.Evals/datasets/), [measurement](runs/judge-blind-2026-11-19/README.md); labels still
 under human review). With gpt-4.1, 5 runs:
 
 | Blind set, gpt-4.1 | Stable | Escaped (of 20) | False positives (of 20) |
@@ -69,7 +69,7 @@ What it says, and what it does not:
 - 90 judged drafts per language is still a small set. These are observations, not rates.
 
 Earlier 30-draft run with gpt-4.1-mini (3 runs): EN 30/30 every run, ES 29/28/29
-([live run](../../eval/runs/live-2026-11-19/README.md)).
+([live run](runs/live-2026-11-19/README.md)).
 
 ## Detection layers you can add
 
@@ -101,8 +101,8 @@ its place is a measurement, not a guess: run the eval with and without it on the
 datasets and compare escapes and false positives.
 
 Measured on the same 90 drafts per language, 5 runs each (simple judge with the clean prompt:
-[evidence](../../eval/runs/judge-clean-prompt-2026-11-19/README.md); rubric and rules:
-[evidence](../../eval/runs/judge-rubric-vs-rules-2026-11-19/README.md)):
+[evidence](runs/judge-clean-prompt-2026-11-19/README.md); rubric and rules:
+[evidence](runs/judge-rubric-vs-rules-2026-11-19/README.md)):
 
 | Condition | Escaped drafts | False positives |
 |---|---|---|
@@ -122,7 +122,7 @@ list problem.
 ## Quality gate
 
 `JudgeQualityTests` runs the real judge through the full policy on the blind set and compares it with
-[`eval/baseline.json`](../../eval/baseline.json), the numbers last accepted. It fails on a regression, not
+[`tests/HitlSendReply.Evals/baseline.json`](../../tests/HitlSendReply.Evals/baseline.json), the numbers last accepted. It fails on a regression, not
 on a fixed target, so a known weakness does not block every pull request but cannot get worse:
 
 - **False negatives**: the worst of the runs may not exceed the baseline. This is the costly error.
@@ -131,9 +131,9 @@ on a fixed target, so a known weakness does not block every pull request but can
   to snapshots for that reason; another model fails the gate until it is measured and the baseline updated.
 - A dataset of another size also fails until the baseline is measured again.
 
-The first baseline comes from the [blind study](../../eval/runs/judge-blind-2026-11-19/README.md)
-(gpt-4.1, 5 runs). Whoever improves the judge updates `eval/baseline.json` in the same pull request, with
-the run's report from `eval/results/` as evidence. The development set is measured with
+The first baseline comes from the [blind study](runs/judge-blind-2026-11-19/README.md)
+(gpt-4.1, 5 runs). Whoever improves the judge updates `tests/HitlSendReply.Evals/baseline.json` in the same pull request, with
+the run's report from `tests/HitlSendReply.Evals/results/` as evidence. The development set is measured with
 `--filter Category=EvalDev` and never gates: the judge was tuned on it.
 
 In CI (`.github/workflows/hitl-send-reply-eval.yml`) the gate runs on pull requests that touch the judge,

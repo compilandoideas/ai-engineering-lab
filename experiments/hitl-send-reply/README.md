@@ -26,7 +26,7 @@ Core minimal API, a Blazor Web App (WebAssembly, MudBlazor) behind a YARP forwar
 through Aspire, and xUnit. Fictional data in **English and Spanish**.
 
 > Status: experiment, not production code. 196 tests pass, 2 skipped: the live judge gate, which needs a key ([last run](tests/last-run.txt)).
-> Real-model runs and judge studies are in [`eval/runs/`](eval/runs/).
+> Real-model runs and judge studies are in [`docs/evaluation/runs/`](docs/evaluation/runs/).
 
 ## Documentation
 
@@ -56,7 +56,7 @@ through Aspire, and xUnit. Fictional data in **English and Spanish**.
 src/         backend: common (what every module shares) and modules/Replies (Domain, Application, Infrastructure,
              Presentation, IntegrationEvents); shared (Contracts); frontend: api (the host), Web server + client
 tests/       Modules/Replies (the module's UnitTests, IntegrationTests and ArchitectureTests), cross-project
-             architecture tests, Web (inbox) tests, Evals (judge quality gate), e2e/ (browser smoke), last-run.txt
-eval/        datasets/ (labeled drafts), baseline.json (accepted judge numbers), runs/ (real-model runs and judge studies)
-docs/        architecture, ADRs, evaluation, guides, limits, images
+             architecture tests, Web (inbox) tests, Evals (judge quality gate with its datasets/ and
+             baseline.json), e2e/ (browser smoke), last-run.txt
+docs/        architecture, ADRs, evaluation (with runs/: real-model runs and judge studies), guides, limits, images
 ```

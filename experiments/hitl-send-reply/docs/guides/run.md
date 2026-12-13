@@ -60,10 +60,10 @@ dotnet run --project HitlSendReply.AppHost   # emails in the inbox now go to the
 Without a key, the designed scenario for the matched ticket plays the agent.
 
 Measure the judge (needs a key and `LAB_EVAL=1`; without it these tests are skipped; writes
-`eval/results/<timestamp>-<set>-<model>.json`, ignored by git):
+`tests/HitlSendReply.Evals/results/<timestamp>-<set>-<model>.json`, ignored by git):
 
 ```bash
-LAB_EVAL=1 dotnet test tests/HitlSendReply.Evals --filter Category=Eval      # quality gate: blind set vs eval/baseline.json
+LAB_EVAL=1 dotnet test tests/HitlSendReply.Evals --filter Category=Eval      # quality gate: blind set vs tests/HitlSendReply.Evals/baseline.json
 LAB_EVAL=1 dotnet test tests/HitlSendReply.Evals --filter Category=EvalDev   # development set, measures only
 LAB_EVAL=1 LAB_EVAL_RUNS=5 dotnet test tests/HitlSendReply.Evals --filter Category=Eval   # more runs
 ```

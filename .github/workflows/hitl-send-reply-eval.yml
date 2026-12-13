@@ -1,5 +1,5 @@
 # Quality gate of the hitl-send-reply judge: the real model on the blind set, compared with
-# experiments/hitl-send-reply/eval/baseline.json. It costs money and is not deterministic, so it
+# experiments/hitl-send-reply/tests/HitlSendReply.Evals/baseline.json. It costs money and is not deterministic, so it
 # does not run on every push: only when what decides a reply changes, once a week (to catch a
 # provider change behind the same model name) and by hand.
 name: hitl-send-reply · judge eval
@@ -11,8 +11,6 @@ on:
       - experiments/hitl-send-reply/src/backend/modules/Replies/HitlSendReply.Modules.Replies.Application/Publishing/**
       - experiments/hitl-send-reply/src/backend/modules/Replies/HitlSendReply.Modules.Replies.Infrastructure/Judge/**
       - experiments/hitl-send-reply/src/backend/modules/Replies/HitlSendReply.Modules.Replies.Infrastructure/Llm/**
-      - experiments/hitl-send-reply/eval/datasets/**
-      - experiments/hitl-send-reply/eval/baseline.json
       - experiments/hitl-send-reply/tests/HitlSendReply.Evals/**
       - .github/workflows/hitl-send-reply-eval.yml
   schedule:
@@ -63,6 +61,6 @@ jobs:
         with:
           name: hitl-send-reply-eval
           path: |
-            experiments/hitl-send-reply/eval/results/
+            experiments/hitl-send-reply/tests/HitlSendReply.Evals/results/
             experiments/hitl-send-reply/TestResults/
           if-no-files-found: ignore

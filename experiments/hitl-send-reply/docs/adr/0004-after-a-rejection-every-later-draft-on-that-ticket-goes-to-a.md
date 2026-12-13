@@ -14,6 +14,6 @@ the final text. A rejection is evidence the ticket is risky.
 
 ## Evidence
 
-[live run](../../eval/runs/live-2026-11-19/README.md);
+[live run](../evaluation/runs/live-2026-11-19/README.md);
 `After_a_rejection_the_rewrite_goes_to_a_human_even_if_it_would_auto_send`,
 `Resending_the_exact_rejected_text_is_blocked_without_asking_again`.
