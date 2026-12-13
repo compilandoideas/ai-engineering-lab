@@ -53,8 +53,9 @@ through Aspire, and xUnit. Fictional data in **English and Spanish**.
 ## Folders
 
 ```
-src/         backend: common (what every module shares) and modules/Replies (Domain, Application, Infrastructure,
-             Presentation, IntegrationEvents); shared (Contracts); frontend: api/ (the host), web/ (Web server + client; mobile or other apps would sit beside it)
+src/         backend: api/ (the host), common (what every module shares) and modules/Replies (Domain, Application,
+             Infrastructure, Presentation, IntegrationEvents); shared (Contracts); frontend: web/ (Web server + client;
+             mobile or other apps would sit beside it)
 tests/       Modules/Replies (the module's UnitTests, IntegrationTests and ArchitectureTests), cross-project
              architecture tests, Web (inbox) tests, Evals (judge quality gate with its datasets/ and
              baseline.json), e2e/ (browser smoke), last-run.txt
