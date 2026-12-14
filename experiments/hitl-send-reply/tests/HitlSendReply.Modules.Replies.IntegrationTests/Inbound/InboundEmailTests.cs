@@ -2,10 +2,12 @@ using System.Net.Http.Json;
 using System.Net;
 using HitlSendReply.Contracts.Replies.InboundEmails;
 using HitlSendReply.Contracts.Replies.Runs;
+using HitlSendReply.Modules.Replies.Application.Abstractions.Runs;
 using HitlSendReply.Modules.Replies.Application.Abstractions.Sessions;
 using HitlSendReply.Modules.Replies.Application.Runs.ReceiveInboundEmail;
 using HitlSendReply.Modules.Replies.Application.Runs;
 using HitlSendReply.Modules.Replies.Domain.Publishing;
+using HitlSendReply.Modules.Replies.Domain.Tickets;
 using HitlSendReply.Modules.Replies.Infrastructure.InMemory;
 using HitlSendReply.Modules.Replies.Infrastructure.Llm;
 using HitlSendReply.Modules.Replies.Infrastructure.Scripted;
@@ -29,13 +31,13 @@ namespace HitlSendReply.Modules.Replies.IntegrationTests.Inbound;
 public class InboundEmailTests
 {
     private readonly InMemoryRunRepository _runs = new();
-    private readonly ActiveRuns _active = new();
+    private readonly InMemoryActiveRuns _active = new();
     private readonly ReceiveInboundEmailCommandHandler _handler;
 
     public InboundEmailTests() => _handler = Handler(new RunSessionFactory(new LiveModels(null)));
 
     private ReceiveInboundEmailCommandHandler Handler(IRunSessionFactory sessions) =>
-        new(new InboundEmailLog(), _runs, _active, sessions, new TicketMatcher(new SampleTicketDirectory()), new RecordingDispatcher(),
+        new(new InMemoryInboundEmailLog(), _runs, _active, sessions, new TicketMatcher(new SampleTicketDirectory()), new RecordingDispatcher(),
             NullLogger<ReceiveInboundEmailCommandHandler>.Instance);
 
     private static InboundEmailResult Receive(ReceiveInboundEmailCommandHandler handler, InboundEmailRequest email) =>
@@ -172,7 +174,7 @@ public class InboundEmailTests
         var run = DomainRun.Start("starting-run", "T-1002", "hi");
         var entry = new ActiveRun(Pipeline.Create(model, ScriptedJudge.AlwaysClear(), null).Session(RunSessionMode.Live));
         factory.Services.GetRequiredService<IRunRepository>().Add(run);
-        factory.Services.GetRequiredService<ActiveRuns>().Add(run.Id, entry);
+        factory.Services.GetRequiredService<IActiveRuns>().Add(run.Id, entry);
         entry.StartInBackground(run, () => entry.Session.Agent.StartAsync("T-1002", "hi", CancellationToken.None), _ => { });
 
         var review = await http.PostAsJsonAsync("/api/runs/starting-run/reviews/any-call", new ReviewRequest(true, null, "reviewer@test"));

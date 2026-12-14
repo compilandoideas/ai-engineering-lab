@@ -54,8 +54,8 @@ through Aspire, and xUnit. Fictional data in **English and Spanish**.
 
 ## Where to start reading the code
 
-1. `src/backend/modules/Replies/HitlSendReply.Modules.Replies.Domain/Publishing/PublishRules.cs` and `HitlSendReply.Modules.Replies.Application/Publishing/PublishPolicy.cs`: the decision, in order (ticket, permissions, duplicate, prior rejection, facts, judge). The rules are pure domain; the policy loads the data and asks the judge.
-2. `src/backend/modules/Replies/HitlSendReply.Modules.Replies.Application/Publishing/`: `ReplyGate` (the policy as the only auto-approval rule), `HumanReview` (approve, edit, reject) and `ReplySender` (the one send path).
+1. `src/backend/modules/Replies/HitlSendReply.Modules.Replies.Domain/Publishing/PublishRules.cs` and `PublishPolicy.cs` next to it: the decision, in order (ticket, permissions, duplicate, prior rejection, facts, judge). The rules are pure; the policy (a domain service) loads the data and asks the judge.
+2. `src/backend/modules/Replies/HitlSendReply.Modules.Replies.Application/Publishing/`: the use cases the agent sends: `EvaluateReply` (the policy as the only auto-approval rule), `CheckEdit` and `ApplyVerdict` (approve, edit, reject) and `SendReply` (the one send path).
 3. `src/backend/modules/Replies/HitlSendReply.Modules.Replies.Infrastructure/Agent/SupportAgent.cs` and `SupportRunner.cs`: the agent on Microsoft Agent Framework; it pauses for the person and resumes with the verdict.
 4. `src/backend/modules/Replies/HitlSendReply.Modules.Replies.Infrastructure/Judge/LlmReplyJudge.cs`: the only LLM call in the decision; it can add reasons to stop, never approve.
 5. `src/backend/modules/Replies/HitlSendReply.Modules.Replies.Application/Runs/` and `HitlSendReply.Modules.Replies.Presentation/Runs/`: the use cases (one folder each, e.g. `ReviewRun/`, with the command or query, its validator and its handler in separate files, all returning `Result`) and their endpoints (one class per use case, e.g. `ReviewRun.cs`).

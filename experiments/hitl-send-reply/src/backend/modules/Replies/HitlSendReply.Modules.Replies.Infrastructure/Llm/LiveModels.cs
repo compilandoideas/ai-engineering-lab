@@ -1,4 +1,4 @@
-using HitlSendReply.Modules.Replies.Application.Abstractions.Judge;
+using HitlSendReply.Modules.Replies.Domain.Publishing;
 using Microsoft.Extensions.AI;
 
 namespace HitlSendReply.Modules.Replies.Infrastructure.Llm;

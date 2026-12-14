@@ -112,22 +112,24 @@ src/backend/modules/Replies/      the Replies module, one project per layer (Hit
   .Domain/          no packages: aggregates, entities, value objects and domain events on Common.Domain.
                     Runs/ (Run aggregate root: status, pending reviews, sent replies; RunErrors; events
                     ReplySent, ReplyApproved, ReplyRejected; IRunRepository), Tickets/ (Ticket aggregate root,
-                    Order entity, permissions; ITicketRepository, ITicketDirectory), Publishing/ (PublishRules:
+                    Order entity, permissions; ITicketRepository, ITicketDirectory; TicketMatcher), Publishing/ (PublishRules:
                     the deterministic rules, pure; value objects: proposed reply, idempotency key, policy
-                    decisions, judge signal, human verdict; FactChecker)
+                    decisions, judge signal, human verdict; FactChecker; PublishPolicy, the domain service that
+                    applies them and asks the judge, and its ports IOutbox, IReviewHistory, IReplyJudge)
   .Application/     no framework or model. One folder per aggregate and, inside, one folder per use case with
                     its command or query, validator and handler in separate files: Runs/ (ReceiveInboundEmail/,
-                    ReviewRun/, GetRun/, and what they share: ActiveRuns and ActiveRun (what the process holds
-                    while it drives a run: agent session, paused agent run, gate), mapper, inbound email log,
-                    ticket matcher; each event handler sits with the use case that raises it, and the ReplySent
+                    ReviewRun/, GetRun/, and what they share: ActiveRun (what the process holds while it
+                    drives a run: agent session, paused agent run, gate), errors and mapper; each event handler sits with the use case that raises it, and the ReplySent
                     handler publishes ReplySentIntegrationEvent),
-                    Tickets/ (ListTickets/). Publishing/ (PublishPolicy: loads ticket and history, applies the rules,
-                    asks the judge; gate, human review, the one send path), Abstractions/ (the ports, one folder
-                    per port with the types it carries: Agent/, Sessions/, Outbox/, Audit/, Approval/, Judge/;
-                    the repositories are in Domain)
-  .Infrastructure/  the adapters: Agent/ (MAF agent, tools, resumable runner), Judge/ (LLM judges),
-                    Llm/ (model settings), InMemory/ (repositories, outbox, ledger, audit, sample tickets), Scripted/ (no-key demo),
-                    Pipeline (wires one run), RunSessionFactory, RepliesModule (AddRepliesModule: the module's
+                    Tickets/ (ListTickets/), Publishing/ (the use cases the agent adapter sends: EvaluateReply/,
+                    SendReply/, CheckEdit/, ApplyVerdict/), Abstractions/ (the ports, one folder per port with the
+                    types it carries: Agent/, Sessions/, Runs/ (IActiveRuns, IInboundEmailLog), Audit/, Approval/;
+                    the repositories and the policy's ports are in Domain). Only ports and use cases: no state,
+                    no services
+  .Infrastructure/  the adapters: Agent/ (MAF agent, tools, resumable runner, ReplyGate: one decision per call), Judge/ (LLM judges),
+                    Llm/ (model settings), InMemory/ (repositories, active runs, inbound email log, outbox, ledger, audit, sample tickets), Scripted/ (no-key demo),
+                    Pipeline (opens one DI scope per run and wires the agent), RunScope (what is scoped per run),
+                    RunSessionFactory, RepliesModule (AddRepliesModule: the module's
                     registration)
   .Presentation/    one IEndpoint per use case, in the folder of its aggregate: InboundEmails/ReceiveInboundEmail,
                     Runs/GetRun, Runs/ReviewRun, Tickets/ListTickets; Tags (OpenAPI tags). Handlers of other

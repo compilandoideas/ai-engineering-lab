@@ -1,8 +1,10 @@
 using HitlSendReply.Common.Application.Messaging;
 using HitlSendReply.Common.Domain;
 using HitlSendReply.Contracts.Replies.InboundEmails;
+using HitlSendReply.Modules.Replies.Application.Abstractions.Runs;
 using HitlSendReply.Modules.Replies.Application.Abstractions.Sessions;
 using HitlSendReply.Modules.Replies.Domain.Runs;
+using HitlSendReply.Modules.Replies.Domain.Tickets;
 using Microsoft.Extensions.Logging;
 
 namespace HitlSendReply.Modules.Replies.Application.Runs.ReceiveInboundEmail;
@@ -13,9 +15,9 @@ namespace HitlSendReply.Modules.Replies.Application.Runs.ReceiveInboundEmail;
 /// the background, so the sender never waits for the model. Idempotent by EmailId.
 /// </summary>
 internal sealed partial class ReceiveInboundEmailCommandHandler(
-    InboundEmailLog log,
+    IInboundEmailLog log,
     IRunRepository runs,
-    ActiveRuns active,
+    IActiveRuns active,
     IRunSessionFactory sessions,
     TicketMatcher matcher,
     IDomainEventDispatcher events,
@@ -24,17 +26,8 @@ internal sealed partial class ReceiveInboundEmailCommandHandler(
 {
     public Task<Result<InboundEmailResult>> Handle(ReceiveInboundEmailCommand email, CancellationToken cancellationToken)
     {
-        lock (log.Gate)
-        {
-            if (log.TryGet(email.EmailId, out var first))
-            {
-                return Task.FromResult(Result.Success(first with { Status = InboundEmailStatus.Duplicate }));
-            }
-
-            var result = Register(email);
-            log.Add(email.EmailId, result);
-            return Task.FromResult(Result.Success(result));
-        }
+        var result = log.GetOrRegister(email.EmailId, () => Register(email), out var duplicate);
+        return Task.FromResult(Result.Success(duplicate ? result with { Status = InboundEmailStatus.Duplicate } : result));
     }
 
     private InboundEmailResult Register(ReceiveInboundEmailCommand email)

@@ -2,6 +2,7 @@ using HitlSendReply.Modules.Replies.Application.Abstractions.Sessions;
 using HitlSendReply.Modules.Replies.Domain.Tickets;
 using HitlSendReply.Modules.Replies.Infrastructure.Llm;
 using HitlSendReply.Modules.Replies.Infrastructure.Scripted;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace HitlSendReply.Modules.Replies.Infrastructure;
 
@@ -9,17 +10,17 @@ namespace HitlSendReply.Modules.Replies.Infrastructure;
 /// With a model configured the real agent and judge answer. Without one, the designed case for that
 /// ticket plays the agent (scripted drafts and judge), so the demo works with no key.
 /// </summary>
-public sealed class RunSessionFactory(LiveModels live) : IRunSessionFactory
+public sealed class RunSessionFactory(LiveModels live, IServiceScopeFactory? scopes = null) : IRunSessionFactory
 {
     public RunSession Create(Ticket ticket)
     {
         if (live.IsConfigured)
         {
-            return Pipeline.Create(live.Agent, live.CreateJudge(), human: null, ticket.Language).Session(RunSessionMode.Live);
+            return Pipeline.Create(live.Agent, live.CreateJudge(), human: null, ticket.Language, scopes: scopes).Session(RunSessionMode.Live);
         }
 
         var demo = DemoReplies.For(ticket);
-        return Pipeline.Create(new ScriptedChatClient(ticket.Id, demo.Drafts), demo.Judge(), human: null, ticket.Language)
+        return Pipeline.Create(new ScriptedChatClient(ticket.Id, demo.Drafts), demo.Judge(), human: null, ticket.Language, scopes: scopes)
             .Session(RunSessionMode.Scenario, demo.Case);
     }
 }

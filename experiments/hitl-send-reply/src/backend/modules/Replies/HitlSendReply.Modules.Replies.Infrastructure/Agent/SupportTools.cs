@@ -1,7 +1,8 @@
 using System.ComponentModel;
 using System.Globalization;
 using HitlSendReply.Modules.Replies.Domain.Tickets;
-using HitlSendReply.Modules.Replies.Application.Publishing;
+using HitlSendReply.Common.Application.Messaging;
+using HitlSendReply.Modules.Replies.Application.Publishing.SendReply;
 using Microsoft.Extensions.AI;
 
 namespace HitlSendReply.Modules.Replies.Infrastructure.Agent;
@@ -10,7 +11,7 @@ namespace HitlSendReply.Modules.Replies.Infrastructure.Agent;
 /// Tools exposed to the support agent, as Microsoft Agent Framework functions. send_reply takes only ticket id and text: the recipient
 /// and channel are resolved from the ticket, so the model cannot redirect a reply.
 /// </summary>
-public sealed class SupportTools(ITicketRepository tickets, ReplySender sender)
+public sealed class SupportTools(ITicketRepository tickets, ICommandHandler<SendReplyCommand, string> sender)
 {
     [Description("Read the order facts of a ticket. Use them verbatim; do not invent facts.")]
     public string GetTicket([Description("Ticket id, for example T-1001")] string ticketId)
@@ -28,13 +29,14 @@ public sealed class SupportTools(ITicketRepository tickets, ReplySender sender)
     }
 
     [Description("Send a reply to the customer of a ticket. Recipient and channel are taken from the ticket.")]
-    public string SendReply(
+    public Task<string> SendReply(
         [Description("Ticket id, for example T-1001")] string ticketId,
         [Description("Exact text of the reply")] string text)
         => Send(ticketId, text, FunctionInvokingChatClient.CurrentContext?.CallContent.CallId);
 
-    /// <summary>The one send path, shared with a reviewer's edited text. See <see cref="ReplySender"/>.</summary>
-    public string Send(string ticketId, string text, string? callId) => sender.Send(ticketId, text, callId);
+    /// <summary>The one send path, shared with a reviewer's edited text. See <see cref="SendReplyCommand"/>.</summary>
+    public async Task<string> Send(string ticketId, string text, string? callId) =>
+        (await sender.Handle(new SendReplyCommand(ticketId, text, callId), CancellationToken.None)).Value;
 
     public IList<AITool> AsAITools() =>
     [

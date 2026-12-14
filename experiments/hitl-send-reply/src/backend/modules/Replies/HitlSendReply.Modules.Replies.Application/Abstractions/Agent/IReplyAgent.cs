@@ -12,7 +12,7 @@ public interface IReplyAgent
 
     /// <summary>
     /// Records the verdict on one pending review and continues when nothing else is pending.
-    /// Throws <see cref="Review.EditRefusedException"/> when an edited text breaks a deterministic rule.
+    /// Throws <see cref="EditRefusedException"/> when an edited text breaks a deterministic rule.
     /// </summary>
     Task<IReplyRun> ResumeAsync(IReplyRun run, string callId, HumanVerdict verdict, CancellationToken cancellationToken = default);
 }

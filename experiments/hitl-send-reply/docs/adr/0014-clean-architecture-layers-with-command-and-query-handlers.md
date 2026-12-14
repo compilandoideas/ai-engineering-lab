@@ -29,14 +29,20 @@ no module adapter needs it yet. Common never references a module.
   (unknown run, review still starting, an edited reply that breaks a rule) are results, not
   exceptions. Handlers are registered by assembly scan and wrapped by three decorators: validation
   (FluentValidation), logging and exception handling.
-- The use cases: `ReceiveInboundEmailCommand`, `ReviewRunCommand`, `GetRunQuery`, `ListTicketsQuery`,
-  each in its own folder under its aggregate (`Runs/ReviewRun/`, `Tickets/ListTickets/`) with the
-  command or query, validator and handler in separate files. Grouped by aggregate, not by
+- Application holds only `Abstractions/` (the ports) and use cases, as in the reference templates
+  (Milan Jovanović's Clean Architecture template and its modular monolith course). The use cases:
+  `ReceiveInboundEmailCommand`, `ReviewRunCommand`, `GetRunQuery`, `ListTicketsQuery`, and the ones the
+  agent adapter sends: `EvaluateReplyCommand`, `SendReplyCommand`, `CheckEditQuery`,
+  `ApplyVerdictCommand`. Each sits in its own folder under its aggregate (`Runs/ReviewRun/`,
+  `Publishing/SendReply/`, `Tickets/ListTickets/`) with the command or query, validator and handler in
+  separate files. Grouped by aggregate, not by
   `Commands/` and `Queries/`: what changes together stays together.
 - Each piece sits in the layer of what it is. The deterministic publishing rules (ticket,
   permissions, duplicate, prior rejection, facts) are pure domain (`Domain/Publishing/PublishRules`);
-  `PublishPolicy` is the application service that loads the ticket and history through ports, applies
-  them and asks the judge. The approval ledger is a store: a port (`IApprovalLedger`) with an
+  `PublishPolicy` is a domain service with its interface (`IPublishPolicy`), like `FollowerService`
+  in the reference course: it loads the ticket and history through domain ports (`ITicketRepository`,
+  `IOutbox`, `IReviewHistory`, `IReplyJudge`), applies the rules and asks the judge, and has no
+  effects. The handlers do the effects (audit, ledger, send). The approval ledger is a store: a port (`IApprovalLedger`) with an
   in-memory adapter.
 - The domain holds aggregates, entities and value objects, on the base types in
   `Common.Domain` (`AggregateRoot<TId>`, `Entity<TId>`, `ValueObject`, domain events), as in the
@@ -61,8 +67,17 @@ no module adapter needs it yet. Common never references a module.
   `ITicketDirectory` in `Domain/Tickets`, in-memory adapters in Infrastructure. The other ports
   (agent, judge, outbox, audit, approvals) stay in `Application/Abstractions`. What a process holds
   while it drives a run (the agent session, the paused agent run, the gate that serializes start and
-  resume) is not part of the aggregate: it lives in `ActiveRuns` in Application, keyed by run id. A run
-  in the repository with no active session answers `Runs.NotActive` (409).
+  resume) is not part of the aggregate: Application reads it through `IActiveRuns`, keyed by run id,
+  and Infrastructure keeps it in memory (`InMemoryActiveRuns`); the inbound email log works the same way
+  (`IInboundEmailLog`). Application holds ports and use cases, never state. A run in the repository
+  with no active session answers `Runs.NotActive` (409).
+- Every handler registers itself (assembly scan) and gets the decorators, the publishing ones
+  included. A run stays isolated with one DI scope per run (`RunScope.AddRunScope`): its tickets,
+  outbox, ledger, audit, review history and policy are scoped, and `Pipeline` opens the scope, sets the
+  run's language and judge (`RunContext`) and resolves the handlers from it. The memo that lets the
+  framework ask twice about the same call without a second judge call is an agent concern and lives in
+  `Infrastructure/Agent/ReplyGate`. Pure logic over a domain port, such as `TicketMatcher`, is a domain
+  service in `Domain/Tickets`.
 - Modules talk to each other only through integration events. Each module has an
   `IntegrationEvents` project, the only one another module may reference; `ReplySentIntegrationEvent`
   is published by the `ReplySent` domain event handler. `Common.Infrastructure` holds the event bus,

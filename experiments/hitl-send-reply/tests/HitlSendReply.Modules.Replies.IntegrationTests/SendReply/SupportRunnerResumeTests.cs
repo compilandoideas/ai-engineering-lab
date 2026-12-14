@@ -1,5 +1,4 @@
 using HitlSendReply.Modules.Replies.Application.Abstractions.Agent;
-using HitlSendReply.Modules.Replies.Application.Publishing;
 using HitlSendReply.Modules.Replies.Domain.Publishing;
 using HitlSendReply.Modules.Replies.Infrastructure.Scripted;
 using HitlSendReply.Modules.Replies.Infrastructure;
@@ -92,7 +91,7 @@ public class SupportRunnerResumeTests
         var refused = await Assert.ThrowsAsync<EditRefusedException>(() =>
             pipeline.Runner.ResumeAsync(run, callId, HumanVerdict.Edit("reviewer@test", "Your order #A-9999 was delivered on November 7.")));
 
-        Assert.Equal(PolicyStage.Facts, refused.Decision.Stage);
+        Assert.Equal($"Runs.EditRefused.{PolicyStage.Facts}", refused.Error.Code);
         Assert.Equal(ReplyRunStatus.AwaitingReview, run.Status);
         Assert.Equal(callId, Assert.Single(run.PendingReviews).CallId);
         Assert.Empty(pipeline.Outbox.Sent);

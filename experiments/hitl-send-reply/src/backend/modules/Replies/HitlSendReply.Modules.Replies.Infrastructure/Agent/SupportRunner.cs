@@ -1,7 +1,9 @@
 using HitlSendReply.Modules.Replies.Application.Abstractions.Agent;
 using HitlSendReply.Modules.Replies.Application.Abstractions.Approval;
 using HitlSendReply.Modules.Replies.Domain.Tickets;
-using HitlSendReply.Modules.Replies.Application.Publishing;
+using HitlSendReply.Common.Application.Messaging;
+using HitlSendReply.Modules.Replies.Application.Publishing.ApplyVerdict;
+using HitlSendReply.Modules.Replies.Application.Publishing.CheckEdit;
 using HitlSendReply.Modules.Replies.Domain.Publishing;
 using Microsoft.Agents.AI;
 using Microsoft.Extensions.AI;
@@ -20,7 +22,8 @@ public sealed record RunResult(
 public sealed class SupportRunner(
     AIAgent agent,
     ReplyGate gate,
-    HumanReview review,
+    IQueryHandler<CheckEditQuery, HumanVerdict> checkEdit,
+    ICommandHandler<ApplyVerdictCommand, AgentAnswer> applyVerdict,
     ITicketRepository tickets,
     IHumanApprover? human = null,
     int maxApprovalRounds = 4) : IReplyAgent
@@ -72,14 +75,16 @@ public sealed class SupportRunner(
     {
         var pending = run.PendingReviews.FirstOrDefault(p => p.CallId == callId)
             ?? throw new InvalidOperationException($"No pending review '{callId}' on this run.");
-        verdict = review.Check(pending, verdict); // a refused edit throws here and leaves the review pending
+        // A refused edit throws here and leaves the review pending.
+        var check = await checkEdit.Handle(new CheckEditQuery(pending, verdict), cancellationToken);
+        verdict = check.IsSuccess ? check.Value : throw new EditRefusedException(check.Error);
 
         if (!run.TryTakeAwaiting(callId, out var request, out var prompt))
         {
             throw new InvalidOperationException($"No pending review '{callId}' on this run.");
         }
 
-        var answer = review.Apply(prompt, verdict);
+        var answer = (await applyVerdict.Handle(new ApplyVerdictCommand(prompt, verdict), cancellationToken)).Value;
         run.Answer(CreateResponse(request, answer.Approved, answer.Reason));
         return await ContinueAsync(run, cancellationToken);
     }

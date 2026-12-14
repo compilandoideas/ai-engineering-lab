@@ -1,7 +1,7 @@
 using System.Reflection;
 using HitlSendReply.Common.Application.EventBus;
 using HitlSendReply.Common.Domain;
-using HitlSendReply.Modules.Replies.Application.Publishing;
+using HitlSendReply.Modules.Replies.Domain.Publishing;
 using HitlSendReply.Modules.Replies.Domain.Tickets;
 using HitlSendReply.Modules.Replies.Infrastructure.Agent;
 using HitlSendReply.Modules.Replies.IntegrationEvents;
@@ -20,7 +20,7 @@ namespace HitlSendReply.Modules.Replies.ArchitectureTests.Layers;
 public class LayerTests
 {
     private static readonly Assembly Domain = typeof(Ticket).Assembly;
-    private static readonly Assembly Application = typeof(PublishPolicy).Assembly;
+    private static readonly Assembly Application = Replies.Application.AssemblyReference.Assembly;
     private static readonly Assembly Infrastructure = typeof(SupportRunner).Assembly;
     private static readonly Assembly Presentation = Replies.Presentation.AssemblyReference.Assembly;
     private static readonly Assembly IntegrationEvents = typeof(ReplySentIntegrationEvent).Assembly;
@@ -107,6 +107,18 @@ public class LayerTests
 
         Assert.True(result.IsSuccessful,
             $"{@namespace} depends on a framework or an adapter: {string.Join(", ", result.FailingTypeNames ?? [])}");
+    }
+
+    [Fact]
+    public void Application_holds_ports_and_use_cases_but_no_state()
+    {
+        // Stores, caches and logs live in Infrastructure behind a port (IActiveRuns, IInboundEmailLog, ...).
+        var result = Types.InAssembly(Application)
+            .ShouldNot().HaveDependencyOn("System.Collections.Concurrent")
+            .GetResult();
+
+        Assert.True(result.IsSuccessful,
+            $"Application keeps state: {string.Join(", ", result.FailingTypeNames ?? [])}");
     }
 
     [Fact]

@@ -1,6 +1,6 @@
+using HitlSendReply.Modules.Replies.Application.Abstractions.Runs;
 using HitlSendReply.Modules.Replies.Application.Abstractions.Sessions;
 using HitlSendReply.Modules.Replies.Domain.Tickets;
-using HitlSendReply.Modules.Replies.Application.Runs;
 using HitlSendReply.Modules.Replies.Domain.Runs;
 using HitlSendReply.Modules.Replies.Infrastructure.InMemory;
 using HitlSendReply.Modules.Replies.Infrastructure.Llm;
@@ -20,8 +20,8 @@ public static class RepliesModule
     {
         // Runs are in memory: the repository, the runs this process drives, the inbound email log, the matcher.
         services.AddSingleton<IRunRepository, InMemoryRunRepository>();
-        services.AddSingleton<ActiveRuns>();
-        services.AddSingleton<InboundEmailLog>();
+        services.AddSingleton<IActiveRuns, InMemoryActiveRuns>();
+        services.AddSingleton<IInboundEmailLog, InMemoryInboundEmailLog>();
         services.AddSingleton<TicketMatcher>();
 
         // Models from the "Llm" configuration section (OPENAI_API_KEY as fallback), sample tickets, MAF runs.
@@ -36,6 +36,9 @@ public static class RepliesModule
             sp.GetRequiredService<IConfiguration>()["OPENAI_API_KEY"])));
         services.AddSingleton<ITicketDirectory, SampleTicketDirectory>();
         services.AddSingleton<IRunSessionFactory, RunSessionFactory>();
+
+        // Each run gets its own scope: tickets, outbox, ledger, audit, review history and policy.
+        services.AddRunScope();
 
         return services;
     }

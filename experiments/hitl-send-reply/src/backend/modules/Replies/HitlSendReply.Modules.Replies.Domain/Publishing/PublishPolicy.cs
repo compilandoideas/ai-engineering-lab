@@ -1,10 +1,6 @@
-using HitlSendReply.Modules.Replies.Application.Abstractions.Approval;
-using HitlSendReply.Modules.Replies.Application.Abstractions.Judge;
-using HitlSendReply.Modules.Replies.Application.Abstractions.Outbox;
 using HitlSendReply.Modules.Replies.Domain.Tickets;
-using HitlSendReply.Modules.Replies.Domain.Publishing;
 
-namespace HitlSendReply.Modules.Replies.Application.Publishing;
+namespace HitlSendReply.Modules.Replies.Domain.Publishing;
 
 /// <summary>
 /// Runs the publishing rules on a send_reply call: loads the ticket and the reply history through the
@@ -17,9 +13,8 @@ public sealed class PublishPolicy(
     IOutbox outbox,
     IReplyJudge judge,
     PublishPolicyOptions options,
-    IReviewHistory? reviews = null)
+    IReviewHistory? reviews = null) : IPublishPolicy
 {
-    /// <summary>The rules a reviewer's own text must pass. Null when it passes.</summary>
     public PolicyDecision? CheckHumanEdit(ProposedReply request) =>
         PublishRules.CheckReviewerText(request, tickets.Find(request.TicketId), permissions, options.AgentName, History(request));
 

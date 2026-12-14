@@ -7,8 +7,8 @@ All APIs below were compiled and exercised against `Microsoft.Agents.AI` 1.28.0 
 |---|---|---|
 | Tool that always pauses | `new ApprovalRequiredAIFunction(AIFunctionFactory.Create(SendReply, name: "send_reply"))` | `Infrastructure/Agent/SupportTools.cs` |
 | Agent | `ChatClientAgent` + `ChatClientAgentOptions { ChatOptions { Instructions, Tools, AllowMultipleToolCalls = false } }` | `Infrastructure/Agent/SupportAgent.cs` |
-| Policy as the only auto-approval rule | `AsBuilder().UseToolApproval(new ToolApprovalAgentOptions { AutoApprovalRules = [context => AutoApproveAsync(gate, context)], MaxAutoApprovalIterations = 2 })` | `Infrastructure/Agent/SupportAgent.cs`, `Application/Publishing/ReplyGate.cs` |
-| Block / human decision | `ToolApprovalRequestContent.CreateResponse(approved, reason)`, resumed with `RunAsync(..., session)` | `Infrastructure/Agent/SupportRunner.cs`, `Application/Publishing/HumanReview.cs` |
+| Policy as the only auto-approval rule | `AsBuilder().UseToolApproval(new ToolApprovalAgentOptions { AutoApprovalRules = [context => AutoApproveAsync(gate, context)], MaxAutoApprovalIterations = 2 })` | `Infrastructure/Agent/SupportAgent.cs`, `Infrastructure/Agent/ReplyGate.cs`, `Application/Publishing/EvaluateReply/` |
+| Block / human decision | `ToolApprovalRequestContent.CreateResponse(approved, reason)`, resumed with `RunAsync(..., session)` | `Infrastructure/Agent/SupportRunner.cs`, `Application/Publishing/CheckEdit/`, `Application/Publishing/ApplyVerdict/` |
 
 ## Policy is framework-agnostic; MAF is an adapter
 
@@ -24,8 +24,9 @@ HitlSendReply.Api (host) ──► Presentation (endpoints) ──► Applicatio
 - Domain and Application decide everything that matters (block, human, auto-send, who authorized
   which text) and reference neither Microsoft Agent Framework, `Microsoft.Extensions.AI`, the
   OpenAI SDK nor ASP.NET Core. Application sees the agent only through `IReplyAgent` and `IReplyRun`.
-- `Infrastructure/Agent` adapts that to MAF: the auto-approval rule calls `ReplyGate`, the runner
-  asks `HumanReview` what to tell the agent and turns it into `CreateResponse(...)`. Swap the
+- `Infrastructure/Agent` adapts that to MAF: the auto-approval rule calls `ReplyGate` (which sends
+  `EvaluateReplyCommand` once per call), the runner sends `CheckEditQuery` and `ApplyVerdictCommand`
+  and turns the answer into `CreateResponse(...)`. Swap the
   framework and only this folder changes.
 - `Infrastructure/Judge` holds the two judges that talk to a model, behind `IReplyJudge`.
 - `LayerTests` in `HitlSendReply.Modules.Replies.ArchitectureTests` (NetArchTest and assembly references) fails if Domain or Application take a

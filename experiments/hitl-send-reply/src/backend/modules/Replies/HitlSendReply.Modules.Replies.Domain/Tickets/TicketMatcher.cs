@@ -1,7 +1,6 @@
 using System.Text.RegularExpressions;
-using HitlSendReply.Modules.Replies.Domain.Tickets;
 
-namespace HitlSendReply.Modules.Replies.Application.Runs;
+namespace HitlSendReply.Modules.Replies.Domain.Tickets;
 
 /// <summary>
 /// Finds the ticket an email belongs to: by the sender's address, else by a ticket id in the

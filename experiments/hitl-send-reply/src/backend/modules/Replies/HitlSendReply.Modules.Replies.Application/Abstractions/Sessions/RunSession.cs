@@ -1,6 +1,6 @@
 using HitlSendReply.Modules.Replies.Application.Abstractions.Agent;
 using HitlSendReply.Modules.Replies.Application.Abstractions.Audit;
-using HitlSendReply.Modules.Replies.Application.Abstractions.Outbox;
+using HitlSendReply.Modules.Replies.Domain.Publishing;
 
 namespace HitlSendReply.Modules.Replies.Application.Abstractions.Sessions;
 

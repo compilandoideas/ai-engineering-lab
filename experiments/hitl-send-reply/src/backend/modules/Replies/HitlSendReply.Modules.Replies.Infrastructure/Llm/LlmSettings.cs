@@ -1,5 +1,5 @@
 using System.ClientModel;
-using HitlSendReply.Modules.Replies.Application.Abstractions.Judge;
+using HitlSendReply.Modules.Replies.Domain.Publishing;
 using HitlSendReply.Modules.Replies.Infrastructure.Judge;
 using Microsoft.Extensions.AI;
 using OpenAI;

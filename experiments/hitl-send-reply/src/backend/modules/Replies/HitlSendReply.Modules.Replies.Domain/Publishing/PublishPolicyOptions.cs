@@ -1,4 +1,4 @@
-namespace HitlSendReply.Modules.Replies.Application.Publishing;
+namespace HitlSendReply.Modules.Replies.Domain.Publishing;
 
 public sealed record PublishPolicyOptions(
     string AgentName,

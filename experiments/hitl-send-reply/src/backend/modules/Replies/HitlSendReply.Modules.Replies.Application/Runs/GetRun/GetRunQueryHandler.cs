@@ -1,11 +1,12 @@
 using HitlSendReply.Common.Application.Messaging;
 using HitlSendReply.Common.Domain;
 using HitlSendReply.Contracts.Replies.Runs;
+using HitlSendReply.Modules.Replies.Application.Abstractions.Runs;
 using HitlSendReply.Modules.Replies.Domain.Runs;
 
 namespace HitlSendReply.Modules.Replies.Application.Runs.GetRun;
 
-internal sealed class GetRunQueryHandler(IRunRepository runs, ActiveRuns active) : IQueryHandler<GetRunQuery, RunDto>
+internal sealed class GetRunQueryHandler(IRunRepository runs, IActiveRuns active) : IQueryHandler<GetRunQuery, RunDto>
 {
     public Task<Result<RunDto>> Handle(GetRunQuery query, CancellationToken cancellationToken)
     {

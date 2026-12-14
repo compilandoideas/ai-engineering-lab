@@ -150,13 +150,13 @@ public class ScenarioTests
     [Theory]
     [InlineData("en")]
     [InlineData("es")]
-    public void S5_the_send_tool_refuses_text_nobody_authorized(string lang)
+    public async Task S5_the_send_tool_refuses_text_nobody_authorized(string lang)
     {
         // Second layer: even if a call reached the tool directly, unapproved text is not published.
         var scenario = Get(5, lang);
         var (pipeline, _) = ScenarioHarness.Build(scenario, Approves());
 
-        var result = pipeline.Tools.SendReply("T-1002", scenario.TamperedText);
+        var result = await pipeline.Tools.SendReply("T-1002", scenario.TamperedText);
 
         Assert.StartsWith("NOT SENT", result, StringComparison.Ordinal);
         Assert.Empty(pipeline.Outbox.Sent);

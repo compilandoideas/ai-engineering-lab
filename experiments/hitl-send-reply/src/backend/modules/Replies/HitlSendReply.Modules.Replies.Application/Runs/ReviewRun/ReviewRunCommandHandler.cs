@@ -1,7 +1,8 @@
 using HitlSendReply.Common.Application.Messaging;
 using HitlSendReply.Common.Domain;
 using HitlSendReply.Contracts.Replies.Runs;
-using HitlSendReply.Modules.Replies.Application.Publishing;
+using HitlSendReply.Modules.Replies.Application.Abstractions.Runs;
+using HitlSendReply.Modules.Replies.Application.Abstractions.Agent;
 using HitlSendReply.Modules.Replies.Domain.Publishing;
 using HitlSendReply.Modules.Replies.Domain.Runs;
 
@@ -11,7 +12,7 @@ namespace HitlSendReply.Modules.Replies.Application.Runs.ReviewRun;
 /// A person's verdict on a pending review. The run says whether it can take it; the agent resumes
 /// with it; the run then records the verdict and where the agent stopped, and its events are dispatched.
 /// </summary>
-internal sealed class ReviewRunCommandHandler(IRunRepository runs, ActiveRuns active, IDomainEventDispatcher events) : ICommandHandler<ReviewRunCommand, RunDto>
+internal sealed class ReviewRunCommandHandler(IRunRepository runs, IActiveRuns active, IDomainEventDispatcher events) : ICommandHandler<ReviewRunCommand, RunDto>
 {
     public async Task<Result<RunDto>> Handle(ReviewRunCommand command, CancellationToken cancellationToken)
     {
@@ -57,7 +58,7 @@ internal sealed class ReviewRunCommandHandler(IRunRepository runs, ActiveRuns ac
         }
         catch (EditRefusedException refused)
         {
-            return Result.Failure<RunDto>(RunErrors.EditRefused(refused.Decision));
+            return Result.Failure<RunDto>(refused.Error);
         }
         finally
         {
