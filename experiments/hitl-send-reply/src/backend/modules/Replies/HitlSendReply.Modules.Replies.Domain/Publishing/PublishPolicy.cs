@@ -1,4 +1,6 @@
 using HitlSendReply.Modules.Replies.Domain.Tickets;
+using HitlSendReply.Modules.Replies.Domain.Abstractions.Repositories;
+using HitlSendReply.Modules.Replies.Domain.Abstractions.Services;
 
 namespace HitlSendReply.Modules.Replies.Domain.Publishing;
 

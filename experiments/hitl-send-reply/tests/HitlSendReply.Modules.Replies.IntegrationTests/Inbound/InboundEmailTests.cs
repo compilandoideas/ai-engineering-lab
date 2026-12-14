@@ -19,7 +19,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
 using Xunit;
 using DomainRun = HitlSendReply.Modules.Replies.Domain.Runs.Run;
-using IRunRepository = HitlSendReply.Modules.Replies.Domain.Runs.IRunRepository;
+using IRunRepository = HitlSendReply.Modules.Replies.Domain.Abstractions.Repositories.IRunRepository;
 
 namespace HitlSendReply.Modules.Replies.IntegrationTests.Inbound;
 

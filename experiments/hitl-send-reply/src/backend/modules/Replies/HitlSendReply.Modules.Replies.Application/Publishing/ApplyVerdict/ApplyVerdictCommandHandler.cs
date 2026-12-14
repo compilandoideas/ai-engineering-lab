@@ -4,6 +4,7 @@ using HitlSendReply.Modules.Replies.Application.Abstractions.Approval;
 using HitlSendReply.Modules.Replies.Application.Abstractions.Audit;
 using HitlSendReply.Modules.Replies.Application.Publishing.SendReply;
 using HitlSendReply.Modules.Replies.Domain.Publishing;
+using HitlSendReply.Modules.Replies.Domain.Abstractions.Repositories;
 
 namespace HitlSendReply.Modules.Replies.Application.Publishing.ApplyVerdict;
 

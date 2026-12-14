@@ -1,4 +1,5 @@
 using HitlSendReply.Modules.Replies.Domain.Tickets;
+using HitlSendReply.Modules.Replies.Domain.Abstractions.Repositories;
 
 namespace HitlSendReply.Modules.Replies.Infrastructure.InMemory;
 

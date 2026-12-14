@@ -3,6 +3,7 @@ using System.Globalization;
 using HitlSendReply.Modules.Replies.Domain.Tickets;
 using HitlSendReply.Common.Application.Messaging;
 using HitlSendReply.Modules.Replies.Application.Publishing.SendReply;
+using HitlSendReply.Modules.Replies.Domain.Abstractions.Repositories;
 using Microsoft.Extensions.AI;
 
 namespace HitlSendReply.Modules.Replies.Infrastructure.Agent;

@@ -1,7 +1,8 @@
+using HitlSendReply.Modules.Replies.Domain.Publishing;
 using HitlSendReply.Modules.Replies.Domain.Runs;
 using HitlSendReply.Modules.Replies.Domain.Tickets;
 
-namespace HitlSendReply.Modules.Replies.Domain.Publishing;
+namespace HitlSendReply.Modules.Replies.Domain.Abstractions.Services;
 
 /// <summary>Outbound channel to the customer. Must be idempotent per <see cref="ReplyKey"/>.</summary>
 public interface IOutbox

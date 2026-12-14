@@ -4,6 +4,8 @@ using HitlSendReply.Modules.Replies.Domain.Publishing;
 using HitlSendReply.Modules.Replies.Domain.Tickets;
 using HitlSendReply.Modules.Replies.Infrastructure.Agent;
 using HitlSendReply.Modules.Replies.Infrastructure.InMemory;
+using HitlSendReply.Modules.Replies.Domain.Abstractions.Repositories;
+using HitlSendReply.Modules.Replies.Domain.Abstractions.Services;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace HitlSendReply.Modules.Replies.Infrastructure;

@@ -2,6 +2,7 @@ using Microsoft.Extensions.AI;
 using HitlSendReply.Modules.Replies.Domain.Tickets;
 using HitlSendReply.Modules.Replies.Infrastructure.InMemory;
 using HitlSendReply.Modules.Replies.Infrastructure.Judge;
+using HitlSendReply.Modules.Replies.Domain.Abstractions.Services;
 using Xunit;
 
 namespace HitlSendReply.Modules.Replies.UnitTests.Judge;

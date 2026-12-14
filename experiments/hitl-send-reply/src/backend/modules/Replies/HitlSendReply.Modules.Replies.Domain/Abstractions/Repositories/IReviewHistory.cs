@@ -1,5 +1,6 @@
+using HitlSendReply.Modules.Replies.Domain.Publishing;
 
-namespace HitlSendReply.Modules.Replies.Domain.Publishing;
+namespace HitlSendReply.Modules.Replies.Domain.Abstractions.Repositories;
 
 /// <summary>
 /// What humans rejected. A rejection changes the risk of the whole ticket: the agent may rewrite

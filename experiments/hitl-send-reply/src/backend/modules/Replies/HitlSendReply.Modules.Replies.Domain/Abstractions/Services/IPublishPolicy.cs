@@ -1,5 +1,6 @@
+using HitlSendReply.Modules.Replies.Domain.Publishing;
 
-namespace HitlSendReply.Modules.Replies.Domain.Publishing;
+namespace HitlSendReply.Modules.Replies.Domain.Abstractions.Services;
 
 /// <summary>Decides what happens to a proposed reply: send it, ask a person, or block it.</summary>
 public interface IPublishPolicy

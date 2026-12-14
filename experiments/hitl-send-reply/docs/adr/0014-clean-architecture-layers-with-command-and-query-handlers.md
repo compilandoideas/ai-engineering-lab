@@ -62,10 +62,11 @@ no module adapter needs it yet. Common never references a module.
   where it stopped onto the run (`Advance`), records the verdict, and dispatches the events in
   process (`IDomainEventDispatcher`). Their handlers log today; a notification would go there. The
   audit log stays as it is: it also records policy decisions and refusals, which change no state.
-- Repositories are declared in Domain next to their aggregate, as in Evently, the modular monolith
-  the reference codebase grew from: `IRunRepository` in `Domain/Runs`, `ITicketRepository` and
-  `ITicketDirectory` in `Domain/Tickets`, in-memory adapters in Infrastructure. The other ports
-  (agent, judge, outbox, audit, approvals) stay in `Application/Abstractions`. What a process holds
+- Domain declares its interfaces in `Domain/Abstractions`, like Application does: `Repositories/`
+  (`IRunRepository`, `ITicketRepository`, `ITicketDirectory`, `IReviewHistory`) and `Services/`
+  (`IPublishPolicy`, `IOutbox`, `IReplyJudge`), with in-memory and model adapters in Infrastructure.
+  The aggregate folders keep only the model. The ports only Application uses (agent, sessions, active
+  runs, audit, approvals) stay in `Application/Abstractions`. What a process holds
   while it drives a run (the agent session, the paused agent run, the gate that serializes start and
   resume) is not part of the aggregate: Application reads it through `IActiveRuns`, keyed by run id,
   and Infrastructure keeps it in memory (`InMemoryActiveRuns`); the inbound email log works the same way

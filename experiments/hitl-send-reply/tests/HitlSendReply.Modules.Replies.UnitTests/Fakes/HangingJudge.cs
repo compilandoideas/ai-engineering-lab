@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using HitlSendReply.Modules.Replies.Domain.Publishing;
 using HitlSendReply.Modules.Replies.Domain.Tickets;
+using HitlSendReply.Modules.Replies.Domain.Abstractions.Services;
 
 namespace HitlSendReply.Modules.Replies.UnitTests.Fakes;
 

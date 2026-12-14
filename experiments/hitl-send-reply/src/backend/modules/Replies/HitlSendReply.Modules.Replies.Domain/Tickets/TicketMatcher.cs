@@ -1,4 +1,5 @@
 using System.Text.RegularExpressions;
+using HitlSendReply.Modules.Replies.Domain.Abstractions.Repositories;
 
 namespace HitlSendReply.Modules.Replies.Domain.Tickets;
 

@@ -5,6 +5,7 @@ using HitlSendReply.Common.Application.Messaging;
 using HitlSendReply.Modules.Replies.Application.Publishing.ApplyVerdict;
 using HitlSendReply.Modules.Replies.Application.Publishing.CheckEdit;
 using HitlSendReply.Modules.Replies.Domain.Publishing;
+using HitlSendReply.Modules.Replies.Domain.Abstractions.Repositories;
 using Microsoft.Agents.AI;
 using Microsoft.Extensions.AI;
 

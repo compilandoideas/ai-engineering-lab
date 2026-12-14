@@ -1,5 +1,6 @@
 using System.Collections.Concurrent;
 using HitlSendReply.Modules.Replies.Domain.Runs;
+using HitlSendReply.Modules.Replies.Domain.Abstractions.Repositories;
 
 namespace HitlSendReply.Modules.Replies.Infrastructure.InMemory;
 
