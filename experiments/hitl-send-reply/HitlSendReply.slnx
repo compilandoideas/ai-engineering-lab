@@ -1,4 +1,5 @@
 <Solution>
+  <!-- The AppHost goes first: Visual Studio starts the first project, so F5 runs everything. -->
   <Project Path="HitlSendReply.AppHost/HitlSendReply.AppHost.csproj" />
   <Project Path="HitlSendReply.ServiceDefaults/HitlSendReply.ServiceDefaults.csproj" />
   <Folder Name="/src/">
