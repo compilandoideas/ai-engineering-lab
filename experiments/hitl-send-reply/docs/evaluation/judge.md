@@ -75,7 +75,7 @@ Earlier 30-draft run with gpt-4.1-mini (3 runs): EN 30/30 every run, ES 29/28/29
 
 The judge is a port (`IReplyJudge`), so more detection layers chain behind it without touching
 the policy. Today the system runs deterministic checks plus one LLM judge, simple or rubric
-(`LAB_JUDGE=rubric`). A lexicon screen and the composition of several layers are **not
+(`Llm:Judge=rubric`). A lexicon screen and the composition of several layers are **not
 implemented** in the app; the lexicon was measured offline as a script.
 
 ```

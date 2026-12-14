@@ -38,28 +38,45 @@ node tests/e2e/smoke.mjs             # exit 0; screenshots in docs/images/
 
 ## With a real model (optional)
 
-Any OpenAI-compatible endpoint works: OpenAI, Azure OpenAI (v1 endpoint) or Ollama. The AppHost
-passes these variables from its own environment to the Agent API only; the key never reaches the
-Web app or the browser.
+Any OpenAI-compatible endpoint works: OpenAI, Azure OpenAI (v1 endpoint) or Ollama. The settings are
+the standard .NET configuration section `Llm` (bound to `LlmOptions`), and the key is an Aspire
+**secret parameter**, `openai-api-key`. Store it once in the AppHost's user secrets: they live in your
+user profile, outside the repo, and the AppHost passes the key to the Agent API only (as `Llm__ApiKey`);
+it never reaches the Web app or the browser, and the Aspire dashboard shows it as a secret.
 
 ```bash
 # OpenAI. Agent defaults to gpt-4.1-mini, judge to gpt-4.1, both pinned to their 2025-04-14 snapshot
-export OPENAI_API_KEY=...
-# export LAB_AGENT_MODEL=gpt-4.1-mini LAB_JUDGE_MODEL=gpt-4.1   # optional overrides
-# export LAB_JUDGE=rubric   # optional: rubric judge instead of the simple one (see Detection layers)
+dotnet user-secrets set "Parameters:openai-api-key" "sk-..." --project HitlSendReply.AppHost
 
-# or Ollama on your Mac
-ollama pull llama3.1:8b
-export LAB_LLM_ENDPOINT=http://localhost:11434/v1
-export LAB_LLM_API_KEY=ollama
-export LAB_LLM_MODEL=llama3.1:8b
+# optional, not secret: other models or the rubric judge (see Detection layers in evaluation/judge.md)
+dotnet user-secrets set "Llm:AgentModel" "gpt-4.1-mini-2025-04-14" --project HitlSendReply.AppHost
+dotnet user-secrets set "Llm:JudgeModel" "gpt-4.1-2025-04-14" --project HitlSendReply.AppHost
+dotnet user-secrets set "Llm:Judge" "rubric" --project HitlSendReply.AppHost
 
 dotnet run --project HitlSendReply.AppHost   # emails in the inbox now go to the real agent and judge
 ```
 
+Ollama on your Mac (any non-empty key):
+
+```bash
+ollama pull llama3.1:8b
+dotnet user-secrets set "Parameters:openai-api-key" "ollama" --project HitlSendReply.AppHost
+dotnet user-secrets set "Llm:Endpoint" "http://localhost:11434/v1" --project HitlSendReply.AppHost
+dotnet user-secrets set "Llm:AgentModel" "llama3.1:8b" --project HitlSendReply.AppHost
+dotnet user-secrets set "Llm:JudgeModel" "llama3.1:8b" --project HitlSendReply.AppHost
+```
+
+See what is stored with `dotnet user-secrets list --project HitlSendReply.AppHost`; go back to the
+scripted agent with `dotnet user-secrets remove "Parameters:openai-api-key" --project HitlSendReply.AppHost`.
+
+Without user secrets, environment variables work too: `Parameters__openai-api-key` for the AppHost, or
+`Llm__ApiKey`, `Llm__AgentModel`... when the Agent API runs on its own. `OPENAI_API_KEY` is still read
+when `Llm:ApiKey` is empty.
+
 Without a key, the designed scenario for the matched ticket plays the agent.
 
-Measure the judge (needs a key and `LAB_EVAL=1`; without it these tests are skipped; writes
+Measure the judge (needs `LAB_EVAL=1` and the key: the one in the AppHost's user secrets, or
+`OPENAI_API_KEY` / `Llm__ApiKey` in the environment; without `LAB_EVAL=1` these tests are skipped; writes
 `tests/HitlSendReply.Modules.Replies.Evals/results/<timestamp>-<set>-<model>.json`, ignored by git):
 
 ```bash

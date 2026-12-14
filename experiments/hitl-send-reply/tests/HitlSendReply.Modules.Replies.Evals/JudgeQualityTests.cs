@@ -1,3 +1,4 @@
+using Microsoft.Extensions.Configuration;
 using System.Globalization;
 using System.Text.Json;
 using HitlSendReply.Modules.Replies.Domain.Tickets;
@@ -50,8 +51,23 @@ public class JudgeQualityTests(ITestOutputHelper output)
         await WriteAsync(new EvaluationReport(settings.JudgeModel, lang, DateTimeOffset.UtcNow, reports), $"dev.{lang}", gate: null);
     }
 
-    private static LlmSettings Settings() =>
-        LlmSettings.FromEnvironment() ?? throw new InvalidOperationException(LlmSettings.MissingMessage);
+    /// <summary>
+    /// The same settings the app uses: the key stored once in the AppHost's user secrets
+    /// (Parameters:openai-api-key), then the "Llm" section and OPENAI_API_KEY from the environment (CI).
+    /// </summary>
+    private static LlmSettings Settings()
+    {
+        var configuration = new ConfigurationBuilder()
+            .AddUserSecrets(AppHostUserSecretsId)
+            .AddEnvironmentVariables()
+            .Build();
+        var options = configuration.GetSection(LlmOptions.SectionName).Get<LlmOptions>() ?? new LlmOptions();
+        options.ApiKey ??= configuration["Parameters:openai-api-key"];
+        return LlmSettings.From(options, configuration["OPENAI_API_KEY"])
+            ?? throw new InvalidOperationException(LlmSettings.MissingMessage);
+    }
+
+    private const string AppHostUserSecretsId = "hitl-send-reply-apphost";
 
     private async Task<IReadOnlyList<RunReport>> MeasureAsync(LlmSettings settings, string lang, string set)
     {

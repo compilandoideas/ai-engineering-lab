@@ -10,6 +10,16 @@ dotnet run --project HitlSendReply.AppHost   # Aspire: Postgres, Agent API :5080
 open http://localhost:5090                   # no API key needed: scripted agent and judge
 ```
 
+With a real model: store the key once in the AppHost's user secrets (outside the repo) and run it the same way.
+
+```bash
+dotnet user-secrets set "Parameters:openai-api-key" "sk-..." --project HitlSendReply.AppHost
+dotnet run --project HitlSendReply.AppHost   # the agent and the judge are now real models
+LAB_EVAL=1 dotnet test tests/HitlSendReply.Modules.Replies.Evals --filter Category=Eval   # judge quality gate
+```
+
+Models, Ollama and the other settings: [docs/guides/run.md](docs/guides/run.md#with-a-real-model-optional).
+
 The inbox opens with ten demo customer emails in English and Spanish; four replies wait for a
 person under their email. Send a new one from `mateo.rojas@example.com` (Spanish) or
 `li.wang@example.com` (English) to watch the agent draft it. Full steps, a real model and the browser test:

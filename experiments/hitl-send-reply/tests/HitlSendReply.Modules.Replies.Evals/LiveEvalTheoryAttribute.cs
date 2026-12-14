@@ -13,7 +13,7 @@ public sealed class LiveEvalTheoryAttribute : TheoryAttribute
     {
         if (Environment.GetEnvironmentVariable("LAB_EVAL") != "1")
         {
-            Skip = "Live eval: set LAB_EVAL=1 and OPENAI_API_KEY (or LAB_LLM_*) to run it.";
+            Skip = "Live eval: set LAB_EVAL=1 and store the key (see the README) to run it.";
         }
     }
 }

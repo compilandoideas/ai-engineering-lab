@@ -4,7 +4,9 @@ using HitlSendReply.Modules.Replies.Application.Runs;
 using HitlSendReply.Modules.Replies.Domain.Runs;
 using HitlSendReply.Modules.Replies.Infrastructure.InMemory;
 using HitlSendReply.Modules.Replies.Infrastructure.Llm;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Options;
 
 namespace HitlSendReply.Modules.Replies.Infrastructure;
 
@@ -22,8 +24,16 @@ public static class RepliesModule
         services.AddSingleton<InboundEmailLog>();
         services.AddSingleton<TicketMatcher>();
 
-        // Models from the environment, sample tickets, MAF runs.
-        services.AddSingleton(_ => new LiveModels(LlmSettings.FromEnvironment()));
+        // Models from the "Llm" configuration section (OPENAI_API_KEY as fallback), sample tickets, MAF runs.
+        services.AddOptions<LlmOptions>()
+            .BindConfiguration(LlmOptions.SectionName)
+            .Validate(
+                options => options.Judge.ToLowerInvariant() is "simple" or "rubric",
+                "Llm:Judge must be simple or rubric.")
+            .ValidateOnStart();
+        services.AddSingleton(sp => new LiveModels(LlmSettings.From(
+            sp.GetRequiredService<IOptions<LlmOptions>>().Value,
+            sp.GetRequiredService<IConfiguration>()["OPENAI_API_KEY"])));
         services.AddSingleton<ITicketDirectory, SampleTicketDirectory>();
         services.AddSingleton<IRunSessionFactory, RunSessionFactory>();
 

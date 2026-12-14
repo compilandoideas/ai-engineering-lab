@@ -9,8 +9,8 @@ The judge runs on a stronger model than the agent.
 ## Alternatives discarded and why
 
 One model for everything. Drafting errors are caught downstream; judging errors are
-the last line before auto-send. Agent: gpt-4.1-mini; judge: gpt-4.1 (`LAB_AGENT_MODEL`,
-`LAB_JUDGE_MODEL`).
+the last line before auto-send. Agent: gpt-4.1-mini; judge: gpt-4.1 (`Llm:AgentModel`,
+`Llm:JudgeModel`).
 
 ## Evidence
 
