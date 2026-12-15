@@ -30,7 +30,7 @@ public static class ApplicationConfiguration
                 .AsImplementedInterfaces()
                 .WithScopedLifetime());
 
-        services.AddSingleton<IDomainEventDispatcher, DomainEventDispatcher>();
+        services.AddScoped<IDomainEventDispatcher, DomainEventDispatcher>();
 
         // TryDecorate decorates only registered handlers. At runtime the order is the reverse of registration.
         // Register: Validation -> Logging -> ExceptionHandling

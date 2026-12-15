@@ -4,25 +4,19 @@ using Microsoft.Extensions.DependencyInjection;
 namespace HitlSendReply.Common.Application.Messaging;
 
 /// <summary>
-/// In process and after the change: the caller dispatches once the aggregate is updated. Each
-/// dispatch gets its own scope, so it also works from a background task.
+/// In process, in the caller's scope: a repository that saves an aggregate opens a scope, dispatches
+/// in it, and the handlers share that scope's services (the transaction the aggregate is saved in).
 /// </summary>
-internal sealed class DomainEventDispatcher(IServiceScopeFactory scopes) : IDomainEventDispatcher
+internal sealed class DomainEventDispatcher(IServiceProvider services) : IDomainEventDispatcher
 {
     public async Task DispatchAsync(IHasDomainEvents source, CancellationToken cancellationToken = default)
     {
         var events = source.DomainEvents;
         source.ClearDomainEvents();
-        if (events.Count == 0)
-        {
-            return;
-        }
-
-        using var scope = scopes.CreateScope();
         foreach (var domainEvent in events)
         {
             var handlerType = typeof(IDomainEventHandler<>).MakeGenericType(domainEvent.GetType());
-            foreach (var handler in scope.ServiceProvider.GetServices(handlerType).Cast<IDomainEventHandler>())
+            foreach (var handler in services.GetServices(handlerType).Cast<IDomainEventHandler>())
             {
                 await handler.Handle(domainEvent, cancellationToken);
             }

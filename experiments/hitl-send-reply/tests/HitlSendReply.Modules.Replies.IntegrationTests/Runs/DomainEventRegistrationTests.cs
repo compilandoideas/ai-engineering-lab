@@ -27,7 +27,7 @@ public class DomainEventRegistrationTests
         run.Advance(awaitingReview: false, [], "Done.", [sent]);
         Assert.IsType<ReplySentDomainEvent>(Assert.Single(run.DomainEvents));
 
-        await factory.Services.GetRequiredService<IDomainEventDispatcher>().DispatchAsync(run);
+        await scope.ServiceProvider.GetRequiredService<IDomainEventDispatcher>().DispatchAsync(run);
         Assert.Empty(run.DomainEvents);
     }
 }

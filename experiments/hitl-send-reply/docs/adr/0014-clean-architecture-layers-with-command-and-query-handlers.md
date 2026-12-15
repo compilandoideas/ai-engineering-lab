@@ -21,8 +21,8 @@ HitlSendReply.Api  host: composition only (Program.cs), OpenAPI at runtime
 Each module layer references the common layer of the same name (HitlSendReply.Common.Domain,
 .Application, .Presentation): the DDD base types and Result/Error; the handler interfaces, the
 decorators, the domain event dispatcher and the event bus contracts; IEndpoint and Result →
-ProblemDetails. The host references HitlSendReply.Common.Infrastructure, the in-process event bus;
-no module adapter needs it yet. Common never references a module.
+ProblemDetails. The host references HitlSendReply.Common.Infrastructure, the event bus on Wolverine;
+a module's Infrastructure uses its outbox when it saves. Common never references a module.
 
 - Each use case is a command or a query with its handler (`ICommand`/`ICommandHandler`,
   `IQuery`/`IQueryHandler`) and returns `Result`/`Result<T>` with a typed `Error`. Expected refusals
@@ -60,8 +60,8 @@ no module adapter needs it yet. Common never references a module.
   reference codebase. Its only handler translates it into `ReplySentIntegrationEvent`; approvals and
   rejections raise no event while nothing in the module reacts to them (the audit records them). The agent still drafts and pauses
   (Microsoft Agent Framework, behind `IReplyRun`); after each start or resume the use case copies
-  where it stopped onto the run (`Advance`) and dispatches the events in process
-  (`IDomainEventDispatcher`). The
+  where it stopped onto the run (`Advance`) and saves it; the repository dispatches the events in
+  process (`IDomainEventDispatcher`) inside the save's transaction. The
   audit log stays as it is: it also records policy decisions and refusals, which change no state.
 - Domain declares its interfaces in `Domain/Abstractions`, like Application does: `Repositories/`
   (`IRunRepository`, `ITicketRepository`, `ITicketDirectory`, `IReviewHistory`), `Gateway/` (`IReplyGateway`),
@@ -89,11 +89,9 @@ no module adapter needs it yet. Common never references a module.
   `Domain/Abstractions`.
 - Modules talk to each other only through integration events. Each module has an
   `IntegrationEvents` project, the only one another module may reference; `ReplySentIntegrationEvent`
-  is published by the `ReplySent` domain event handler. `Common.Infrastructure` holds the event bus,
-  in process today, and registers the handlers of every module (they go in the consuming module's
-  Presentation). There is no outbox or inbox: they make delivery reliable across a database
-  transaction and a broker, and the runs are in memory. They go in `Common.Infrastructure` when a
-  database or a second process arrives.
+  is published by the `ReplySent` domain event handler. `Common.Infrastructure` holds the event bus
+  (Wolverine, with its outbox and inbox in Postgres) and registers the handlers of every module (they
+  go in the consuming module's Presentation, on `IIntegrationEventHandler<T>`, never on Wolverine).
 - Tests sit in a flat `tests/` folder, one project per module and kind, named
   `HitlSendReply.Modules.<Module>.<Kind>` (the layout of dotnet/eShop): `UnitTests` (no host),
   `IntegrationTests` (the API host, the agent pipeline with a scripted model, events),

@@ -15,6 +15,8 @@
     <!-- Npgsql pulls an older EF Core; the design package (and the Web app) use this one. -->
     <PackageReference Include="Microsoft.EntityFrameworkCore.Relational" />
     <PackageReference Include="EFCore.NamingConventions" />
+    <!-- Only for IDbContextOutbox: the run is saved with the messages its events publish. -->
+    <PackageReference Include="WolverineFx.EntityFrameworkCore" />
     <PackageReference Include="Microsoft.EntityFrameworkCore.Design" PrivateAssets="all" />
   </ItemGroup>
   <ItemGroup>

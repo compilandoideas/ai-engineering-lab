@@ -17,6 +17,13 @@
   nothing reaches a customer yet (Notifications comes next). Agent sessions live in the API's memory:
   a run still open when the API restarts is closed as failed, and one API instance is assumed. No auth
   (see decision 11). Not production code.
+- **A reply is recorded before it is published.** The reply gateway writes `sent_replies` when the
+  agent's send goes through; `ReplySentIntegrationEvent` leaves with the run, through Wolverine's
+  outbox, when the run is saved at the end of that agent turn. If the API dies in between, the reply
+  counts as sent but no other module hears of it. Closing the gap means saving the run (and the
+  event) in the send itself.
+- **Wolverine compiles its handlers at start** (Roslyn, `WolverineFx.RuntimeCompilation`). A
+  production build would pre-generate them (`codegen write`) and load them statically.
 
 ## Next step: reading the draft
 

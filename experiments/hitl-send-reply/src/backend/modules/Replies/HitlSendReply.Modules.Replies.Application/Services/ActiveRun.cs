@@ -26,7 +26,7 @@ public sealed class ActiveRun(RunSession session)
 
     /// <summary>
     /// Starts the agent in the background. The run records where it stopped (or why it failed), and
-    /// <paramref name="settle"/> then saves it and dispatches the events it raised.
+    /// <paramref name="settle"/> then saves it with the events it raised.
     /// </summary>
     public void StartInBackground(Run run, Func<Task<IReplyRun>> start, Action<Exception> onFailure, Func<Run, Task> settle) =>
         Started = Task.Run(async () =>

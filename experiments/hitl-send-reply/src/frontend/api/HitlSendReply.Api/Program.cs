@@ -18,8 +18,11 @@ builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
 builder.Services.AddApplication([HitlSendReply.Modules.Replies.Application.AssemblyReference.Assembly]);
 builder.Services.AddEndpoints(HitlSendReply.Modules.Replies.Presentation.AssemblyReference.Assembly);
 
-// The event bus between modules; each module's Presentation holds the handlers of other modules' events.
-builder.Services.AddInfrastructure([HitlSendReply.Modules.Replies.Presentation.AssemblyReference.Assembly]);
+// The event bus between modules (Wolverine, with its outbox and inbox in the "hitl" database when
+// there is one); each module's Presentation holds the handlers of other modules' events.
+builder.Services.AddInfrastructure(
+    [HitlSendReply.Modules.Replies.Presentation.AssemblyReference.Assembly],
+    builder.Configuration.GetConnectionString(HitlSendReply.Modules.Replies.Infrastructure.DependencyInjection.DatabaseName));
 
 // Modules. With the "hitl" connection string (from the AppHost) their stores are Postgres; without it, in memory.
 builder.Services.AddRepliesModule(builder.Configuration);

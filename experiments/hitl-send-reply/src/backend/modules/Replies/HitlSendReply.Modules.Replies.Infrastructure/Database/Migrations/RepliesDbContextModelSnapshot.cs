@@ -70,6 +70,12 @@ namespace HitlSendReply.Modules.Replies.Infrastructure.Database.Migrations
                         .HasColumnType("character varying(20)")
                         .HasColumnName("status");
 
+                    b.Property<string>("Subject")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("subject");
+
                     b.Property<string>("TicketId")
                         .IsRequired()
                         .HasMaxLength(20)

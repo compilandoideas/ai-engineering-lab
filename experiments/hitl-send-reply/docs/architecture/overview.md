@@ -101,11 +101,12 @@ src/backend/common/               what every module shares, one project per laye
   HitlSendReply.Common.Domain/        Entity, AggregateRoot, ValueObject, domain events, Result, Error,
                                       ErrorType, ValidationError; no packages
   HitlSendReply.Common.Application/   Messaging/ (ICommand, IQuery, handlers, domain event handlers and the
-                                      in-process dispatcher), EventBus/ (IEventBus, integration events and
+                                      dispatcher, run in the scope of the save), EventBus/ (IEventBus, integration events and
                                       their handlers), Behaviors/ (validation, logging, exception
                                       decorators), AddApplication (scans each module's handlers)
-  HitlSendReply.Common.Infrastructure/ EventBus/ (the in-process bus), AddInfrastructure (the bus and every
-                                      module's integration event handlers); a broker, outbox and inbox go here
+  HitlSendReply.Common.Infrastructure/ EventBus/ (WolverineEventBus, IntegrationEventMessageHandler<T>: the only
+                                      handler Wolverine sees), AddInfrastructure (Wolverine, its outbox and inbox
+                                      in the "wolverine" schema, and every module's integration event handlers)
   HitlSendReply.Common.Presentation/  Endpoints/ (IEndpoint, discovery), Results/ (Result -> ProblemDetails),
                                       Exceptions/ (GlobalExceptionHandler)
 src/backend/modules/Replies/      the Replies module, one project per layer (HitlSendReply.Modules.Replies.<Layer>)

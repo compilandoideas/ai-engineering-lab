@@ -23,7 +23,6 @@ internal sealed partial class ReceiveInboundEmailCommandHandler(
     IActiveRuns active,
     IRunSessionFactory sessions,
     ITicketMatcher matcher,
-    IDomainEventDispatcher events,
     ILogger<ReceiveInboundEmailCommandHandler> logger)
     : ICommandHandler<ReceiveInboundEmailCommand, InboundEmailResult>
 {
@@ -41,7 +40,7 @@ internal sealed partial class ReceiveInboundEmailCommandHandler(
         }
 
         var session = sessions.Create(ticket);
-        var run = Run.Start(session.RunId, ticket.Id, email.Body, session.Mode, session.Scenario);
+        var run = Run.Start(session.RunId, ticket.Id, email.Body, session.Mode, session.Scenario, email.Subject);
         var running = new ActiveRun(session);
         await runs.AddAsync(run, cancellationToken);
         active.Add(run.Id, running);
@@ -49,11 +48,7 @@ internal sealed partial class ReceiveInboundEmailCommandHandler(
             run,
             () => session.Agent.StartAsync(ticket.Id, email.Body, CancellationToken.None),
             ex => LogStartFailed(run.Id, ticket.Id, ex),
-            async started =>
-            {
-                await runs.UpdateAsync(started);
-                await events.DispatchAsync(started);
-            });
+            started => runs.UpdateAsync(started));
         return new InboundEmailResult(InboundEmailStatus.Started, run.Id, ticket.Id, null);
     }
 

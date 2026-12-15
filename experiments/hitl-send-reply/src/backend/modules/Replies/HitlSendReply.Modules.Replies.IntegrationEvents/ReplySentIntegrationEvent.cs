@@ -2,7 +2,11 @@ using HitlSendReply.Common.Application.EventBus;
 
 namespace HitlSendReply.Modules.Replies.IntegrationEvents;
 
-/// <summary>A reply reached a customer. For a module that keeps the ticket's history or notifies someone.</summary>
+/// <summary>
+/// A reply was approved for a customer (by the policy or by a person) and must reach them. Carries
+/// everything a module needs to deliver it: Notifications sends it by email. Idempotent by run,
+/// ticket and text hash.
+/// </summary>
 public sealed class ReplySentIntegrationEvent : IntegrationEvent
 {
     public ReplySentIntegrationEvent(
@@ -10,25 +14,35 @@ public sealed class ReplySentIntegrationEvent : IntegrationEvent
         DateTime occurredOnUtc,
         string runId,
         string ticketId,
+        string textHash,
         string recipient,
         string channel,
-        string textHash)
+        string subject,
+        string text)
         : base(id, occurredOnUtc)
     {
         RunId = runId;
         TicketId = ticketId;
+        TextHash = textHash;
         Recipient = recipient;
         Channel = channel;
-        TextHash = textHash;
+        Subject = subject;
+        Text = text;
     }
 
     public string RunId { get; init; }
 
     public string TicketId { get; init; }
 
+    public string TextHash { get; init; }
+
     public string Recipient { get; init; }
 
     public string Channel { get; init; }
 
-    public string TextHash { get; init; }
+    /// <summary>The reply's subject: "Re: " and the subject of the customer's email.</summary>
+    public string Subject { get; init; }
+
+    /// <summary>The exact text that was approved.</summary>
+    public string Text { get; init; }
 }

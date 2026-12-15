@@ -11,9 +11,9 @@ namespace HitlSendReply.Modules.Replies.Application.Runs.ReviewRun;
 
 /// <summary>
 /// A person's verdict on a pending review. The run says whether it can take it; the agent resumes
-/// with it; the run then records where the agent stopped, and its events are dispatched.
+/// with it; the run then records where the agent stopped and is saved with the events it raised.
 /// </summary>
-internal sealed class ReviewRunCommandHandler(IRunRepository runs, IActiveRuns active, IDomainEventDispatcher events) : ICommandHandler<ReviewRunCommand>
+internal sealed class ReviewRunCommandHandler(IRunRepository runs, IActiveRuns active) : ICommandHandler<ReviewRunCommand>
 {
     public async Task<Result> Handle(ReviewRunCommand command, CancellationToken cancellationToken)
     {
@@ -56,7 +56,6 @@ internal sealed class ReviewRunCommandHandler(IRunRepository runs, IActiveRuns a
             await running.Session.Agent.ResumeAsync(running.AgentRun!, command.CallId, verdict, cancellationToken);
             await running.SyncAsync(run, cancellationToken);
             await runs.UpdateAsync(run, cancellationToken);
-            await events.DispatchAsync(run, cancellationToken);
             return Result.Success();
         }
         catch (EditRefusedException refused)

@@ -49,7 +49,7 @@ public sealed class PostgresStoreTests(RepliesDatabase database) : IClassFixture
     [DockerFact]
     public async Task A_run_reads_back_as_it_was_saved()
     {
-        var runs = new RunRepository(database.Contexts);
+        var runs = new RunRepository(database.Contexts, database.Services.GetRequiredService<IServiceScopeFactory>());
         var run = Run.Start(NewRunId(), "T-1002", "The package arrived damaged.", RunMode.Scenario, 2);
         await runs.AddAsync(run);
         var prompt = ApprovalPrompt.Create("call-1", "T-1002", "li.wang@example.com", Channel.Email, "Draft.",
@@ -137,7 +137,7 @@ public sealed class PostgresStoreTests(RepliesDatabase database) : IClassFixture
     [DockerFact]
     public async Task On_start_the_runs_an_earlier_process_left_open_are_failed_with_the_reason()
     {
-        var runs = new RunRepository(database.Contexts);
+        var runs = new RunRepository(database.Contexts, database.Services.GetRequiredService<IServiceScopeFactory>());
         var open = Run.Start(NewRunId(), "T-1002", "hi", RunMode.Scenario);
         var done = Run.Start(NewRunId(), "T-1001", "hi", RunMode.Scenario);
         done.Advance(awaitingReview: false, [], "Done.", []);

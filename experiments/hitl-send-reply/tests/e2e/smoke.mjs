@@ -80,7 +80,8 @@ if (!seeded) {
   await openCategory('Review');
   await demo.click();
   await byId('approve').waitFor({ timeout: 30000 });
-  if ((await byId('composer-to').innerText()).trim() !== 'li.wang@example.com') { fail('the composer should show the ticket\'s address'); }
+  const composerTo = (await byId('composer-to').innerText()).trim();
+  if (composerTo !== 'li.wang@example.com') { fail(`the composer should show the ticket's address, not "${composerTo}"`); }
   if (!/approval/.test(await byId('summary').innerText())) { fail('the reply should say on top that it needs approval'); }
   await shot('inbox-awaiting-1440-light');
   await setDark(true);

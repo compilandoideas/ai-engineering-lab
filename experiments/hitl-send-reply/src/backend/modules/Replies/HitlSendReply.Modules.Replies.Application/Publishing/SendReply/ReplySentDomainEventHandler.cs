@@ -9,7 +9,8 @@ namespace HitlSendReply.Modules.Replies.Application.Publishing.SendReply;
 /// <summary>
 /// Turns a reply sent by SendReply into <see cref="ReplySentIntegrationEvent"/>, the public fact other
 /// modules listen to (Notifications will deliver it), and logs it. The run raises the domain event
-/// whether the policy sent the reply on its own or a person approved it.
+/// whether the policy sent the reply on its own or a person approved it; this handler runs while the
+/// run is being saved, so the integration event is stored with the run (outbox) or not at all.
 /// </summary>
 internal sealed partial class ReplySentDomainEventHandler(IEventBus eventBus, ILogger<ReplySentDomainEventHandler> logger)
     : DomainEventHandler<ReplySentDomainEvent>
@@ -24,9 +25,11 @@ internal sealed partial class ReplySentDomainEventHandler(IEventBus eventBus, IL
                 domainEvent.OccurredOnUtc,
                 domainEvent.RunId,
                 domainEvent.TicketId,
+                domainEvent.TextHash,
                 domainEvent.Recipient,
                 domainEvent.Channel,
-                domainEvent.TextHash),
+                domainEvent.Subject,
+                domainEvent.Text),
             cancellationToken);
     }
 

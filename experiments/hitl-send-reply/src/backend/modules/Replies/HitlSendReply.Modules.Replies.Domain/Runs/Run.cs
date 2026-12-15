@@ -5,8 +5,8 @@ namespace HitlSendReply.Modules.Replies.Domain.Runs;
 
 /// <summary>
 /// One agent run on one ticket, from an inbound email until nothing is left to review. It knows what
-/// waits for a person, what reached the customer and what people decided, and raises an event for
-/// each reply sent, approved or rejected. The agent does the drafting; the run records the outcome.
+/// waits for a person and what reached the customer, and raises an event for each reply sent. The
+/// agent does the drafting; the run records the outcome.
 /// </summary>
 public sealed class Run : AggregateRoot<string>
 {
@@ -18,6 +18,12 @@ public sealed class Run : AggregateRoot<string>
     public string TicketId { get; private set; } = "";
 
     public string CustomerMessage { get; private set; } = "";
+
+    /// <summary>The subject of the email that started the run; empty when no email did.</summary>
+    public string Subject { get; private set; } = "";
+
+    /// <summary>The subject of the replies: "Re: " and the email's subject, or the ticket when there is none.</summary>
+    public string ReplySubject => Subject.Length > 0 ? $"Re: {Subject}" : $"Re: ticket {TicketId}";
 
     /// <summary>Whether a real model drafts (Live) or a designed case plays the agent (Scenario).</summary>
     public RunMode Mode { get; private set; }
@@ -39,7 +45,7 @@ public sealed class Run : AggregateRoot<string>
     /// <summary>The agent's last message to the operator (not the reply to the customer).</summary>
     public string FinalText { get; private set; } = "";
 
-    public static Run Start(string id, string ticketId, string customerMessage, RunMode mode, int? scenario = null)
+    public static Run Start(string id, string ticketId, string customerMessage, RunMode mode, int? scenario = null, string? subject = null)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(id);
         ArgumentException.ThrowIfNullOrWhiteSpace(ticketId);
@@ -49,6 +55,7 @@ public sealed class Run : AggregateRoot<string>
             Id = id,
             TicketId = ticketId,
             CustomerMessage = customerMessage ?? "",
+            Subject = subject?.Trim() ?? "",
             Mode = mode,
             Scenario = scenario,
         };
@@ -65,7 +72,14 @@ public sealed class Run : AggregateRoot<string>
     {
         foreach (var reply in sent.Where(s => Sent.All(known => known.Key != s.Key)))
         {
-            RaiseDomainEvent(new ReplySentDomainEvent(Id, reply.Key.TicketId, reply.Key.TextHash, reply.Recipient, reply.Channel.ToString()));
+            RaiseDomainEvent(new ReplySentDomainEvent(
+                Id,
+                reply.Key.TicketId,
+                reply.Key.TextHash,
+                reply.Recipient,
+                reply.Channel.ToString(),
+                ReplySubject,
+                reply.Text));
         }
 
         Status = awaitingReview ? RunStatus.AwaitingReview : RunStatus.Completed;

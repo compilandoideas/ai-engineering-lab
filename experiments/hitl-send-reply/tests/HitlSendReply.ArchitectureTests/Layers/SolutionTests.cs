@@ -97,6 +97,20 @@ public class SolutionTests
     }
 
     [Fact]
+    public void Only_infrastructure_knows_the_message_bus()
+    {
+        // Wolverine sits behind IEventBus and IIntegrationEventHandler: Common.Infrastructure, a module's
+        // Infrastructure and the host may know it; nothing a module's business is written in does.
+        var assemblies = Modules.SelectMany(m => Layers.Where(l => l != "Infrastructure").Select(l => ModuleLayer(m, l)))
+            .Concat([CommonDomain, CommonApplication, CommonPresentation, Contract]);
+        foreach (var assembly in assemblies)
+        {
+            Assert.DoesNotContain(References(assembly), r => r.StartsWith("Wolverine", StringComparison.Ordinal)
+                || r.StartsWith("JasperFx", StringComparison.Ordinal));
+        }
+    }
+
+    [Fact]
     public void The_common_domain_references_nothing_in_the_solution_nor_a_framework()
     {
         var references = References(CommonDomain);

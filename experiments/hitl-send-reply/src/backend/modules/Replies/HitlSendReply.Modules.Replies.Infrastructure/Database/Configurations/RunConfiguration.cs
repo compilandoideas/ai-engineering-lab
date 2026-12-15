@@ -21,6 +21,8 @@ internal sealed class RunConfiguration : IEntityTypeConfiguration<Run>
         builder.HasKey(r => r.Id);
         builder.Property(r => r.Id).HasMaxLength(64);
         builder.Property(r => r.TicketId).HasMaxLength(20);
+        builder.Property(r => r.Subject).HasMaxLength(500);
+        builder.Ignore(r => r.ReplySubject);
         builder.Property(r => r.Mode).HasConversion<string>().HasMaxLength(20);
         builder.Property(r => r.Status).HasConversion<string>().HasMaxLength(20);
         builder.Ignore(r => r.DomainEvents);
