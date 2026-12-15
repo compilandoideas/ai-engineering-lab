@@ -121,14 +121,16 @@ src/backend/modules/Replies/      the Replies module, one project per layer (Hit
                     decisions, judge signal, human verdict, fact check result)
   .Application/     no framework or model. One folder per aggregate and, inside, one folder per use case with
                     its command or query, validator and handler in separate files: Runs/ (ReceiveInboundEmail/,
-                    ReviewRun/, GetRun/, and what they share: ActiveRun (what the process holds while it
-                    drives a run: agent session, paused agent run, gate), errors and mapper; each event handler sits with the use case that raises it, and the ReplySent
-                    handler publishes ReplySentIntegrationEvent),
+                    ReviewRun/, GetRun/ with RunDtoMappings, the hand-written
+                    ToDto extensions as in Bkti; commands answer with no body),
+                    each event handler with the use case that raises it (SendReply/ publishes
+                    ReplySentIntegrationEvent),
                     Tickets/ (ListTickets/), Publishing/ (the use cases the agent adapter sends: EvaluateReply/,
                     SendReply/, CheckEdit/, ApplyVerdict/), Abstractions/ (the ports, one folder per port with the
                     types it carries: Agent/, Sessions/, Runs/ (IActiveRuns, IInboundEmailLog), Audit/, Approval/;
-                    the repositories and the policy's ports are in Domain). Only ports and use cases: no state,
-                    no services
+                    the repositories and the policy's ports are in Domain), and Services/ (ActiveRun:
+                    what the process holds while it drives a run, and its error). Nothing loose; an
+                    architecture test enforces it
   .Infrastructure/  the adapters, one folder per concern as in Milan Jovanović's templates, each named like
                     the folder of the interface it implements (Application/Abstractions or Domain/Abstractions):
                     Agent/ (MAF agent, tools, resumable runner, ReplyGate: one decision per call), Approval/

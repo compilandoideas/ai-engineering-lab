@@ -1,5 +1,4 @@
 using HitlSendReply.Common.Application.Messaging;
-using HitlSendReply.Contracts.Replies.Runs;
 
 namespace HitlSendReply.Modules.Replies.Application.Runs.ReviewRun;
 
@@ -11,4 +10,4 @@ public sealed record ReviewRunCommand(
     string? Reason,
     string? EditedText,
     string? Reviewer)
-    : ICommand<RunDto>;
+    : ICommand;

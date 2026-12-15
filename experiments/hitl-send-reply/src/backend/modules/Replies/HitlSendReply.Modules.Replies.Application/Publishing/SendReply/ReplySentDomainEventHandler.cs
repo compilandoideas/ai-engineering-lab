@@ -4,7 +4,7 @@ using HitlSendReply.Modules.Replies.Domain.Runs;
 using HitlSendReply.Modules.Replies.IntegrationEvents;
 using Microsoft.Extensions.Logging;
 
-namespace HitlSendReply.Modules.Replies.Application.Runs;
+namespace HitlSendReply.Modules.Replies.Application.Publishing.SendReply;
 
 /// <summary>
 /// Logs each delivery and tells other modules about it (<see cref="ReplySentIntegrationEvent"/>).

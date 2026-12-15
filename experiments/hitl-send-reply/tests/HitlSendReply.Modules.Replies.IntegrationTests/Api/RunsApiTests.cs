@@ -59,6 +59,9 @@ public class RunsApiTests(RunsApiTests.ApiFactory factory) : IClassFixture<RunsA
         return run!;
     }
 
+    private async Task<RunDto> ReadAsync(RunDto run) =>
+        (await _http.GetFromJsonAsync<RunDto>($"/api/runs/{run.RunId}"))!;
+
     private async Task<HttpResponseMessage> ReviewAsync(RunDto run, string callId, bool approved, string? reason = null) =>
         await _http.PostAsJsonAsync($"/api/runs/{run.RunId}/reviews/{callId}", new ReviewRequest(approved, reason, "reviewer@test"));
 
@@ -89,8 +92,8 @@ public class RunsApiTests(RunsApiTests.ApiFactory factory) : IClassFixture<RunsA
 
                 var reviewed = review.Text;
                 var response = await ReviewAsync(run, review.CallId, approved: true);
-                Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-                run = (await response.Content.ReadFromJsonAsync<RunDto>())!;
+                Assert.Equal(HttpStatusCode.NoContent, response.StatusCode);
+                run = await ReadAsync(run);
 
                 Assert.Equal(RunStatus.Completed, run.Status);
                 Assert.All(run.Sent, s => Assert.Equal(reviewed, s.Text));
@@ -109,7 +112,8 @@ public class RunsApiTests(RunsApiTests.ApiFactory factory) : IClassFixture<RunsA
         var run = await StartAsync(2, "en");
 
         var response = await ReviewAsync(run, run.PendingReviews[0].CallId, approved: false, "Do not promise refunds.");
-        run = (await response.Content.ReadFromJsonAsync<RunDto>())!;
+        Assert.Equal(HttpStatusCode.NoContent, response.StatusCode);
+        run = await ReadAsync(run);
 
         Assert.Empty(run.Sent);
         Assert.Contains(run.Audit, a => a.Event == "human-rejected" && a.Reason == "Do not promise refunds.");
@@ -123,9 +127,9 @@ public class RunsApiTests(RunsApiTests.ApiFactory factory) : IClassFixture<RunsA
 
         var response = await _http.PostAsJsonAsync($"/api/runs/{run.RunId}/reviews/{run.PendingReviews[0].CallId}",
             new ReviewRequest(true, null, "reviewer@test", mine));
-        run = (await response.Content.ReadFromJsonAsync<RunDto>())!;
+        Assert.Equal(HttpStatusCode.NoContent, response.StatusCode);
+        run = await ReadAsync(run);
 
-        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         Assert.Equal(mine, Assert.Single(run.Sent).Text);
         Assert.Contains(run.Audit, a => a.Event == "human-edited" && a.Actor == "reviewer@test");
     }

@@ -16,8 +16,14 @@ public sealed class AgentApiClient(HttpClient http)
     public async Task<ApiResult<RunDto>> GetRunAsync(string runId, CancellationToken cancellationToken = default) =>
         await ReadAsync<RunDto>(await http.GetAsync($"api/runs/{runId}", cancellationToken), cancellationToken);
 
-    public async Task<ApiResult<RunDto>> ReviewAsync(string runId, string callId, ReviewRequest review, CancellationToken cancellationToken = default) =>
-        await ReadAsync<RunDto>(await http.PostAsJsonAsync($"api/runs/{runId}/reviews/{callId}", review, cancellationToken), cancellationToken);
+    /// <summary>Posts the verdict (204 on success), then reads the run as it stands after it.</summary>
+    public async Task<ApiResult<RunDto>> ReviewAsync(string runId, string callId, ReviewRequest review, CancellationToken cancellationToken = default)
+    {
+        var response = await http.PostAsJsonAsync($"api/runs/{runId}/reviews/{callId}", review, cancellationToken);
+        return response.IsSuccessStatusCode
+            ? await GetRunAsync(runId, cancellationToken)
+            : await ReadAsync<RunDto>(response, cancellationToken);
+    }
 
     private static async Task<ApiResult<T>> ReadAsync<T>(HttpResponseMessage response, CancellationToken cancellationToken)
     {

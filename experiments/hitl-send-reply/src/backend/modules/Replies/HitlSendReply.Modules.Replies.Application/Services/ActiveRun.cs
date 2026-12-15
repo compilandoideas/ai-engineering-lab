@@ -2,7 +2,7 @@ using HitlSendReply.Modules.Replies.Application.Abstractions.Agent;
 using HitlSendReply.Modules.Replies.Application.Abstractions.Sessions;
 using HitlSendReply.Modules.Replies.Domain.Runs;
 
-namespace HitlSendReply.Modules.Replies.Application.Runs;
+namespace HitlSendReply.Modules.Replies.Application.Services;
 
 /// <summary>
 /// What a run needs while the process runs it, next to the <see cref="Run"/> aggregate kept in the

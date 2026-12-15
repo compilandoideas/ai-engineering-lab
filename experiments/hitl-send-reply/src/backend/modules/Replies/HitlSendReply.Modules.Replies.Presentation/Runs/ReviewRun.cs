@@ -19,14 +19,14 @@ internal sealed class ReviewRun : IEndpoint
                 string runId,
                 string callId,
                 ReviewRequest review,
-                ICommandHandler<ReviewRunCommand, RunDto> handler,
+                ICommandHandler<ReviewRunCommand> handler,
                 CancellationToken cancellationToken) =>
             {
                 var command = new ReviewRunCommand(runId, callId, review.Approved, review.Reason, review.EditedText, review.Reviewer);
 
-                Result<RunDto> result = await handler.Handle(command, cancellationToken);
+                Result result = await handler.Handle(command, cancellationToken);
 
-                return result.Match(Results.Ok, ApiResults.Problem);
+                return result.Match(Results.NoContent, ApiResults.Problem);
             })
             .WithName("ReviewRun")
             .WithTags(Tags.Runs);

@@ -1,11 +1,12 @@
+using HitlSendReply.Modules.Replies.Application.Services;
 using System.Net.Http.Json;
 using System.Net;
 using HitlSendReply.Contracts.Replies.InboundEmails;
 using HitlSendReply.Contracts.Replies.Runs;
 using HitlSendReply.Modules.Replies.Application.Abstractions.Runs;
+using HitlSendReply.Modules.Replies.Application.Runs.GetRun;
 using HitlSendReply.Modules.Replies.Application.Abstractions.Sessions;
 using HitlSendReply.Modules.Replies.Application.Runs.ReceiveInboundEmail;
-using HitlSendReply.Modules.Replies.Application.Runs;
 using HitlSendReply.Modules.Replies.Domain.Publishing;
 using HitlSendReply.Modules.Replies.Domain.Tickets;
 using HitlSendReply.Modules.Replies.Infrastructure.Llm;
@@ -45,6 +46,10 @@ public class InboundEmailTests
 
     private static InboundEmailResult Receive(ReceiveInboundEmailCommandHandler handler, InboundEmailRequest email) =>
         handler.Handle(new ReceiveInboundEmailCommand(email.EmailId, email.From, email.Subject, email.Body), CancellationToken.None).Result.Value;
+
+    // The run as GET /api/runs shows it.
+    private async Task<RunDto> ReadAsync(string runId) =>
+        (await new GetRunQueryHandler(_runs, _active).Handle(new GetRunQuery(runId), CancellationToken.None)).Value;
 
     private async Task<(DomainRun Run, ActiveRun Active)> StartedRunAsync(InboundEmailResult result)
     {
@@ -121,14 +126,14 @@ public class InboundEmailTests
             Pipeline.Create(model, ScriptedJudge.AlwaysEscalate(JudgeCategory.Commitment, "Promises a refund."), null).Session(RunSessionMode.Live)));
 
         var result = Receive(handler, Email("li.wang@example.com"));
-        var starting = RunMapper.ToDto(_runs.Find(result.RunId!)!, _active.Find(result.RunId!)!);
+        var starting = await ReadAsync(result.RunId!);
         model.Release();
         var entry = await StartedRunAsync(result);
 
         Assert.Equal(InboundEmailStatus.Started, result.Status);
         Assert.Equal(RunStatus.Starting, starting.Status);
         Assert.Empty(starting.PendingReviews);
-        Assert.Equal(RunStatus.AwaitingReview, RunMapper.ToDto(entry.Run, entry.Active).Status);
+        Assert.Equal(RunStatus.AwaitingReview, (await ReadAsync(entry.Run.Id)).Status);
     }
 
     [Fact]
@@ -140,7 +145,7 @@ public class InboundEmailTests
         var result = Receive(handler, Email("li.wang@example.com"));
         model.Fail(new HttpRequestException("model endpoint unavailable"));
         var started = await StartedRunAsync(result);
-        var run = RunMapper.ToDto(started.Run, started.Active);
+        var run = await ReadAsync(started.Run.Id);
 
         Assert.Equal(RunStatus.Failed, run.Status);
         Assert.Equal("model endpoint unavailable", run.Error);
