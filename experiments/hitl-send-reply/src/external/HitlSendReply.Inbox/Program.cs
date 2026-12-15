@@ -1,3 +1,5 @@
+using HitlSendReply.Inbox.Customers;
+using HitlSendReply.Inbox.Ingestion;
 using HitlSendReply.Inbox.Mailbox;
 using HitlSendReply.Inbox.Seeding;
 using Microsoft.EntityFrameworkCore;
@@ -18,6 +20,18 @@ builder.AddNpgsqlDbContext<MailboxDbContext>("inbox-db", configureDbContextOptio
 builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddScoped<MailboxService>();
 builder.Services.AddHostedService<PendingReplyTracker>();
+
+// Inbound email: the mail server (Mailpit) is polled; each new message is saved once by Message-ID,
+// marked read and handed to the agent. Mailpit's API URL comes from the AppHost as Mailpit:ApiUrl.
+var mailpitApi = builder.Configuration["Mailpit:ApiUrl"]
+    ?? throw new InvalidOperationException("Mailpit:ApiUrl is not configured.");
+builder.Services.AddOptions<IngestionOptions>().BindConfiguration(IngestionOptions.SectionName);
+builder.Services.AddHttpClient<IMailboxSource, MailpitMailboxSource>(http => http.BaseAddress = new Uri(mailpitApi));
+builder.Services.AddScoped<InboxIngestion>();
+builder.Services.AddHostedService<MailboxPoller>();
+
+// The demo customers write by SMTP to the same mail server.
+builder.Services.AddSingleton<CustomerMailer>();
 builder.Services.AddHostedService<DemoMailboxSeeder>();
 builder.Services.AddHttpClient<IRunStatusReader, RunStatusReader>(http => http.BaseAddress = new Uri(agentApi));
 // Replaces the default resilience handler for this client only (the API is experimental in

@@ -4,11 +4,17 @@
        run went, for the inbox screen. Not a module of the product: it shares no project but the HTTP
        contracts and no database. -->
   <ItemGroup>
+    <InternalsVisibleTo Include="HitlSendReply.Inbox.IntegrationTests" />
+  </ItemGroup>
+  <ItemGroup>
     <ProjectReference Include="..\..\shared\HitlSendReply.Contracts\HitlSendReply.Contracts.csproj" />
     <ProjectReference Include="..\..\..\HitlSendReply.ServiceDefaults\HitlSendReply.ServiceDefaults.csproj" />
   </ItemGroup>
   <ItemGroup>
     <PackageReference Include="Aspire.Npgsql.EntityFrameworkCore.PostgreSQL" />
+    <PackageReference Include="MailKit" />
+    <!-- MimeKit (under MailKit) pulls a System.Security.Cryptography.Pkcs with known vulnerabilities. -->
+    <PackageReference Include="System.Security.Cryptography.Pkcs" />
     <PackageReference Include="Microsoft.EntityFrameworkCore.Design">
       <PrivateAssets>all</PrivateAssets>
       <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>

@@ -46,7 +46,8 @@ foreach (var setting in builder.Configuration.GetSection("Llm").GetChildren())
     }
 }
 
-// The simulated email provider: the support inbox, handed to the Agent API by its webhook.
+// The simulated email provider: it polls Mailpit for the support inbox (support@example.com) and
+// hands each new email to the Agent API by its webhook.
 // Without a model key the demo inbox is seeded: replies are scripted, so it costs nothing.
 var inbox = builder.AddProject<Projects.HitlSendReply_Inbox>("inbox")
     .WithEnvironment("Mailbox__DemoSeed", liveModel ? "false" : "true")
@@ -54,10 +55,16 @@ var inbox = builder.AddProject<Projects.HitlSendReply_Inbox>("inbox")
     .WaitFor(inboxDatabase)
     .WithReference(api)
     .WaitFor(api)
+    .WithReference(mailpit)
+    .WithEnvironment("Mailpit__ApiUrl", mailpit.GetEndpoint("http"))
+    .WaitFor(mailpit)
     .WithHttpHealthCheck("/health");
 
-// The screens. No database: /api goes to the Agent API, /mailbox to the Inbox service.
+// The screens. No database: /api goes to the Agent API, /mailbox to the Inbox service, and a
+// composed email goes by SMTP to Mailpit, as a customer's would.
 builder.AddProject<Projects.HitlSendReply_Web>("web")
+    .WithReference(mailpit)
+    .WaitFor(mailpit)
     .WithReference(api)
     .WaitFor(api)
     .WithReference(inbox)

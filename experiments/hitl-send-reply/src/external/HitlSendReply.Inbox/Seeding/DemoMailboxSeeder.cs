@@ -1,6 +1,7 @@
 using HitlSendReply.Contracts.Mailbox;
 using Microsoft.EntityFrameworkCore;
 
+using HitlSendReply.Inbox.Customers;
 using HitlSendReply.Inbox.Mailbox;
 
 namespace HitlSendReply.Inbox.Seeding;
@@ -8,14 +9,17 @@ namespace HitlSendReply.Inbox.Seeding;
 /// <summary>
 /// Fills the inbox with a handful of customer emails, in English and Spanish, so the screen opens
 /// on something that looks like a real support queue: replies already sent, replies waiting for a
-/// person, a prompt injection that was blocked and mail from senders with no ticket. Each start
-/// replaces the demo emails (same sender and subject) with new ones, with new ids, and hands them to
-/// the agent: the agent sessions of the earlier runs did not survive the restart, and the Agent API is
-/// idempotent by email id, so the same ids would come back as duplicates of the interrupted runs.
-/// On only when Mailbox:DemoSeed is true (the AppHost sets it without a key).
+/// person, a prompt injection that was blocked and mail from senders with no ticket. The customers
+/// write as any customer does: by SMTP to the mail server, with the Date set back by each email's
+/// age; the poller receives them like any other email. Each start replaces the demo emails (same
+/// sender and subject) with new ones, with new ids: the agent sessions of the earlier runs did not
+/// survive the restart, and the Agent API is idempotent by email id, so the same ids would come back
+/// as duplicates of the interrupted runs. On only when Mailbox:DemoSeed is true (the AppHost sets it
+/// without a key).
 /// </summary>
 public sealed partial class DemoMailboxSeeder(
-    IServiceScopeFactory scopes, IConfiguration configuration, TimeProvider clock, ILogger<DemoMailboxSeeder> logger) : BackgroundService
+    IServiceScopeFactory scopes, CustomerMailer customers, IConfiguration configuration, TimeProvider clock, ILogger<DemoMailboxSeeder> logger)
+    : BackgroundService
 {
     public sealed record DemoEmail(
         TimeSpan Age,
@@ -66,11 +70,6 @@ public sealed partial class DemoMailboxSeeder(
 
     private async Task SeedAsync(CancellationToken cancellationToken)
     {
-        var now = clock.GetUtcNow();
-        var emails = Emails.Select(e => new InboundEmail
-        {
-            Id = Guid.NewGuid(), From = e.From, Subject = e.Subject, Body = e.Body, ReceivedAt = now - e.Age,
-        }).ToList();
         await using (var scope = scopes.CreateAsyncScope())
         {
             var db = scope.ServiceProvider.GetRequiredService<MailboxDbContext>();
@@ -83,30 +82,40 @@ public sealed partial class DemoMailboxSeeder(
 
             await db.Replies.Where(r => earlier.Contains(r.EmailId)).ExecuteDeleteAsync(cancellationToken);
             await db.Emails.Where(e => earlier.Contains(e.Id)).ExecuteDeleteAsync(cancellationToken);
-            db.Emails.AddRange(emails);
-            await db.SaveChangesAsync(cancellationToken);
         }
 
-        // Handed over oldest first. The API may still be starting: what fails is tried again.
-        var waiting = emails.OrderBy(e => e.ReceivedAt).Select(e => e.Id).ToList();
+        // Sent oldest first, so the poller receives them in that order.
+        var now = clock.GetUtcNow();
+        var sent = new List<string>();
+        foreach (var demo in Emails.OrderByDescending(e => e.Age))
+        {
+            sent.Add(await customers.SendAsync(demo.From, demo.Subject, demo.Body, now - demo.Age, cancellationToken));
+        }
+
+        // The poller hands each email to the agent as it receives it. The API may still be starting:
+        // what failed is handed over again.
+        var waiting = sent;
         for (var attempt = 0; attempt < 20 && waiting.Count > 0; attempt++)
         {
+            await Task.Delay(TimeSpan.FromSeconds(3), cancellationToken);
             await using var scope = scopes.CreateAsyncScope();
             var mailbox = scope.ServiceProvider.GetRequiredService<MailboxService>();
-            var failed = new List<Guid>();
-            foreach (var id in waiting)
+            var pending = new List<string>();
+            foreach (var messageId in waiting)
             {
-                if (await mailbox.RetryAsync(id, cancellationToken) is { Status: EmailStatus.NotifyFailed })
+                var row = await mailbox.GetByMessageIdAsync(messageId, cancellationToken);
+                if (row is { Status: EmailStatus.NotifyFailed or EmailStatus.Received })
                 {
-                    failed.Add(id);
+                    row = await mailbox.HandOverAsync(row.Id, cancellationToken);
+                }
+
+                if (row is null or { Status: EmailStatus.NotifyFailed or EmailStatus.Received })
+                {
+                    pending.Add(messageId);
                 }
             }
 
-            waiting = failed;
-            if (waiting.Count > 0)
-            {
-                await Task.Delay(TimeSpan.FromSeconds(3), cancellationToken);
-            }
+            waiting = pending;
         }
 
         LogSeeded(Emails.Count - waiting.Count, Emails.Count);

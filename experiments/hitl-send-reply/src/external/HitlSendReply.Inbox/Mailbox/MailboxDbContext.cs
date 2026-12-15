@@ -24,6 +24,9 @@ public sealed class MailboxDbContext(DbContextOptions<MailboxDbContext> options)
         email.Property(e => e.TicketId).HasMaxLength(20);
         email.Property(e => e.RunId).HasMaxLength(64);
         email.HasIndex(e => e.ReceivedAt);
+        // The Idempotent Receiver: a Message-ID is saved once, whatever the poller reads again.
+        email.Property(e => e.MessageId).HasMaxLength(998);
+        email.HasIndex(e => e.MessageId).IsUnique();
 
         var reply = modelBuilder.Entity<EmailReply>();
         reply.ToTable("email_replies");

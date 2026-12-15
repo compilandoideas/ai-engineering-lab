@@ -6,6 +6,10 @@ namespace HitlSendReply.Inbox.Mailbox;
 public sealed class InboundEmail
 {
     public Guid Id { get; init; } = Guid.NewGuid();
+
+    /// <summary>The Message-ID header: unique, so the same email is never received twice. Null only for rows from before the poller.</summary>
+    public string? MessageId { get; init; }
+
     public required string From { get; init; }
     public string To { get; init; } = SupportMailbox.Address;
     public required string Subject { get; init; }

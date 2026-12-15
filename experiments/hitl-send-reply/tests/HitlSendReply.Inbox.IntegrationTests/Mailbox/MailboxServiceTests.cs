@@ -69,7 +69,7 @@ public sealed class MailboxServiceTests : IAsyncLifetime
         _runs.Status = EmailStatus.AwaitingReview;
         await using var db = NewDb();
 
-        var row = await Service(db).SubmitAsync(Compose(), CancellationToken.None);
+        var row = await Service(db).ReceiveAsync(Compose(), CancellationToken.None);
 
         Assert.Equal(EmailStatus.AwaitingReview, row.Status);
         Assert.Equal("run-1", row.RunId);
@@ -85,7 +85,7 @@ public sealed class MailboxServiceTests : IAsyncLifetime
         _notifier.Result = new InboundEmailResult(InboundEmailStatus.Unmatched, null, null, "No ticket for this sender or subject.");
         await using var db = NewDb();
 
-        var row = await Service(db).SubmitAsync(Compose("someone@example.org"), CancellationToken.None);
+        var row = await Service(db).ReceiveAsync(Compose("someone@example.org"), CancellationToken.None);
 
         Assert.Equal(EmailStatus.Unmatched, row.Status);
         Assert.Equal("No ticket for this sender or subject.", row.Detail);
@@ -98,10 +98,10 @@ public sealed class MailboxServiceTests : IAsyncLifetime
         await using var db = NewDb();
         var service = Service(db);
 
-        var failed = await service.SubmitAsync(Compose(), CancellationToken.None);
+        var failed = await service.ReceiveAsync(Compose(), CancellationToken.None);
         _notifier.Failure = null;
         _runs.Status = EmailStatus.AwaitingReview;
-        var retried = await service.RetryAsync(failed.Id, CancellationToken.None);
+        var retried = await service.HandOverAsync(failed.Id, CancellationToken.None);
 
         Assert.Equal(EmailStatus.NotifyFailed, failed.Status);
         Assert.Equal("Connection refused", failed.Detail);
@@ -117,7 +117,7 @@ public sealed class MailboxServiceTests : IAsyncLifetime
         _notifier.Failure = new Polly.Timeout.TimeoutRejectedException("The operation didn't complete within the allowed timeout.");
         await using var db = NewDb();
 
-        var row = await Service(db).SubmitAsync(Compose(), CancellationToken.None);
+        var row = await Service(db).ReceiveAsync(Compose(), CancellationToken.None);
 
         Assert.Equal(EmailStatus.NotifyFailed, row.Status);
     }
@@ -128,9 +128,9 @@ public sealed class MailboxServiceTests : IAsyncLifetime
         _runs.Status = EmailStatus.AwaitingReview;
         await using var db = NewDb();
         var service = Service(db);
-        var row = await service.SubmitAsync(Compose(), CancellationToken.None);
+        var row = await service.ReceiveAsync(Compose(), CancellationToken.None);
 
-        await service.RetryAsync(row.Id, CancellationToken.None);
+        await service.HandOverAsync(row.Id, CancellationToken.None);
 
         Assert.Single(_notifier.Received);
     }
@@ -141,7 +141,7 @@ public sealed class MailboxServiceTests : IAsyncLifetime
         _runs.Status = EmailStatus.AwaitingReview;
         await using (var db = NewDb())
         {
-            await Service(db).SubmitAsync(Compose(), CancellationToken.None);
+            await Service(db).ReceiveAsync(Compose(), CancellationToken.None);
         }
 
         _runs.Status = EmailStatus.Sent;
@@ -157,7 +157,7 @@ public sealed class MailboxServiceTests : IAsyncLifetime
         _runs.Status = EmailStatus.Notified; // accepted, the agent is still drafting
         await using (var db = NewDb())
         {
-            Assert.Equal(EmailStatus.Notified, (await Service(db).SubmitAsync(Compose(), CancellationToken.None)).Status);
+            Assert.Equal(EmailStatus.Notified, (await Service(db).ReceiveAsync(Compose(), CancellationToken.None)).Status);
         }
 
         _runs.Status = EmailStatus.RunFailed;
@@ -175,7 +175,7 @@ public sealed class MailboxServiceTests : IAsyncLifetime
         _runs.Status = EmailStatus.AwaitingReview;
         await using (var db = NewDb())
         {
-            await Service(db).SubmitAsync(Compose(), CancellationToken.None);
+            await Service(db).ReceiveAsync(Compose(), CancellationToken.None);
         }
 
         _runs.Status = null; // the API restarted
@@ -193,7 +193,7 @@ public sealed class MailboxServiceTests : IAsyncLifetime
         var service = Service(db);
         foreach (var i in Enumerable.Range(1, 12))
         {
-            await service.SubmitAsync(Compose($"customer{i:00}@example.com", i % 3 == 0 ? $"Refund {i}" : $"Where is my order {i}"), CancellationToken.None);
+            await service.ReceiveAsync(Compose($"customer{i:00}@example.com", i % 3 == 0 ? $"Refund {i}" : $"Where is my order {i}"), CancellationToken.None);
         }
 
         var firstPage = await service.ListAsync(new EmailQuery(null, "from", false, 0, 5), CancellationToken.None);
@@ -215,11 +215,11 @@ public sealed class MailboxServiceTests : IAsyncLifetime
         foreach (var status in new[] { EmailStatus.AwaitingReview, EmailStatus.AwaitingReview, EmailStatus.Sent, EmailStatus.Blocked })
         {
             _runs.Status = status;
-            await service.SubmitAsync(Compose(subject: $"{status}"), CancellationToken.None);
+            await service.ReceiveAsync(Compose(subject: $"{status}"), CancellationToken.None);
         }
 
         _notifier.Failure = new HttpRequestException("agent down");
-        await service.SubmitAsync(Compose(subject: "Never handed over"), CancellationToken.None);
+        await service.ReceiveAsync(Compose(subject: "Never handed over"), CancellationToken.None);
         _runs.Status = EmailStatus.AwaitingReview;
 
         var review = await service.ListAsync(new EmailQuery(null, null, false, 0, 10, MailFolder.Review), CancellationToken.None);
@@ -240,7 +240,7 @@ public sealed class MailboxServiceTests : IAsyncLifetime
         await using var db = NewDb();
         var service = Service(db);
 
-        var row = await service.SubmitAsync(Compose(), CancellationToken.None);
+        var row = await service.ReceiveAsync(Compose(), CancellationToken.None);
         await service.RefreshInProgressAsync(CancellationToken.None);
         await service.GetAsync(row.Id, CancellationToken.None);
 
@@ -257,7 +257,7 @@ public sealed class MailboxServiceTests : IAsyncLifetime
         _runs.Pending.Add(new PendingReply("call-1", "li.wang@example.com", "We are sending a new package."));
         await using var db = NewDb();
         var service = Service(db);
-        var row = await service.SubmitAsync(Compose(), CancellationToken.None);
+        var row = await service.ReceiveAsync(Compose(), CancellationToken.None);
 
         var at = DateTimeOffset.Parse("2026-11-24T10:00:00Z", System.Globalization.CultureInfo.InvariantCulture);
         _runs.Pending.Clear();
@@ -275,7 +275,7 @@ public sealed class MailboxServiceTests : IAsyncLifetime
         _runs.Pending.Add(new PendingReply("call-1", "li.wang@example.com", "First draft."));
         await using var db = NewDb();
         var service = Service(db);
-        var row = await service.SubmitAsync(Compose(), CancellationToken.None);
+        var row = await service.ReceiveAsync(Compose(), CancellationToken.None);
 
         _runs.Pending.Clear();
         _runs.Pending.Add(new PendingReply("call-2", "li.wang@example.com", "Second draft."));
@@ -295,7 +295,7 @@ public sealed class MailboxServiceTests : IAsyncLifetime
         _runs.Pending.Add(new PendingReply("call-1", "li.wang@example.com", "Agent draft."));
         await using var db = NewDb();
         var service = Service(db);
-        var row = await service.SubmitAsync(Compose(), CancellationToken.None);
+        var row = await service.ReceiveAsync(Compose(), CancellationToken.None);
 
         _runs.Pending.Clear();
         _runs.Verdicts.Add(new ReplyVerdict("call-1", true, null, "ana", DateTimeOffset.UtcNow, Edited: true, FinalText: "Ana's version."));
@@ -303,32 +303,5 @@ public sealed class MailboxServiceTests : IAsyncLifetime
         var reply = (await service.GetAsync(row.Id, CancellationToken.None))!.Reply!;
 
         Assert.Equal((ReplyStatus.Approved, true, "Agent draft.", "Ana's version."), (reply.Status, reply.Edited, reply.Text, reply.FinalText));
-    }
-
-    private sealed class FakeNotifier : IInboundEmailNotifier
-    {
-        public List<InboundEmailRequest> Received { get; } = [];
-        public Exception? Failure { get; set; }
-        public InboundEmailResult Result { get; set; } = new(InboundEmailStatus.Started, "run-1", "T-1002", null);
-
-        public Task<InboundEmailResult> NotifyAsync(InboundEmail email, CancellationToken cancellationToken)
-        {
-            Received.Add(new InboundEmailRequest(email.Id.ToString("n"), email.From, email.Subject, email.Body, email.ReceivedAt));
-            return Failure is null ? Task.FromResult(Result) : Task.FromException<InboundEmailResult>(Failure);
-        }
-    }
-
-    private sealed class FakeRuns : IRunStatusReader
-    {
-        public EmailStatus? Status { get; set; } = EmailStatus.AwaitingReview;
-
-        public string? Error { get; set; }
-
-        public List<PendingReply> Pending { get; } = [];
-
-        public List<ReplyVerdict> Verdicts { get; } = [];
-
-        public Task<RunState?> ReadAsync(string runId, CancellationToken cancellationToken) =>
-            Task.FromResult(Status is { } status ? new RunState(status, Error, [.. Pending], [.. Verdicts]) : null);
     }
 }

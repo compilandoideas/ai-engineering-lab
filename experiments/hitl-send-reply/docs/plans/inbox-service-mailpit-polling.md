@@ -82,18 +82,18 @@ Status: Complete
   documentarlo en la fase 4.
 
 ## Phase 2: Ingreso por Mailpit (polling), componer por SMTP y seeder por SMTP
-Status: Not started
+Status: Complete
 
-- [ ] `Inbox/Ingestion/IMailboxSource` (listar no leídos a `support@`, leer, marcar leído) y `MailpitMailboxSource` (cliente tipado a la API REST de Mailpit, URL por referencia de Aspire)
-- [ ] `InboundEmail` gana `MessageId` (índice único) y su migración
-- [ ] `MailboxPoller` (BackgroundService, `PeriodicTimer` con `Inbox:PollInterval`): por mensaje, si el `Message-ID` ya existe lo marca leído y sigue; si no, guarda y luego marca leído; después entrega al API (lo que hoy hace `SubmitAsync`)
-- [ ] `GET /mailbox/emails/by-message-id/{messageId}` en Inbox
-- [ ] Web: `POST /mailbox/emails` deja de reenviarse a Inbox; lo atiende la Web: SMTP a Mailpit con MailKit (`From` el cliente, `To` `support@example.com`, `Message-ID` generado), responde 202 con el `Message-ID`
-- [ ] `Inbox.razor` / `MailboxClient`: tras componer, esperar la fila por `Message-ID` (consultando cada 1 s, hasta 15 s) y seleccionarla
-- [ ] `DemoMailboxSeeder` manda por SMTP con `Date` atrasado; sigue reemplazando los demo anteriores
-- [ ] AppHost: `inbox` y `web` referencian a `mailpit`
-- [ ] Tests: poller con `IMailboxSource` falso (deduplica, ignora lo que no va a `support@`, no marca leído si el guardado falla, entrega al API); adaptador contra contenedor Mailpit (`axllent/mailpit`, `[DockerFact]`); componer en la Web contra Mailpit
-- [ ] Commit `feat(hitl-send-reply): el correo entra por Mailpit y un poller lo entrega al agente`
+- [x] `Inbox/Ingestion/IMailboxSource` (listar no leídos a `support@`, leer, marcar leído) y `MailpitMailboxSource` (cliente tipado a la API REST de Mailpit, URL por referencia de Aspire)
+- [x] `InboundEmail` gana `MessageId` (índice único) y su migración
+- [x] `MailboxPoller` (BackgroundService, `PeriodicTimer` con `Inbox:PollInterval`): por mensaje, si el `Message-ID` ya existe lo marca leído y sigue; si no, guarda y luego marca leído; después entrega al API (lo que hoy hace `SubmitAsync`)
+- [x] `GET /mailbox/emails/by-message-id/{messageId}` en Inbox
+- [x] Web: `POST /mailbox/emails` deja de reenviarse a Inbox; lo atiende la Web: SMTP a Mailpit con MailKit (`From` el cliente, `To` `support@example.com`, `Message-ID` generado), responde 202 con el `Message-ID`
+- [x] `Inbox.razor` / `MailboxClient`: tras componer, esperar la fila por `Message-ID` (consultando cada 1 s, hasta 15 s) y seleccionarla
+- [x] `DemoMailboxSeeder` manda por SMTP con `Date` atrasado; sigue reemplazando los demo anteriores
+- [x] AppHost: `inbox` y `web` referencian a `mailpit`
+- [x] Tests: poller con `IMailboxSource` falso (deduplica, ignora lo que no va a `support@`, no marca leído si el guardado falla, entrega al API); adaptador contra contenedor Mailpit (`axllent/mailpit`, `[DockerFact]`); componer en la Web contra Mailpit
+- [x] Commit `feat(hitl-send-reply): el correo entra por Mailpit y un poller lo entrega al agente`
 
 ### Verification Plan
 - `dotnet test HitlSendReply.slnx` → verde, con los tests nuevos del poller y del adaptador
@@ -102,7 +102,31 @@ Status: Not started
 - Reiniciar Inbox no duplica correos (mismo conteo en `GET /mailbox/emails`)
 
 ### Phase Summary
-_(write when phase completes)_
+- `Inbox/Ingestion/`: `IMailboxSource` (+ `UnreadMessage`, `SourceMessage`), `MailpitMailboxSource`
+  (`/api/v1/search?query=to:<addr> is:unread`, `/api/v1/message/{id}`, `PUT /api/v1/messages {IDs, Read:true}`;
+  Mailpit lista lo más nuevo primero, se invierte; sin `Message-ID` usa `mailpit-<id>`; texto con `\n`),
+  `InboxIngestion` (por mensaje: si el `Message-ID` existe, solo marca leído; si no, lee, guarda, marca
+  leído y entrega; un mensaje que falla se loguea y queda no leído sin frenar a los demás), `MailboxPoller`
+  (`PeriodicTimer`, `Inbox:PollInterval` = 2 s) e `IngestionOptions`.
+- `InboundEmail.MessageId` (nullable, máx. 998, índice único; migración `AddMessageId`). `MailboxService`:
+  `SubmitAsync` se reemplazó por `SaveAsync(ReceivedEmail)` + `HandOverAsync(id)` (antes `RetryAsync`);
+  `HasMessageAsync`, `GetByMessageIdAsync`. Bug encontrado por test: un guardado fallido dejaba la entidad
+  en el `DbContext` y hacía fallar el siguiente; ahora se desadjunta.
+- Endpoints de Inbox: sin `POST /mailbox/emails`; nuevo `GET /mailbox/emails/by-message-id/{messageId}`.
+- Web: `Mailbox/CustomerMailer` (MailKit, conexión `mailpit`, `Message-ID` `…@customer.example`) y
+  `ComposeEndpoint` (`POST /mailbox/emails` → 202 + `ComposedEmailDto(MessageId)`, `Location` por
+  `Message-ID`); la ruta literal gana al forwarder `/mailbox/{**catch-all}`. `MailboxClient.SubmitAsync`
+  espera la fila por `Message-ID` (1 s × 15). `Inbox/Customers/CustomerMailer` es la copia del seeder
+  (duplicación chica y aceptada: Web e Inbox no comparten proyecto).
+- Seeder: borra los demo anteriores, los manda por SMTP con `Date` atrasado y reintenta la entrega de los
+  que quedaron `NotifyFailed`/`Received` (3 s × 20).
+- AppHost: `inbox` referencia `mailpit` y recibe `Mailpit__ApiUrl` = `mailpit.GetEndpoint("http")`; `web` referencia `mailpit`.
+- Tests nuevos: `Inbox.IntegrationTests/Ingestion/InboxIngestionTests` (5, fuente falsa + Postgres),
+  `MailpitMailboxSourceTests` (2, contenedor `axllent/mailpit:v1.31.2`, la imagen de Aspire),
+  `Web.UnitTests/Mailbox/CustomerMailerTests` (2). Fakes del agente movidos a `Fakes/AgentFakes.cs`.
+- Verificado: build 0/0; 291 tests (289 pasan, 2 omitidos). En vivo sin key: los 10 correos demo llegaron
+  por SMTP → Mailpit → poller con sus fechas y estados; componer → 202, aparece en ~1 s y llega a `Sent`;
+  volver a marcarlo no leído en Mailpit no lo duplica (1 fila) y queda leído otra vez.
 
 ## Phase 3: Reglas de arquitectura, smoke y prueba en vivo
 Status: Not started

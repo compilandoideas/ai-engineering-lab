@@ -1,5 +1,5 @@
 <Project Sdk="Microsoft.NET.Sdk">
-  <!-- The screens' own logic (HitlSendReply.Web.Client), with no server and no browser. -->
+  <!-- The Web's own logic (the screens in HitlSendReply.Web.Client, composing in HitlSendReply.Web), with no server and no browser. -->
   <PropertyGroup>
     <IsPackable>false</IsPackable>
   </PropertyGroup>
@@ -9,6 +9,7 @@
     <PackageReference Include="xunit.runner.visualstudio" />
   </ItemGroup>
   <ItemGroup>
+    <ProjectReference Include="..\..\src\frontend\web\HitlSendReply.Web\HitlSendReply.Web.csproj" />
     <ProjectReference Include="..\..\src\frontend\web\HitlSendReply.Web.Client\HitlSendReply.Web.Client.csproj" />
   </ItemGroup>
 </Project>

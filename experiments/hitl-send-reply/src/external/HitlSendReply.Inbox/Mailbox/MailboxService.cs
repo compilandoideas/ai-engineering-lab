@@ -5,8 +5,9 @@ using Microsoft.EntityFrameworkCore;
 namespace HitlSendReply.Inbox.Mailbox;
 
 /// <summary>
-/// The simulated inbox: save the email first, then hand it to the agent. If the agent cannot be
-/// reached the email is kept as NotifyFailed and can be retried; it is never lost.
+/// The simulated inbox: an email is saved first (<see cref="SaveAsync"/>), then handed to the agent
+/// (<see cref="HandOverAsync"/>). If the agent cannot be reached the email is kept as NotifyFailed
+/// and can be retried; it is never lost.
 /// </summary>
 public sealed partial class MailboxService(
     MailboxDbContext db, IInboundEmailNotifier notifier, IRunStatusReader runs, TimeProvider clock, ILogger<MailboxService> logger)
@@ -16,24 +17,41 @@ public sealed partial class MailboxService(
     /// <summary>Without a database the Agent API keeps runs in memory: after it restarts, older runs are gone.</summary>
     public const string RunGone = "The Agent API no longer has this run (without a database it keeps runs in memory, and it was restarted).";
 
-    public async Task<EmailRowDto> SubmitAsync(ComposeEmailRequest request, CancellationToken cancellationToken)
+    /// <summary>Whether an email with this Message-ID was already received.</summary>
+    public Task<bool> HasMessageAsync(string messageId, CancellationToken cancellationToken) =>
+        db.Emails.AnyAsync(e => e.MessageId == messageId, cancellationToken);
+
+    /// <summary>Saves a received email as Received. It reaches the agent with <see cref="HandOverAsync"/>.</summary>
+    public async Task<InboundEmail> SaveAsync(ReceivedEmail received, CancellationToken cancellationToken)
     {
         var email = new InboundEmail
         {
-            From = request.From.Trim(),
-            Subject = request.Subject.Trim(),
-            Body = request.Body.Trim(),
-            ReceivedAt = clock.GetUtcNow(),
+            MessageId = received.MessageId,
+            From = received.From.Trim(),
+            Subject = received.Subject.Trim(),
+            Body = received.Body.Trim(),
+            ReceivedAt = received.SentAt == default ? clock.GetUtcNow() : received.SentAt,
         };
         db.Emails.Add(email);
-        await db.SaveChangesAsync(cancellationToken);
+        try
+        {
+            await db.SaveChangesAsync(cancellationToken);
+        }
+        catch
+        {
+            // Not kept in the context: the next email saved in this scope must not carry it along.
+            db.Entry(email).State = EntityState.Detached;
+            throw;
+        }
 
-        await NotifyAsync(email, cancellationToken);
-        return (await ToRowsAsync([email], cancellationToken))[0];
+        return email;
     }
 
-    /// <summary>Null when the email does not exist; unchanged when it was already handed over.</summary>
-    public async Task<EmailRowDto?> RetryAsync(Guid id, CancellationToken cancellationToken)
+    /// <summary>
+    /// Hands the email to the agent unless it already reached it (Received or NotifyFailed only): the
+    /// poller calls it after saving, and the inbox's Retry button after a failure. Null when the email does not exist.
+    /// </summary>
+    public async Task<EmailRowDto?> HandOverAsync(Guid id, CancellationToken cancellationToken)
     {
         var email = await db.Emails.FindAsync([id], cancellationToken);
         if (email is null)
@@ -47,6 +65,12 @@ public sealed partial class MailboxService(
         }
 
         return (await ToRowsAsync([email], cancellationToken))[0];
+    }
+
+    public async Task<EmailRowDto?> GetByMessageIdAsync(string messageId, CancellationToken cancellationToken)
+    {
+        var email = await db.Emails.SingleOrDefaultAsync(e => e.MessageId == messageId, cancellationToken);
+        return email is null ? null : await GetAsync(email.Id, cancellationToken);
     }
 
     public async Task<EmailRowDto?> GetAsync(Guid id, CancellationToken cancellationToken)
@@ -263,3 +287,11 @@ public sealed record EmailQuery(
     int Page,
     int PageSize,
     MailFolder Folder = MailFolder.All);
+
+/// <summary>An email as it arrived: its Message-ID, sender, subject, plain-text body and the Date it was sent.</summary>
+public sealed record ReceivedEmail(
+    string MessageId,
+    string From,
+    string Subject,
+    string Body,
+    DateTimeOffset SentAt);

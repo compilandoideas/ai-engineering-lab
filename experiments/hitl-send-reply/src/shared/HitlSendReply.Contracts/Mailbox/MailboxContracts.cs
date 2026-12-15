@@ -22,6 +22,13 @@ public sealed record ComposeEmailRequest(
     string Subject,
     string Body);
 
+/// <summary>
+/// What composing answers: the email went out by SMTP to the mail server, with this Message-ID. It
+/// shows up in the inbox when the Inbox service receives it (GET /mailbox/emails/by-message-id/{id}).
+/// </summary>
+public sealed record ComposedEmailDto(
+    string MessageId);
+
 public sealed record EmailRowDto(
     Guid Id,
     string From,
