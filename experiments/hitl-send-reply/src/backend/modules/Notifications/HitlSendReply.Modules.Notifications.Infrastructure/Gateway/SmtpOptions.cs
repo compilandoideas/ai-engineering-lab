@@ -1,3 +1,5 @@
+using MailKit.Security;
+
 namespace HitlSendReply.Modules.Notifications.Infrastructure.Gateway;
 
 /// <summary>
@@ -16,7 +18,16 @@ public sealed class SmtpOptions
 
     public string FromName { get; set; } = "Support";
 
-    /// <summary>Host and port from an Aspire connection string such as "Endpoint=smtp://localhost:1025".</summary>
+    /// <summary>
+    /// TLS by default: the connection must be upgraded with STARTTLS. Only the Aspire mail server
+    /// (Mailpit, a local container that delivers nothing) is reached in plain text.
+    /// </summary>
+    public SecureSocketOptions Security { get; set; } = SecureSocketOptions.StartTls;
+
+    /// <summary>
+    /// Host and port from the Aspire connection string of Mailpit, such as "Endpoint=smtp://localhost:1025".
+    /// Mailpit speaks no TLS, so this connection is plain text.
+    /// </summary>
     internal void UseConnectionString(string connectionString)
     {
         const string prefix = "Endpoint=";
@@ -26,5 +37,6 @@ public sealed class SmtpOptions
         var uri = new Uri(endpoint);
         Host = uri.Host;
         Port = uri.Port;
+        Security = SecureSocketOptions.None;
     }
 }
