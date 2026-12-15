@@ -238,7 +238,7 @@ src/external/                     the outside world, not the product; each knows
   HitlSendReply.Inbox/            the email provider: Ingestion/ (IMailboxSource, MailpitMailboxSource, MailboxPoller,
                                   InboxIngestion), Mailbox/ (InboundEmail, EmailReply, MailboxDbContext + migrations,
                                   database "inbox"; webhook notifier, PendingReplyTracker, /mailbox endpoints),
-                                  Customers/ and Seeding/ (the demo emails, sent by SMTP)
+                                  Seeding/ (the demo emails, sent by SMTP with DemoMailer)
   HitlSendReply.Customer/         the customer's mail: Blazor WebAssembly with no server; Mail/MailpitClient sends and
                                   lists through Mailpit's HTTP API
 tests/HitlSendReply.Modules.Replies.UnitTests/         no host: the Run aggregate, the publishing policy, fact checking,
