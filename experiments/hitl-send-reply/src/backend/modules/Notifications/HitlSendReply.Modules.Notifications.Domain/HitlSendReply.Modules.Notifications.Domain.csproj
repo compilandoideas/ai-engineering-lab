@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Domain: a delivery of one approved reply and its states (queued, delivered, failed). No packages;
+       it references only HitlSendReply.Common.Domain. -->
+  <ItemGroup>
+    <ProjectReference Include="..\..\..\common\HitlSendReply.Common.Domain\HitlSendReply.Common.Domain.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="HitlSendReply.Modules.Notifications.UnitTests" />
+    <InternalsVisibleTo Include="HitlSendReply.Modules.Notifications.IntegrationTests" />
+  </ItemGroup>
+</Project>

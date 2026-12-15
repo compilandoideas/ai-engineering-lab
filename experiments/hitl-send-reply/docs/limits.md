@@ -13,8 +13,9 @@
   no model reads it: the reviewer answers for it.
 - **The judge can be wrong both ways.** A false negative only ships if every verifiable check also
   passed.
-- Runs, approvals, rejections, audit and sent replies are saved in Postgres (schema `replies`), but
-  nothing reaches a customer yet (Notifications comes next). Agent sessions live in the API's memory:
+- Runs, approvals, rejections, audit and sent replies are saved in Postgres (schema `replies`). The
+  Notifications module emails each sent reply over SMTP (Mailpit in Aspire, which keeps every email
+  and delivers none) and keeps its deliveries in schema `notifications`. Agent sessions live in the API's memory:
   a run still open when the API restarts is closed as failed, and one API instance is assumed. No auth
   (see decision 11). Not production code.
 - **A reply is recorded before it is published.** The reply gateway writes `sent_replies` when the
@@ -22,6 +23,14 @@
   outbox, when the run is saved at the end of that agent turn. If the API dies in between, the reply
   counts as sent but no other module hears of it. Closing the gap means saving the run (and the
   event) in the send itself.
+- **An email can go out twice.** Notifications saves the delivery after the mail server takes it; if
+  the API dies in between, Wolverine hands the event over again and the email is sent a second
+  time. The same can happen if one event reaches Notifications twice at the same moment (local
+  queues run in parallel): the unique key (run, ticket, text hash) keeps one delivery row, not one
+  email. A redelivery after the delivery is saved sends nothing.
+- **A refused email is tried three times** (pauses of 0.5 s and 2 s), then left `Failed`. Wolverine
+  retries any failed handler the same way and, after the last pause, moves the event to its dead
+  letters (`wolverine.wolverine_dead_letters`); nothing replays them.
 - **Wolverine compiles its handlers at start** (Roslyn, `WolverineFx.RuntimeCompilation`). A
   production build would pre-generate them (`codegen write`) and load them statically.
 

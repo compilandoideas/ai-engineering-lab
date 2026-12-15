@@ -80,8 +80,9 @@ if (!seeded) {
   await openCategory('Review');
   await demo.click();
   await byId('approve').waitFor({ timeout: 30000 });
-  const composerTo = (await byId('composer-to').innerText()).trim();
-  if (composerTo !== 'li.wang@example.com') { fail(`the composer should show the ticket's address, not "${composerTo}"`); }
+  // The email opened before (another review) may still be on screen for a moment: wait for this one's.
+  await page.locator('[data-testid="composer-to"]', { hasText: 'li.wang@example.com' }).waitFor({ timeout: 15000 })
+    .catch(async () => fail(`the composer should show the ticket's address, not "${(await byId('composer-to').innerText()).trim()}"`));
   if (!/approval/.test(await byId('summary').innerText())) { fail('the reply should say on top that it needs approval'); }
   await shot('inbox-awaiting-1440-light');
   await setDark(true);

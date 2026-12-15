@@ -5,6 +5,7 @@ using JasperFx;
 using JasperFx.CodeGeneration;
 using Microsoft.Extensions.DependencyInjection;
 using Wolverine;
+using Wolverine.ErrorHandling;
 using Wolverine.EntityFrameworkCore;
 using Wolverine.Postgresql;
 
@@ -14,6 +15,13 @@ public static class InfrastructureConfiguration
 {
     /// <summary>The schema Wolverine keeps its outbox, inbox and dead letters in.</summary>
     public const string MessagingSchema = "wolverine";
+
+    /// <summary>
+    /// The pauses before each retry of a failed handler, growing. A module that counts its own attempts
+    /// (Notifications gives up on an email after three) decides before these run out; after the last
+    /// one the event goes to Wolverine's dead letters.
+    /// </summary>
+    public static readonly TimeSpan[] RetryCooldowns = [TimeSpan.FromMilliseconds(500), TimeSpan.FromSeconds(2), TimeSpan.FromSeconds(5)];
 
     /// <summary>
     /// Registers the event bus between modules (Wolverine) and the integration event handlers of every
@@ -56,6 +64,9 @@ public static class InfrastructureConfiguration
             {
                 options.Discovery.IncludeType(typeof(IntegrationEventMessageHandler<>).MakeGenericType(handled));
             }
+
+            // A handler that throws gets the same event again, after a pause.
+            options.OnAnyException().RetryWithCooldown(RetryCooldowns);
 
             if (databaseConnectionString is { Length: > 0 })
             {

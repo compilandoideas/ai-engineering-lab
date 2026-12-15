@@ -1,0 +1,7 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- What the Notifications module tells other modules: a reply reached the customer's inbox, or
+       could not. The only project of this module another module may reference. Plain data. -->
+  <ItemGroup>
+    <ProjectReference Include="..\..\..\common\HitlSendReply.Common.Application\HitlSendReply.Common.Application.csproj" />
+  </ItemGroup>
+</Project>

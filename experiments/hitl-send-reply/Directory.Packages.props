@@ -35,6 +35,9 @@
     <PackageVersion Include="Microsoft.Extensions.Options.ConfigurationExtensions" Version="10.0.16" />
     <PackageVersion Include="Microsoft.Extensions.Configuration.EnvironmentVariables" Version="10.0.16" />
     <PackageVersion Include="Microsoft.Extensions.Configuration.UserSecrets" Version="10.0.16" />
+    <PackageVersion Include="MailKit" Version="4.18.1" />
+    <!-- MimeKit (under MailKit) pulls 10.0.0, which has known vulnerabilities. -->
+    <PackageVersion Include="System.Security.Cryptography.Pkcs" Version="10.0.16" />
     <PackageVersion Include="FluentValidation" Version="12.1.1" />
     <PackageVersion Include="FluentValidation.DependencyInjectionExtensions" Version="12.1.1" />
     <PackageVersion Include="Scrutor" Version="7.0.0" />

@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- The dependency rule inside the Notifications module, on the compiled assemblies. -->
+  <PropertyGroup>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NET.Test.Sdk" />
+    <PackageReference Include="xunit" />
+    <PackageReference Include="xunit.runner.visualstudio" />
+    <PackageReference Include="NetArchTest.Rules" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\backend\modules\Notifications\HitlSendReply.Modules.Notifications.Infrastructure\HitlSendReply.Modules.Notifications.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\src\backend\modules\Notifications\HitlSendReply.Modules.Notifications.Presentation\HitlSendReply.Modules.Notifications.Presentation.csproj" />
+  </ItemGroup>
+</Project>

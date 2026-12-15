@@ -1,0 +1,24 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Infrastructure: the adapters. The deliveries in Postgres with EF Core (or in memory for tests),
+       and the SMTP sender (MailKit) that hands each reply to the mail server (Mailpit in Aspire). -->
+  <ItemGroup>
+    <ProjectReference Include="..\HitlSendReply.Modules.Notifications.Application\HitlSendReply.Modules.Notifications.Application.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="MailKit" />
+    <PackageReference Include="System.Security.Cryptography.Pkcs" />
+    <PackageReference Include="Microsoft.Extensions.DependencyInjection" />
+    <PackageReference Include="Microsoft.Extensions.Options.ConfigurationExtensions" />
+    <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" />
+    <!-- Npgsql pulls an older EF Core; the design package (and the other modules) use this one. -->
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Relational" />
+    <PackageReference Include="EFCore.NamingConventions" />
+    <!-- Only for IDbContextOutbox: a delivery is saved with the messages its events publish. -->
+    <PackageReference Include="WolverineFx.EntityFrameworkCore" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Design" PrivateAssets="all" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="HitlSendReply.Modules.Notifications.UnitTests" />
+    <InternalsVisibleTo Include="HitlSendReply.Modules.Notifications.IntegrationTests" />
+  </ItemGroup>
+</Project>

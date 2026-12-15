@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- The Notifications module without a host: the delivery aggregate and its use cases on the
+       in-memory store and sender. Fast, no network, no Docker. -->
+  <PropertyGroup>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NET.Test.Sdk" />
+    <PackageReference Include="xunit" />
+    <PackageReference Include="xunit.runner.visualstudio" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\backend\modules\Notifications\HitlSendReply.Modules.Notifications.Infrastructure\HitlSendReply.Modules.Notifications.Infrastructure.csproj" />
+  </ItemGroup>
+</Project>

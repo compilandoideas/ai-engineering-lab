@@ -26,7 +26,7 @@ public class SolutionTests
     private static readonly Assembly CommonPresentation = typeof(IEndpoint).Assembly;
 
     /// <summary>Every module's layers, as the host loads them.</summary>
-    private static readonly string[] Modules = ["Replies"];
+    private static readonly string[] Modules = ["Replies", "Notifications"];
 
     private static readonly string[] Layers = ["Domain", "Application", "Infrastructure", "Presentation", "IntegrationEvents"];
 
