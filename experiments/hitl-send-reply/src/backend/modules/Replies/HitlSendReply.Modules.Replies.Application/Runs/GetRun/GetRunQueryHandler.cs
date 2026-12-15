@@ -11,15 +11,18 @@ namespace HitlSendReply.Modules.Replies.Application.Runs.GetRun;
 /// <summary>The run as the inbox shows it; commands answer with no body, as in Evently.</summary>
 internal sealed class GetRunQueryHandler(IRunRepository runs, IActiveRuns active) : IQueryHandler<GetRunQuery, RunDto>
 {
-    public Task<Result<RunDto>> Handle(GetRunQuery query, CancellationToken cancellationToken)
+    public async Task<Result<RunDto>> Handle(GetRunQuery query, CancellationToken cancellationToken)
     {
-        if (runs.Find(query.RunId) is not { } run)
+        if (await runs.FindAsync(query.RunId, cancellationToken) is not { } run)
         {
-            return Task.FromResult(Result.Failure<RunDto>(RunErrors.NotFound(query.RunId)));
+            return Result.Failure<RunDto>(RunErrors.NotFound(query.RunId));
         }
 
-        return Task.FromResult(active.Find(run.Id) is { } session
-            ? Result.Success(run.ToDto(session))
-            : Result.Failure<RunDto>(ActiveRunErrors.NotActive(run.Id)));
+        if (active.Find(run.Id) is not { } session)
+        {
+            return Result.Failure<RunDto>(ActiveRunErrors.NotActive(run.Id));
+        }
+
+        return run.ToDto(session, await session.Session.Audit.EntriesAsync(cancellationToken));
     }
 }

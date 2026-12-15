@@ -6,7 +6,7 @@ namespace HitlSendReply.Modules.Replies.Domain.Abstractions.Services;
 public interface IPublishPolicy
 {
     /// <summary>The rules a reviewer's own text must pass. Null when it passes.</summary>
-    PolicyDecision? CheckHumanEdit(ProposedReply request);
+    Task<PolicyDecision?> CheckHumanEditAsync(ProposedReply request, CancellationToken cancellationToken = default);
 
     Task<PolicyDecision> EvaluateAsync(ProposedReply request, CancellationToken cancellationToken = default);
 }

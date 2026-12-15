@@ -20,7 +20,7 @@ public class InactiveRunTests
     {
         using var factory = new RunsApiTests.ApiFactory();
         var http = factory.CreateClient();
-        factory.Services.GetRequiredService<IRunRepository>().Add(Run.Start("orphan-run", "T-1002", "hi"));
+        await factory.Services.GetRequiredService<IRunRepository>().AddAsync(Run.Start("orphan-run", "T-1002", "hi"));
 
         var read = await http.GetAsync("/api/runs/orphan-run");
         var review = await http.PostAsJsonAsync("/api/runs/orphan-run/reviews/any-call", new ReviewRequest(true, null, "reviewer@test"));

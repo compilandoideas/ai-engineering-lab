@@ -7,10 +7,10 @@ namespace HitlSendReply.Modules.Replies.Domain.Abstractions.Gateway;
 /// <summary>Where replies leave for the customer (email today; chat later). Must be idempotent per <see cref="ReplyKey"/>.</summary>
 public interface IReplyGateway
 {
-    IReadOnlyCollection<SentReply> Sent { get; }
+    Task<IReadOnlyList<SentReply>> SentAsync(CancellationToken cancellationToken = default);
 
-    bool HasSent(ReplyKey key);
+    Task<bool> HasSentAsync(ReplyKey key, CancellationToken cancellationToken = default);
 
     /// <returns>false when the key was already delivered (nothing is sent twice).</returns>
-    bool TrySend(ReplyKey key, string recipient, Channel channel, string text);
+    Task<bool> TrySendAsync(ReplyKey key, string recipient, Channel channel, string text, CancellationToken cancellationToken = default);
 }

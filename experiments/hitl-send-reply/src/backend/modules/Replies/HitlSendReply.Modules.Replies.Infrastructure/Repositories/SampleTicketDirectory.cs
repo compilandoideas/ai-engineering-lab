@@ -5,5 +5,6 @@ namespace HitlSendReply.Modules.Replies.Infrastructure.Repositories;
 
 public sealed class SampleTicketDirectory : ITicketDirectory
 {
-    public IReadOnlyList<Ticket> For(Language language) => SampleTickets.For(language);
+    public Task<IReadOnlyList<Ticket>> ForAsync(Language language, CancellationToken cancellationToken = default) =>
+        Task.FromResult(SampleTickets.For(language));
 }

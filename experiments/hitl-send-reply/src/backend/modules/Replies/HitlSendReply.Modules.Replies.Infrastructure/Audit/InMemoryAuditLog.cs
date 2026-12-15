@@ -16,12 +16,21 @@ public sealed class InMemoryAuditLog(TimeProvider clock, string? jsonlPath = nul
     private readonly ConcurrentQueue<AuditEntry> _entries = new();
     private readonly Lock _fileLock = new();
 
-    public IReadOnlyList<AuditEntry> Entries => _entries.ToList();
+    public Task<IReadOnlyList<AuditEntry>> EntriesAsync(CancellationToken cancellationToken = default) =>
+        Task.FromResult<IReadOnlyList<AuditEntry>>(_entries.ToList());
 
-    public AuditEntry Record(
-        string @event, string? callId, string ticketId, string textHash,
-        string? recipient = null, string? channel = null, string? outcome = null,
-        string? stage = null, string? reason = null, string? actor = null)
+    public Task<AuditEntry> RecordAsync(
+        string @event,
+        string? callId,
+        string ticketId,
+        string textHash,
+        string? recipient = null,
+        string? channel = null,
+        string? outcome = null,
+        string? stage = null,
+        string? reason = null,
+        string? actor = null,
+        CancellationToken cancellationToken = default)
     {
         var entry = new AuditEntry(clock.GetUtcNow(), @event, callId, ticketId, textHash,
             recipient, channel, outcome, stage, reason, actor);
@@ -35,6 +44,6 @@ public sealed class InMemoryAuditLog(TimeProvider clock, string? jsonlPath = nul
             }
         }
 
-        return entry;
+        return Task.FromResult(entry);
     }
 }

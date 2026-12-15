@@ -8,5 +8,6 @@ public sealed class InMemoryTicketRepository(IEnumerable<Ticket> tickets) : ITic
 {
     private readonly Dictionary<string, Ticket> _tickets = tickets.ToDictionary(t => t.Id, StringComparer.OrdinalIgnoreCase);
 
-    public Ticket? Find(string ticketId) => _tickets.GetValueOrDefault(ticketId);
+    public Task<Ticket?> FindAsync(string ticketId, CancellationToken cancellationToken = default) =>
+        Task.FromResult(_tickets.GetValueOrDefault(ticketId));
 }

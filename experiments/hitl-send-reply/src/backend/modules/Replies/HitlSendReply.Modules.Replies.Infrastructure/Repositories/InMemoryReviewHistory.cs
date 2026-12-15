@@ -9,10 +9,15 @@ public sealed class InMemoryReviewHistory : IReviewHistory
 {
     private readonly ConcurrentDictionary<ReplyKey, string> _rejected = new();
 
-    public void RecordRejection(ReplyKey key, string reason) => _rejected[key] = reason;
+    public Task RecordRejectionAsync(ReplyKey key, string reason, CancellationToken cancellationToken = default)
+    {
+        _rejected[key] = reason;
+        return Task.CompletedTask;
+    }
 
-    public bool WasRejected(ReplyKey key) => _rejected.ContainsKey(key);
+    public Task<bool> WasRejectedAsync(ReplyKey key, CancellationToken cancellationToken = default) =>
+        Task.FromResult(_rejected.ContainsKey(key));
 
-    public bool HasRejection(string ticketId) =>
-        _rejected.Keys.Any(k => string.Equals(k.TicketId, ticketId, StringComparison.OrdinalIgnoreCase));
+    public Task<bool> HasRejectionAsync(string ticketId, CancellationToken cancellationToken = default) =>
+        Task.FromResult(_rejected.Keys.Any(k => string.Equals(k.TicketId, ticketId, StringComparison.OrdinalIgnoreCase)));
 }

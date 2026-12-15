@@ -25,21 +25,21 @@ internal sealed class EvaluateReplyCommandHandler(
         if (command.Reply is not { } reply)
         {
             var invalid = PolicyDecision.Block(PolicyStage.Ticket, "send_reply was called without ticketId and text.");
-            audit.Record("policy-decision", command.CallId, "?", "", outcome: invalid.Outcome.ToString(),
-                stage: invalid.Stage.ToString(), reason: invalid.Reason, actor: "policy");
+            await audit.RecordAsync("policy-decision", command.CallId, "?", "", outcome: invalid.Outcome.ToString(),
+                stage: invalid.Stage.ToString(), reason: invalid.Reason, actor: "policy", cancellationToken: cancellationToken);
             return invalid;
         }
 
         var decision = await policy.EvaluateAsync(reply, cancellationToken);
-        var ticket = tickets.Find(reply.TicketId);
+        var ticket = await tickets.FindAsync(reply.TicketId, cancellationToken);
 
-        audit.Record("policy-decision", command.CallId, reply.TicketId, reply.Key.TextHash,
+        await audit.RecordAsync("policy-decision", command.CallId, reply.TicketId, reply.Key.TextHash,
             ticket?.CustomerAddress, ticket?.Channel.ToString(), decision.Outcome.ToString(),
-            decision.Stage.ToString(), decision.Reason, actor: "policy");
+            decision.Stage.ToString(), decision.Reason, actor: "policy", cancellationToken: cancellationToken);
 
         if (decision.Outcome == PolicyOutcome.AutoSend)
         {
-            ledger.Authorize(reply.Key, "policy");
+            await ledger.AuthorizeAsync(reply.Key, "policy", cancellationToken);
         }
 
         return decision;

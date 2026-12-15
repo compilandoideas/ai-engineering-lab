@@ -8,13 +8,13 @@ namespace HitlSendReply.Modules.Replies.Application.Tickets.ListTickets;
 
 internal sealed class ListTicketsQueryHandler(ITicketDirectory directory) : IQueryHandler<ListTicketsQuery, IReadOnlyList<TicketDto>>
 {
-    public Task<Result<IReadOnlyList<TicketDto>>> Handle(ListTicketsQuery query, CancellationToken cancellationToken)
+    public async Task<Result<IReadOnlyList<TicketDto>>> Handle(ListTicketsQuery query, CancellationToken cancellationToken)
     {
         var language = string.Equals(query.Lang, "es", StringComparison.OrdinalIgnoreCase) ? Language.Es : Language.En;
-        IReadOnlyList<TicketDto> tickets = directory.For(language).Select(t =>
+        IReadOnlyList<TicketDto> tickets = (await directory.ForAsync(language, cancellationToken)).Select(t =>
             new TicketDto(t.Id, t.CustomerAddress, t.Channel.ToString(), t.IsClosed, t.Language.ToString().ToLowerInvariant(),
                 new OrderDto(t.Order.Id, t.Order.Status.ToString(), t.Order.ShippedOn, t.Order.EstimatedDelivery, t.Order.Total, t.Order.Currency)))
             .ToList();
-        return Task.FromResult(Result.Success(tickets));
+        return Result.Success(tickets);
     }
 }

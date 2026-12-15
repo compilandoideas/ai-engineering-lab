@@ -161,7 +161,7 @@ public sealed class SupportRunner(
         var call = (FunctionCallContent)request.ToolCall!;
         var reply = SendReplyArguments.TryRead(call)!;
         var decision = await gate.EvaluateAsync(call.CallId, reply, cancellationToken); // memoized: the same decision, no second judge call
-        var ticket = tickets.Find(reply.TicketId)!;
+        var ticket = (await tickets.FindAsync(reply.TicketId, cancellationToken))!;
         return ApprovalPrompt.Create(call.CallId, reply.TicketId, ticket.CustomerAddress, ticket.Channel, reply.Text, decision);
     }
 }

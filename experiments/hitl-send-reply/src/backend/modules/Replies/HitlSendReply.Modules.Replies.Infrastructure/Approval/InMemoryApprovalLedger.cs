@@ -8,8 +8,12 @@ public sealed class InMemoryApprovalLedger : IApprovalLedger
 {
     private readonly ConcurrentDictionary<ReplyKey, string> _authorizations = new();
 
-    public void Authorize(ReplyKey key, string authorizedBy) => _authorizations[key] = authorizedBy;
+    public Task AuthorizeAsync(ReplyKey key, string authorizedBy, CancellationToken cancellationToken = default)
+    {
+        _authorizations[key] = authorizedBy;
+        return Task.CompletedTask;
+    }
 
-    public bool TryGetAuthorizer(ReplyKey key, out string authorizedBy) =>
-        _authorizations.TryGetValue(key, out authorizedBy!);
+    public Task<string?> FindAuthorizerAsync(ReplyKey key, CancellationToken cancellationToken = default) =>
+        Task.FromResult(_authorizations.GetValueOrDefault(key));
 }

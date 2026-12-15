@@ -12,19 +12,21 @@ namespace HitlSendReply.Modules.Replies.Domain.Services;
 /// </summary>
 public sealed partial class TicketMatcher(ITicketDirectory directory) : ITicketMatcher
 {
-    public Ticket? Match(string from, string subject)
+    public async Task<Ticket?> MatchAsync(string from, string subject, CancellationToken cancellationToken = default)
     {
         var address = from.Trim();
-        var bySender = Languages.SelectMany(directory.For)
-            .FirstOrDefault(t => string.Equals(t.CustomerAddress, address, StringComparison.OrdinalIgnoreCase));
-        if (bySender is not null)
+        foreach (var language in Languages)
         {
-            return bySender;
+            var tickets = await directory.ForAsync(language, cancellationToken);
+            if (tickets.FirstOrDefault(t => string.Equals(t.CustomerAddress, address, StringComparison.OrdinalIgnoreCase)) is { } bySender)
+            {
+                return bySender;
+            }
         }
 
         // Ticket ids are the same in both sample sets; without a known sender, English is assumed.
         return TicketId().Match(subject) is { Success: true } id
-            ? directory.For(Language.En).FirstOrDefault(t => t.Id == id.Value)
+            ? (await directory.ForAsync(Language.En, cancellationToken)).FirstOrDefault(t => t.Id == id.Value)
             : null;
     }
 

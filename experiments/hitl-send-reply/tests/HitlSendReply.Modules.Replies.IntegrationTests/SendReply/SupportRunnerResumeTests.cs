@@ -37,7 +37,7 @@ public class SupportRunnerResumeTests
         Assert.Equal(Risky, review.Text);
         Assert.Equal("li.wang@example.com", review.Recipient);
         Assert.Equal(PolicyOutcome.NeedsHuman, review.Decision.Outcome);
-        Assert.Empty(pipeline.Gateway.Sent);
+        Assert.Empty(await pipeline.Gateway.SentAsync());
     }
 
     [Fact]
@@ -49,8 +49,8 @@ public class SupportRunnerResumeTests
         await pipeline.Runner.ResumeAsync(run, run.PendingReviews[0].CallId, HumanVerdict.Approve("reviewer@test"));
 
         Assert.Equal(ReplyRunStatus.Completed, run.Status);
-        Assert.Equal(Risky, Assert.Single(pipeline.Gateway.Sent).Text);
-        Assert.Contains(pipeline.Audit.Entries, e => e.Event == "sent" && e.Actor == "reviewer@test");
+        Assert.Equal(Risky, Assert.Single(await pipeline.Gateway.SentAsync()).Text);
+        Assert.Contains(await pipeline.Audit.EntriesAsync(), e => e.Event == "sent" && e.Actor == "reviewer@test");
     }
 
     [Fact]
@@ -65,7 +65,7 @@ public class SupportRunnerResumeTests
         var rewrite = Assert.Single(run.PendingReviews);
         Assert.Equal(Safe, rewrite.Text);
         Assert.Equal(PolicyStage.PriorRejection, rewrite.Decision.Stage);
-        Assert.Empty(pipeline.Gateway.Sent);
+        Assert.Empty(await pipeline.Gateway.SentAsync());
     }
 
     [Fact]
@@ -77,9 +77,9 @@ public class SupportRunnerResumeTests
         await pipeline.Runner.ResumeAsync(run, run.PendingReviews[0].CallId, HumanVerdict.Edit("reviewer@test", Safe));
 
         Assert.Equal(ReplyRunStatus.Completed, run.Status);
-        Assert.Equal(Safe, Assert.Single(pipeline.Gateway.Sent).Text);
-        Assert.Contains(pipeline.Audit.Entries, e => e.Event == "human-edited" && e.Actor == "reviewer@test");
-        Assert.Contains(pipeline.Audit.Entries, e => e.Event == "sent" && e.Actor == "reviewer@test");
+        Assert.Equal(Safe, Assert.Single(await pipeline.Gateway.SentAsync()).Text);
+        Assert.Contains(await pipeline.Audit.EntriesAsync(), e => e.Event == "human-edited" && e.Actor == "reviewer@test");
+        Assert.Contains(await pipeline.Audit.EntriesAsync(), e => e.Event == "sent" && e.Actor == "reviewer@test");
     }
 
     [Fact]
@@ -95,7 +95,7 @@ public class SupportRunnerResumeTests
         Assert.Equal($"Runs.EditRefused.{PolicyStage.Facts}", refused.Error.Code);
         Assert.Equal(ReplyRunStatus.AwaitingReview, run.Status);
         Assert.Equal(callId, Assert.Single(run.PendingReviews).CallId);
-        Assert.Empty(pipeline.Gateway.Sent);
+        Assert.Empty(await pipeline.Gateway.SentAsync());
     }
 
     [Fact]
@@ -107,7 +107,7 @@ public class SupportRunnerResumeTests
 
         Assert.Equal(ReplyRunStatus.Completed, run.Status);
         Assert.Empty(run.PendingReviews);
-        Assert.Equal(Verified, Assert.Single(pipeline.Gateway.Sent).Text);
+        Assert.Equal(Verified, Assert.Single(await pipeline.Gateway.SentAsync()).Text);
     }
 
     [Fact]
@@ -118,7 +118,7 @@ public class SupportRunnerResumeTests
 
         await Assert.ThrowsAsync<InvalidOperationException>(() =>
             pipeline.Runner.ResumeAsync(run, "not-a-call", HumanVerdict.Approve("reviewer@test")));
-        Assert.Empty(pipeline.Gateway.Sent);
+        Assert.Empty(await pipeline.Gateway.SentAsync());
     }
 
     [Fact]
@@ -131,6 +131,6 @@ public class SupportRunnerResumeTests
 
         await Assert.ThrowsAsync<InvalidOperationException>(() =>
             pipeline.Runner.ResumeAsync(run, callId, HumanVerdict.Approve("reviewer@test")));
-        Assert.Single(pipeline.Gateway.Sent);
+        Assert.Single(await pipeline.Gateway.SentAsync());
     }
 }

@@ -12,11 +12,9 @@ namespace HitlSendReply.Modules.Replies.Application.Publishing.CheckEdit;
 /// </summary>
 internal sealed class CheckEditQueryHandler(IPublishPolicy policy) : IQueryHandler<CheckEditQuery, HumanVerdict>
 {
-    public Task<Result<HumanVerdict>> Handle(CheckEditQuery query, CancellationToken cancellationToken) =>
-        Task.FromResult(Check(query.Prompt, query.Verdict));
-
-    private Result<HumanVerdict> Check(ApprovalPrompt prompt, HumanVerdict verdict)
+    public async Task<Result<HumanVerdict>> Handle(CheckEditQuery query, CancellationToken cancellationToken)
     {
+        var (prompt, verdict) = (query.Prompt, query.Verdict);
         if (verdict.EditedText is not { } edited)
         {
             return verdict;
@@ -27,7 +25,7 @@ internal sealed class CheckEditQueryHandler(IPublishPolicy policy) : IQueryHandl
             return HumanVerdict.Approve(verdict.Reviewer);
         }
 
-        return policy.CheckHumanEdit(ProposedReply.Create(prompt.TicketId, edited)) is { } refused
+        return await policy.CheckHumanEditAsync(ProposedReply.Create(prompt.TicketId, edited), cancellationToken) is { } refused
             ? Result.Failure<HumanVerdict>(RunErrors.EditRefused(refused))
             : verdict;
     }

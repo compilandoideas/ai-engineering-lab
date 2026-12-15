@@ -20,37 +20,37 @@ internal sealed class SendReplyCommandHandler(
     IAuditLog audit)
     : ICommandHandler<SendReplyCommand, string>
 {
-    public Task<Result<string>> Handle(SendReplyCommand command, CancellationToken cancellationToken) =>
-        Task.FromResult<Result<string>>(Send(command.TicketId, command.Text, command.CallId));
-
-    private string Send(string ticketId, string text, string? callId)
+    public async Task<Result<string>> Handle(SendReplyCommand command, CancellationToken cancellationToken)
     {
+        var (ticketId, text, callId) = (command.TicketId, command.Text, command.CallId);
         var key = ReplyKey.For(ticketId, text);
-        var ticket = tickets.Find(ticketId);
+        var ticket = await tickets.FindAsync(ticketId, cancellationToken);
 
         if (ticket is null)
         {
-            audit.Record("send-refused", callId, ticketId, key.TextHash, reason: "Unknown ticket.");
+            await audit.RecordAsync("send-refused", callId, ticketId, key.TextHash, reason: "Unknown ticket.",
+                cancellationToken: cancellationToken);
             return "NOT SENT: unknown ticket.";
         }
 
         // Defense in depth: the agent framework already gated this call, but the send itself only
         // publishes text that the policy or a named human authorized, byte for byte.
-        if (!ledger.TryGetAuthorizer(key, out var authorizedBy))
+        if (await ledger.FindAuthorizerAsync(key, cancellationToken) is not { } authorizedBy)
         {
-            audit.Record("send-refused", callId, ticketId, key.TextHash, ticket.CustomerAddress, ticket.Channel.ToString(),
-                reason: "This exact text was not authorized.");
+            await audit.RecordAsync("send-refused", callId, ticketId, key.TextHash, ticket.CustomerAddress, ticket.Channel.ToString(),
+                reason: "This exact text was not authorized.", cancellationToken: cancellationToken);
             return "NOT SENT: this exact text was not authorized.";
         }
 
-        if (!gateway.TrySend(key, ticket.CustomerAddress, ticket.Channel, text))
+        if (!await gateway.TrySendAsync(key, ticket.CustomerAddress, ticket.Channel, text, cancellationToken))
         {
-            audit.Record("send-duplicate", callId, ticketId, key.TextHash, ticket.CustomerAddress, ticket.Channel.ToString(),
-                reason: "Idempotency key already used.", actor: authorizedBy);
+            await audit.RecordAsync("send-duplicate", callId, ticketId, key.TextHash, ticket.CustomerAddress, ticket.Channel.ToString(),
+                reason: "Idempotency key already used.", actor: authorizedBy, cancellationToken: cancellationToken);
             return "NOT SENT: this reply was already sent.";
         }
 
-        audit.Record("sent", callId, ticketId, key.TextHash, ticket.CustomerAddress, ticket.Channel.ToString(), actor: authorizedBy);
+        await audit.RecordAsync("sent", callId, ticketId, key.TextHash, ticket.CustomerAddress, ticket.Channel.ToString(),
+            actor: authorizedBy, cancellationToken: cancellationToken);
         return $"SENT to the customer via {ticket.Channel}.";
     }
 }

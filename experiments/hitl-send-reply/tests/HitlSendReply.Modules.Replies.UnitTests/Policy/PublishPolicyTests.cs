@@ -53,7 +53,7 @@ public class PublishPolicyTests
     {
         var (policy, gateway) = Create(ScriptedJudge.AlwaysClear());
         var request = ProposedReply.Create("T-1001", SafeText);
-        gateway.TrySend(request.Key, "ana.perez@example.com", Channel.Email, SafeText);
+        await gateway.TrySendAsync(request.Key, "ana.perez@example.com", Channel.Email, SafeText);
 
         var decision = await policy.EvaluateAsync(request);
 

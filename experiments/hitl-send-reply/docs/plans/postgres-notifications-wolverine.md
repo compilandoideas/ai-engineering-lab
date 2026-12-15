@@ -25,6 +25,7 @@ done, fill in **Final Recap** and **Deployment Plan**.
 - Asunto del correo: `Re: <asunto del email original>` (el asunto se guarda en el run).
 - Reintentos SMTP: política de Wolverine, 3 intentos con espera creciente; después, `Failed`.
 - Remitente: `support@example.com`.
+- Fase 2 (decidido 2026-12-15): ports de Replies **async** (estilo Evently); EF con **`IDbContextFactory` por operación** (cada store abre un contexto corto y guarda al instante; el agente MAF puede llamar herramientas en paralelo y un DbContext no es thread-safe), **sin `IUnitOfWork`**; `GET /api/runs/{id}` lee el run **desde la base** aunque la sesión se haya perdido (el run guarda modo y escenario; la auditoría se lee de la base), revisar sin sesión sigue en 409; la pasarela tiene **su tabla `sent_replies`** (índice único run+ticket+hash) y el run guarda su copia de enviados y pendientes en **jsonb**.
 - Commits y push solo cuando el usuario lo pida. Records con un parámetro por línea. Comentarios y docs en español neutro/chileno o inglés como el resto del código (el código y los comentarios existentes están en inglés).
 
 ## Phase 1: Aspire: base `hitl`, Mailpit y schema `mailbox`
@@ -51,7 +52,7 @@ Status: Complete
 - Ojo: en esta máquina hay otros contenedores postgres/mailpit de otros proyectos; el nuestro es el que monta el volumen `hitl-send-reply-postgres` (`docker ps -q --filter volume=hitl-send-reply-postgres`). El password está en `POSTGRES_PASSWORD` del contenedor.
 
 ## Phase 2: Replies persistido en Postgres (EF Core)
-Status: Not started
+Status: In progress
 
 - [ ] Paquetes en Replies.Infrastructure: `Npgsql.EntityFrameworkCore.PostgreSQL`, `EFCore.NamingConventions` (snake_case), `Microsoft.EntityFrameworkCore.Design` en el proyecto de arranque de migraciones.
 - [ ] `Infrastructure/Database/RepliesDbContext` con `HasDefaultSchema("replies")`, historial de migraciones en `replies`, y `IEntityTypeConfiguration<>` por tabla en `Infrastructure/Database/Configurations/` (estilo Evently).
@@ -59,7 +60,9 @@ Status: Not started
 - [ ] Siembra de tickets con `HasData` desde `SampleTickets` (inglés y español) en la migración inicial `InitialReplies`.
 - [ ] Repositorios EF en las carpetas existentes (`Infrastructure/Repositories`, `Approval`, `Audit`, `Gateway`, `Runs`): `EfRunRepository`, `EfTicketRepository`, `EfReviewHistory`, `EfApprovalLedger`, `EfAuditLog`, `EfReplyGateway`, `EfInboundEmailLog`. Todos filtran por `RunContext.RunId` donde corresponda.
 - [ ] `RunContext` gana `RunId`; `Pipeline.Create` lo fija al abrir el scope.
-- [ ] `IUnitOfWork` en Application (como Milan/Evently) y `SaveChangesAsync` al final de cada command handler que escribe; `EfReplyGateway.TrySend` se apoya en el índice único para no duplicar.
+- [x] Ports async (antes de EF, todo aún en memoria): `IRunRepository` (`FindAsync`, `AddAsync`, `UpdateAsync`), `ITicketRepository.FindAsync`, `ITicketDirectory.ForAsync`, `IApprovalLedger`, `IReviewHistory`, `IReplyGateway`, `IAuditLog`, `IInboundEmailLog`; `PublishPolicy` y handlers ajustados; suites verdes.
+- [ ] Cada store EF usa `IDbContextFactory<RepliesDbContext>` y guarda en la misma operación (sin `IUnitOfWork`); `EfReplyGateway.TrySendAsync` se apoya en el índice único para no duplicar.
+- [ ] `Run` guarda `Mode` y `Scenario`; `PendingReviews` y `Sent` del run en jsonb. `GetRun` arma el DTO desde el run y la auditoría guardada, con o sin sesión activa.
 - [ ] `DependencyInjection.AddRepliesModule(configuration)`: con connection string `hitl` registra los adapters EF; sin ella, los en memoria (tests unitarios y evals siguen sin Docker). Migración aplicada al arrancar la API (igual que la Web).
 - [ ] `IActiveRuns` sigue en memoria (sesión MAF).
 - [ ] Prueba de arquitectura: Application y Domain no referencian `Microsoft.EntityFrameworkCore`.

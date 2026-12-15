@@ -6,5 +6,5 @@ namespace HitlSendReply.Modules.Replies.Domain.Abstractions.Services;
 public interface ITicketMatcher
 {
     /// <returns>Null when neither the sender nor the subject points to a ticket.</returns>
-    Ticket? Match(string from, string subject);
+    Task<Ticket?> MatchAsync(string from, string subject, CancellationToken cancellationToken = default);
 }

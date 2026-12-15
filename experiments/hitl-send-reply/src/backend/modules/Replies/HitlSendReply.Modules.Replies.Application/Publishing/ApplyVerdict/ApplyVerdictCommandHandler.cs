@@ -31,17 +31,17 @@ internal sealed class ApplyVerdictCommandHandler(
             return new AgentAnswer(false, await SendEditAsync(prompt, reply, verdict, text, cancellationToken));
         }
 
-        audit.Record(verdict.Approved ? "human-approved" : "human-rejected", prompt.CallId, reply.TicketId, reply.Key.TextHash,
+        await audit.RecordAsync(verdict.Approved ? "human-approved" : "human-rejected", prompt.CallId, reply.TicketId, reply.Key.TextHash,
             prompt.Recipient, prompt.Channel.ToString(), verdict.Approved ? "Approved" : "Rejected",
-            prompt.Decision.Stage.ToString(), verdict.Reason, verdict.Reviewer);
+            prompt.Decision.Stage.ToString(), verdict.Reason, verdict.Reviewer, cancellationToken);
 
         if (verdict.Approved)
         {
-            ledger.Authorize(reply.Key, verdict.Reviewer);
+            await ledger.AuthorizeAsync(reply.Key, verdict.Reviewer, cancellationToken);
         }
         else
         {
-            reviews.RecordRejection(reply.Key, verdict.Reason);
+            await reviews.RecordRejectionAsync(reply.Key, verdict.Reason, cancellationToken);
         }
 
         return new AgentAnswer(verdict.Approved, verdict.Reason);
@@ -58,10 +58,10 @@ internal sealed class ApplyVerdictCommandHandler(
         CancellationToken cancellationToken)
     {
         var edited = ProposedReply.Create(reply.TicketId, text);
-        audit.Record("human-edited", prompt.CallId, reply.TicketId, edited.Key.TextHash, prompt.Recipient, prompt.Channel.ToString(),
-            "Edited", prompt.Decision.Stage.ToString(), verdict.Reason, verdict.Reviewer);
-        reviews.RecordRejection(reply.Key, "Replaced by the reviewer's edited text.");
-        ledger.Authorize(edited.Key, verdict.Reviewer);
+        await audit.RecordAsync("human-edited", prompt.CallId, reply.TicketId, edited.Key.TextHash, prompt.Recipient, prompt.Channel.ToString(),
+            "Edited", prompt.Decision.Stage.ToString(), verdict.Reason, verdict.Reviewer, cancellationToken);
+        await reviews.RecordRejectionAsync(reply.Key, "Replaced by the reviewer's edited text.", cancellationToken);
+        await ledger.AuthorizeAsync(edited.Key, verdict.Reviewer, cancellationToken);
         var result = (await sender.Handle(new SendReplyCommand(reply.TicketId, text, prompt.CallId), cancellationToken)).Value;
         return $"The reviewer edited your reply and sent their version ({result}). Do not send another reply.";
     }

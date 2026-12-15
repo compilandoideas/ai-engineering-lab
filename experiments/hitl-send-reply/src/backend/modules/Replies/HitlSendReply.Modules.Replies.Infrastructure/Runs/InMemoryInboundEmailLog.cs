@@ -8,21 +8,27 @@ public sealed class InMemoryInboundEmailLog : IInboundEmailLog
 {
     private readonly Dictionary<string, InboundEmailResult> _handled = [];
 
-    // One lock: registering is quick and synchronous, so "first delivery wins" is exact.
-    private readonly Lock _gate = new();
+    // One gate: "first delivery wins" is exact, and registering only adds the run (the agent starts in the background).
+    private readonly SemaphoreSlim _gate = new(1, 1);
 
-    public InboundEmailResult GetOrRegister(string emailId, Func<InboundEmailResult> register, out bool duplicate)
+    public async Task<(InboundEmailResult Result, bool Duplicate)> GetOrRegisterAsync(
+        string emailId,
+        Func<Task<InboundEmailResult>> register,
+        CancellationToken cancellationToken = default)
     {
-        lock (_gate)
+        await _gate.WaitAsync(cancellationToken);
+        try
         {
             if (_handled.TryGetValue(emailId, out var first))
             {
-                duplicate = true;
-                return first;
+                return (first, true);
             }
 
-            duplicate = false;
-            return _handled[emailId] = register();
+            return (_handled[emailId] = await register(), false);
+        }
+        finally
+        {
+            _gate.Release();
         }
     }
 }

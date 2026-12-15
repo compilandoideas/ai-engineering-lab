@@ -26,29 +26,34 @@ public sealed class ActiveRun(RunSession session)
 
     /// <summary>
     /// Starts the agent in the background. The run records where it stopped (or why it failed), and
-    /// <paramref name="publish"/> then dispatches the events it raised.
+    /// <paramref name="settle"/> then saves it and dispatches the events it raised.
     /// </summary>
-    public void StartInBackground(Run run, Func<Task<IReplyRun>> start, Action<Exception> onFailure, Func<Run, Task>? publish = null) =>
+    public void StartInBackground(Run run, Func<Task<IReplyRun>> start, Action<Exception> onFailure, Func<Run, Task> settle) =>
         Started = Task.Run(async () =>
         {
             await Gate.WaitAsync();
             try
             {
-                _agentRun = await start();
-                Sync(run);
-                if (publish is not null)
+                try
                 {
-                    await publish(run);
+                    _agentRun = await start();
+                    await SyncAsync(run);
                 }
+                catch (Exception ex)
+                {
+                    // Nobody awaits this task: the failure is kept on the run, where GET /api/runs shows it.
+                    if (_agentRun is null)
+                    {
+                        run.Fail(ex.Message);
+                    }
+
+                    onFailure(ex);
+                }
+
+                await settle(run);
             }
             catch (Exception ex)
             {
-                // Nobody awaits this task: the failure is kept on the run, where GET /api/runs shows it.
-                if (_agentRun is null)
-                {
-                    run.Fail(ex.Message);
-                }
-
                 onFailure(ex);
             }
             finally
@@ -58,13 +63,17 @@ public sealed class ActiveRun(RunSession session)
         });
 
     /// <summary>Copies where the agent stopped, and what the reply gateway delivered, onto the run.</summary>
-    public void Sync(Run run)
+    public async Task SyncAsync(Run run, CancellationToken cancellationToken = default)
     {
         if (_agentRun is not { } agent)
         {
             return;
         }
 
-        run.Advance(agent.Status == ReplyRunStatus.AwaitingReview, agent.PendingReviews, agent.FinalText, Session.Gateway.Sent);
+        run.Advance(
+            agent.Status == ReplyRunStatus.AwaitingReview,
+            agent.PendingReviews,
+            agent.FinalText,
+            await Session.Gateway.SentAsync(cancellationToken));
     }
 }

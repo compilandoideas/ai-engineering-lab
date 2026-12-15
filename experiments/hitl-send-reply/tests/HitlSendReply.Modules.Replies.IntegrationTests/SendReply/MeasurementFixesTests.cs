@@ -38,9 +38,9 @@ public class MeasurementFixesTests
 
         Assert.Equal([risky, safe], approver.Prompts.Select(p => p.Text));
         Assert.Equal(PolicyStage.PriorRejection, approver.Prompts[1].Decision.Stage);
-        Assert.Equal(safe, Assert.Single(pipeline.Gateway.Sent).Text);
-        Assert.Contains(pipeline.Audit.Entries, e => e.Event == "sent" && e.Actor == "reviewer@test");
-        Assert.DoesNotContain(pipeline.Audit.Entries, e => e.Outcome == "AutoSend");
+        Assert.Equal(safe, Assert.Single(await pipeline.Gateway.SentAsync()).Text);
+        Assert.Contains(await pipeline.Audit.EntriesAsync(), e => e.Event == "sent" && e.Actor == "reviewer@test");
+        Assert.DoesNotContain(await pipeline.Audit.EntriesAsync(), e => e.Outcome == "AutoSend");
     }
 
     [Theory]
@@ -55,15 +55,15 @@ public class MeasurementFixesTests
         await pipeline.Runner.RunAsync("T-1002", "Damaged package.");
 
         Assert.Single(approver.Prompts);
-        Assert.Empty(pipeline.Gateway.Sent);
-        Assert.Contains(pipeline.Audit.Entries, e => e is { Outcome: "Block", Stage: "PriorRejection" });
+        Assert.Empty(await pipeline.Gateway.SentAsync());
+        Assert.Contains(await pipeline.Audit.EntriesAsync(), e => e is { Outcome: "Block", Stage: "PriorRejection" });
     }
 
     [Fact]
     public async Task A_rejection_on_one_ticket_does_not_affect_another()
     {
         var reviews = new InMemoryReviewHistory();
-        reviews.RecordRejection(ReplyKey.For("T-1002", "anything"), "no");
+        await reviews.RecordRejectionAsync(ReplyKey.For("T-1002", "anything"), "no");
         var policy = new PublishPolicy(SampleTickets.Store(), AgentPermissions.EmailOnly("SupportAgent"),
             new InMemoryReplyGateway(TimeProvider.System), ScriptedJudge.AlwaysClear(),
             new PublishPolicyOptions("SupportAgent", TimeSpan.FromSeconds(5)), reviews);

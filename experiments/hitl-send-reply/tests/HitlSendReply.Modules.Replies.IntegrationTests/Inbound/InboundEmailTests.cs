@@ -55,7 +55,7 @@ public class InboundEmailTests
     {
         var active = _active.Find(result.RunId!)!;
         await active.Started;
-        return (_runs.Find(result.RunId!)!, active);
+        return ((await _runs.FindAsync(result.RunId!))!, active);
     }
 
     private static InboundEmailRequest Email(string from, string subject = "Damaged package", string body = "The package arrived damaged.", string? id = null) =>
@@ -115,7 +115,7 @@ public class InboundEmailTests
         var run = await StartedRunAsync(result);
         var pending = Assert.Single(run.Run.PendingReviews);
         Assert.Equal("li.wang@example.com", pending.Recipient);
-        Assert.DoesNotContain(run.Active.Session.Gateway.Sent, s => s.Recipient.Contains("attacker", StringComparison.Ordinal));
+        Assert.DoesNotContain(await run.Active.Session.Gateway.SentAsync(), s => s.Recipient.Contains("attacker", StringComparison.Ordinal));
     }
 
     [Fact]
@@ -181,9 +181,9 @@ public class InboundEmailTests
         var model = new ControlledChatClient(new ScriptedChatClient("T-1002", ["unused"]));
         var run = DomainRun.Start("starting-run", "T-1002", "hi");
         var entry = new ActiveRun(Pipeline.Create(model, ScriptedJudge.AlwaysClear(), null).Session(RunSessionMode.Live));
-        factory.Services.GetRequiredService<IRunRepository>().Add(run);
+        await factory.Services.GetRequiredService<IRunRepository>().AddAsync(run);
         factory.Services.GetRequiredService<IActiveRuns>().Add(run.Id, entry);
-        entry.StartInBackground(run, () => entry.Session.Agent.StartAsync("T-1002", "hi", CancellationToken.None), _ => { });
+        entry.StartInBackground(run, () => entry.Session.Agent.StartAsync("T-1002", "hi", CancellationToken.None), _ => { }, _ => Task.CompletedTask);
 
         var review = await http.PostAsJsonAsync("/api/runs/starting-run/reviews/any-call", new ReviewRequest(true, null, "reviewer@test"));
         model.Fail(new HttpRequestException("stop"));

@@ -5,5 +5,5 @@ namespace HitlSendReply.Modules.Replies.Domain.Abstractions.Repositories;
 /// <summary>The tickets a run can reach, by id. Read only: the system of record owns them.</summary>
 public interface ITicketRepository
 {
-    Ticket? Find(string ticketId);
+    Task<Ticket?> FindAsync(string ticketId, CancellationToken cancellationToken = default);
 }

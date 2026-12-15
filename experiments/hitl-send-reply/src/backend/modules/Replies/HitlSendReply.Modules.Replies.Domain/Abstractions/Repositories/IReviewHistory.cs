@@ -8,9 +8,9 @@ namespace HitlSendReply.Modules.Replies.Domain.Abstractions.Repositories;
 /// </summary>
 public interface IReviewHistory
 {
-    void RecordRejection(ReplyKey key, string reason);
+    Task RecordRejectionAsync(ReplyKey key, string reason, CancellationToken cancellationToken = default);
 
-    bool WasRejected(ReplyKey key);
+    Task<bool> WasRejectedAsync(ReplyKey key, CancellationToken cancellationToken = default);
 
-    bool HasRejection(string ticketId);
+    Task<bool> HasRejectionAsync(string ticketId, CancellationToken cancellationToken = default);
 }

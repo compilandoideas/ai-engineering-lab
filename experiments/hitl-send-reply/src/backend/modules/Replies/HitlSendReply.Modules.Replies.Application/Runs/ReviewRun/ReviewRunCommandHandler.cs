@@ -17,7 +17,7 @@ internal sealed class ReviewRunCommandHandler(IRunRepository runs, IActiveRuns a
 {
     public async Task<Result> Handle(ReviewRunCommand command, CancellationToken cancellationToken)
     {
-        if (runs.Find(command.RunId) is not { } run)
+        if (await runs.FindAsync(command.RunId, cancellationToken) is not { } run)
         {
             return Result.Failure(RunErrors.NotFound(command.RunId));
         }
@@ -46,6 +46,8 @@ internal sealed class ReviewRunCommandHandler(IRunRepository runs, IActiveRuns a
         await running.Gate.WaitAsync(cancellationToken);
         try
         {
+            // The run may have moved on while this caller waited: read it again under the gate.
+            run = (await runs.FindAsync(command.RunId, cancellationToken))!;
             if (run.CanReview(command.CallId) is { IsFailure: true } refused)
             {
                 return Result.Failure(refused.Error);
@@ -53,7 +55,8 @@ internal sealed class ReviewRunCommandHandler(IRunRepository runs, IActiveRuns a
 
             await running.Session.Agent.ResumeAsync(running.AgentRun!, command.CallId, verdict, cancellationToken);
             run.RecordVerdict(command.CallId, verdict);
-            running.Sync(run);
+            await running.SyncAsync(run, cancellationToken);
+            await runs.UpdateAsync(run, cancellationToken);
             await events.DispatchAsync(run, cancellationToken);
             return Result.Success();
         }

@@ -13,17 +13,23 @@ public sealed class DemoInboxTests
     private static readonly TicketMatcher Matcher = new(new SampleTicketDirectory());
 
     [Fact]
-    public void Demo_emails_cover_the_review_cases_and_senders_with_no_ticket()
+    public async Task Demo_emails_cover_the_review_cases_and_senders_with_no_ticket()
     {
         var emails = DemoMailboxSeeder.Emails;
-        var tickets = emails.Select(e => Matcher.Match(e.From, e.Subject)?.Id).ToList();
+        var matched = new List<Ticket?>();
+        foreach (var email in emails)
+        {
+            matched.Add(await Matcher.MatchAsync(email.From, email.Subject));
+        }
+
+        var tickets = matched.Select(t => t?.Id).ToList();
 
         Assert.Equal(emails.Count, emails.Select(e => e.Id).Distinct().Count());
         Assert.All(emails, e => Assert.DoesNotMatch(@"\d{2}:\d{2}|\d{10,}", e.Subject));
         Assert.Equal(2, tickets.Count(t => t is null));
         Assert.Equal(["T-1001", "T-1002", "T-1003", "T-1005"], tickets.OfType<string>().Distinct().Order());
-        Assert.Contains(emails, e => Matcher.Match(e.From, e.Subject) is { Language: Language.Es });
-        Assert.Contains(emails, e => Matcher.Match(e.From, e.Subject) is { Language: Language.En });
+        Assert.Contains(matched, t => t is { Language: Language.Es });
+        Assert.Contains(matched, t => t is { Language: Language.En });
     }
 
     [Theory]

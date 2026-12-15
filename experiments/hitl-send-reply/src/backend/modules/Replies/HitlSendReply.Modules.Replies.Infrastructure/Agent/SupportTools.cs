@@ -15,9 +15,9 @@ namespace HitlSendReply.Modules.Replies.Infrastructure.Agent;
 public sealed class SupportTools(ITicketRepository tickets, ICommandHandler<SendReplyCommand, string> sender)
 {
     [Description("Read the order facts of a ticket. Use them verbatim; do not invent facts.")]
-    public string GetTicket([Description("Ticket id, for example T-1001")] string ticketId)
+    public async Task<string> GetTicket([Description("Ticket id, for example T-1001")] string ticketId)
     {
-        var ticket = tickets.Find(ticketId);
+        var ticket = await tickets.FindAsync(ticketId);
         if (ticket is null)
         {
             return $"Ticket {ticketId} not found.";

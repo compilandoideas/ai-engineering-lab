@@ -27,15 +27,15 @@ internal sealed partial class ReceiveInboundEmailCommandHandler(
     ILogger<ReceiveInboundEmailCommandHandler> logger)
     : ICommandHandler<ReceiveInboundEmailCommand, InboundEmailResult>
 {
-    public Task<Result<InboundEmailResult>> Handle(ReceiveInboundEmailCommand email, CancellationToken cancellationToken)
+    public async Task<Result<InboundEmailResult>> Handle(ReceiveInboundEmailCommand email, CancellationToken cancellationToken)
     {
-        var result = log.GetOrRegister(email.EmailId, () => Register(email), out var duplicate);
-        return Task.FromResult(Result.Success(duplicate ? result with { Status = InboundEmailStatus.Duplicate } : result));
+        var (result, duplicate) = await log.GetOrRegisterAsync(email.EmailId, () => RegisterAsync(email, cancellationToken), cancellationToken);
+        return duplicate ? result with { Status = InboundEmailStatus.Duplicate } : result;
     }
 
-    private InboundEmailResult Register(ReceiveInboundEmailCommand email)
+    private async Task<InboundEmailResult> RegisterAsync(ReceiveInboundEmailCommand email, CancellationToken cancellationToken)
     {
-        if (matcher.Match(email.From, email.Subject) is not { } ticket)
+        if (await matcher.MatchAsync(email.From, email.Subject, cancellationToken) is not { } ticket)
         {
             return new InboundEmailResult(InboundEmailStatus.Unmatched, null, null, "No ticket for this sender or subject.");
         }
@@ -43,13 +43,17 @@ internal sealed partial class ReceiveInboundEmailCommandHandler(
         var session = sessions.Create(ticket);
         var run = Run.Start(Guid.NewGuid().ToString("n"), ticket.Id, email.Body);
         var running = new ActiveRun(session);
-        runs.Add(run);
+        await runs.AddAsync(run, cancellationToken);
         active.Add(run.Id, running);
         running.StartInBackground(
             run,
             () => session.Agent.StartAsync(ticket.Id, email.Body, CancellationToken.None),
             ex => LogStartFailed(run.Id, ticket.Id, ex),
-            started => events.DispatchAsync(started));
+            async started =>
+            {
+                await runs.UpdateAsync(started);
+                await events.DispatchAsync(started);
+            });
         return new InboundEmailResult(InboundEmailStatus.Started, run.Id, ticket.Id, null);
     }
 

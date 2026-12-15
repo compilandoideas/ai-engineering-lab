@@ -7,7 +7,10 @@ public interface IInboundEmailLog
 {
     /// <summary>
     /// Runs <paramref name="register"/> only for an email id not seen before and keeps its result;
-    /// otherwise returns the first result with <paramref name="duplicate"/> set.
+    /// otherwise returns the first result, marked as a duplicate.
     /// </summary>
-    InboundEmailResult GetOrRegister(string emailId, Func<InboundEmailResult> register, out bool duplicate);
+    Task<(InboundEmailResult Result, bool Duplicate)> GetOrRegisterAsync(
+        string emailId,
+        Func<Task<InboundEmailResult>> register,
+        CancellationToken cancellationToken = default);
 }

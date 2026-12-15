@@ -16,7 +16,7 @@ namespace HitlSendReply.Modules.Replies.Application.Runs.GetRun;
 /// </summary>
 internal static class RunDtoMappings
 {
-    public static RunDto ToDto(this Run run, ActiveRun active) =>
+    public static RunDto ToDto(this Run run, ActiveRun active, IReadOnlyList<AuditEntry> audit) =>
         new(
             run.Id,
             ToContract(active.Session.Mode),
@@ -26,7 +26,7 @@ internal static class RunDtoMappings
             ToContract(run.Status),
             run.PendingReviews.Select(ToDto).ToList(),
             run.Sent.Select(ToDto).ToList(),
-            active.Session.Audit.Entries.Select(ToDto).ToList(),
+            audit.Select(ToDto).ToList(),
             run.FinalText,
             run.Error);
 

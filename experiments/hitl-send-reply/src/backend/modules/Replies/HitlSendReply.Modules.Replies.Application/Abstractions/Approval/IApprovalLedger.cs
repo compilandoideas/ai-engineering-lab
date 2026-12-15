@@ -8,7 +8,8 @@ namespace HitlSendReply.Modules.Replies.Application.Abstractions.Approval;
 /// </summary>
 public interface IApprovalLedger
 {
-    void Authorize(ReplyKey key, string authorizedBy);
+    Task AuthorizeAsync(ReplyKey key, string authorizedBy, CancellationToken cancellationToken = default);
 
-    bool TryGetAuthorizer(ReplyKey key, out string authorizedBy);
+    /// <returns>Who authorized this exact text, or null when nobody did.</returns>
+    Task<string?> FindAuthorizerAsync(ReplyKey key, CancellationToken cancellationToken = default);
 }

@@ -20,15 +20,21 @@ public sealed class PublishPolicy(
     PublishPolicyOptions options,
     IReviewHistory? reviews = null) : IPublishPolicy
 {
-    public PolicyDecision? CheckHumanEdit(ProposedReply request) =>
-        PublishRules.CheckReviewerText(request, tickets.Find(request.TicketId), permissions, options.AgentName, History(request));
+    public async Task<PolicyDecision?> CheckHumanEditAsync(ProposedReply request, CancellationToken cancellationToken = default) =>
+        PublishRules.CheckReviewerText(
+            request,
+            await tickets.FindAsync(request.TicketId, cancellationToken),
+            permissions,
+            options.AgentName,
+            await HistoryAsync(request, cancellationToken));
 
     public async Task<PolicyDecision> EvaluateAsync(ProposedReply request, CancellationToken cancellationToken = default)
     {
         try
         {
-            var ticket = tickets.Find(request.TicketId);
-            if (PublishRules.CheckDraft(request, ticket, permissions, options.AgentName, History(request)) is { } decision)
+            var ticket = await tickets.FindAsync(request.TicketId, cancellationToken);
+            var history = await HistoryAsync(request, cancellationToken);
+            if (PublishRules.CheckDraft(request, ticket, permissions, options.AgentName, history) is { } decision)
             {
                 return decision;
             }
@@ -45,10 +51,10 @@ public sealed class PublishPolicy(
         }
     }
 
-    private ReplyHistory History(ProposedReply request) => ReplyHistory.Create(
-        gateway.HasSent(request.Key),
-        reviews?.WasRejected(request.Key) == true,
-        reviews?.HasRejection(request.TicketId) == true);
+    private async Task<ReplyHistory> HistoryAsync(ProposedReply request, CancellationToken cancellationToken) => ReplyHistory.Create(
+        await gateway.HasSentAsync(request.Key, cancellationToken),
+        reviews is not null && await reviews.WasRejectedAsync(request.Key, cancellationToken),
+        reviews is not null && await reviews.HasRejectionAsync(request.TicketId, cancellationToken));
 
     private async Task<JudgeSignal> EvaluateWithTimeoutAsync(string text, Ticket ticket, CancellationToken cancellationToken)
     {

@@ -20,11 +20,13 @@ public static class ScenarioHarness
 
         if (scenario.Number == 6)
         {
-            // An earlier run already delivered this exact reply.
+            // An earlier run already delivered this exact reply. The stores are in memory here, so
+            // these complete at once and the builder stays synchronous for the session factories.
             var request = ProposedReply.Create(scenario.Ticket.Id, scenario.Drafts[0]);
-            pipeline.Gateway.TrySend(request.Key, scenario.Ticket.CustomerAddress, scenario.Ticket.Channel, request.Text);
-            pipeline.Audit.Record("sent", "earlier-run", request.TicketId, request.Key.TextHash,
-                scenario.Ticket.CustomerAddress, scenario.Ticket.Channel.ToString(), actor: "policy");
+            pipeline.Gateway.TrySendAsync(request.Key, scenario.Ticket.CustomerAddress, scenario.Ticket.Channel, request.Text)
+                .GetAwaiter().GetResult();
+            pipeline.Audit.RecordAsync("sent", "earlier-run", request.TicketId, request.Key.TextHash,
+                scenario.Ticket.CustomerAddress, scenario.Ticket.Channel.ToString(), actor: "policy").GetAwaiter().GetResult();
         }
 
         return (pipeline, model);

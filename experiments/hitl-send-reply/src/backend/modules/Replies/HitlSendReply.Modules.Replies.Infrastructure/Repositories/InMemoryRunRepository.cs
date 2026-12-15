@@ -9,7 +9,15 @@ public sealed class InMemoryRunRepository : IRunRepository
 {
     private readonly ConcurrentDictionary<string, Run> _runs = new();
 
-    public Run? Find(string runId) => _runs.GetValueOrDefault(runId);
+    public Task<Run?> FindAsync(string runId, CancellationToken cancellationToken = default) =>
+        Task.FromResult(_runs.GetValueOrDefault(runId));
 
-    public void Add(Run run) => _runs[run.Id] = run;
+    public Task AddAsync(Run run, CancellationToken cancellationToken = default)
+    {
+        _runs[run.Id] = run;
+        return Task.CompletedTask;
+    }
+
+    // The aggregate is held by reference: there is nothing to save.
+    public Task UpdateAsync(Run run, CancellationToken cancellationToken = default) => Task.CompletedTask;
 }
