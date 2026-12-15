@@ -95,7 +95,8 @@ Notifications module has the same five projects. Where the data lives and how ev
   `IntegrationEvents` project, the only one another module may reference; `ReplySentIntegrationEvent`
   is published by the `ReplySent` domain event handler. `Common.Infrastructure` holds the event bus
   (Wolverine, with its outbox and inbox in Postgres) and registers the handlers of every module (they
-  go in the consuming module's Presentation, on `IIntegrationEventHandler<T>`, never on Wolverine).
+  go in the consuming module's `Presentation/Consumers`, on `IIntegrationEventHandler<T>`, never on
+  Wolverine).
 - Where a class goes between Presentation and Infrastructure is explained in the section below.
 - Tests sit in a flat `tests/` folder, one project per module and kind, named
   `HitlSendReply.Modules.<Module>.<Kind>` (the layout of dotnet/eShop): `UnitTests` (no host),
@@ -149,8 +150,8 @@ In this repository:
 | Class | What it does | Layer |
 | --- | --- | --- |
 | `Runs/RunsEndpoints` | Maps an HTTP request to `ReviewRunCommand` (and the other use cases) | Presentation |
-| `Runs/EmailDeliveredIntegrationEventHandler` | Maps Notifications' event to `MarkDeliveryCommand` | Presentation |
-| `Deliveries/ReplySentIntegrationEventHandler` | Maps Replies' event to `QueueDeliveryCommand`, then `SendDeliveryCommand` | Presentation |
+| `Consumers/EmailDeliveredIntegrationEventHandler` | Maps Notifications' event to `MarkDeliveryCommand` | Presentation |
+| `Consumers/ReplySentIntegrationEventHandler` | Maps Replies' event to `QueueDeliveryCommand`, then `SendDeliveryCommand` | Presentation |
 | `EventBus/IntegrationEventMessageHandler<T>` | The one class Wolverine knows: takes the message from the durable queue and calls the module's handler | Common.Infrastructure |
 | `Repositories/RunRepository` | Implements `IRunRepository` with EF Core and the outbox | Infrastructure |
 | `Gateway/SmtpEmailSender` | Implements `IEmailSender` with MailKit | Infrastructure |

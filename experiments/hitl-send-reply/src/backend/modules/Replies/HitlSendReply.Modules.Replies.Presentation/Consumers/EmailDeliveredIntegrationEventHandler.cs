@@ -4,23 +4,22 @@ using HitlSendReply.Common.Application.Messaging;
 using HitlSendReply.Modules.Notifications.IntegrationEvents;
 using HitlSendReply.Modules.Replies.Application.Runs.MarkDelivery;
 
-namespace HitlSendReply.Modules.Replies.Presentation.Runs;
+namespace HitlSendReply.Modules.Replies.Presentation.Consumers;
 
 /// <summary>
-/// Every attempt to deliver a reply failed: the run shows it as failed, with the reason. A failure to record it throws, so the event bus retries.
+/// The email with a reply reached the mail server: the run shows the reply as delivered. A failure to record it throws, so the event bus retries.
 /// </summary>
-internal sealed class EmailFailedIntegrationEventHandler(ICommandHandler<MarkDeliveryCommand> markDelivery)
-    : IntegrationEventHandler<EmailFailedIntegrationEvent>
+internal sealed class EmailDeliveredIntegrationEventHandler(ICommandHandler<MarkDeliveryCommand> markDelivery)
+    : IntegrationEventHandler<EmailDeliveredIntegrationEvent>
 {
-    public override async Task Handle(EmailFailedIntegrationEvent integrationEvent, CancellationToken cancellationToken = default)
+    public override async Task Handle(EmailDeliveredIntegrationEvent integrationEvent, CancellationToken cancellationToken = default)
     {
         var marked = await markDelivery.Handle(
             new MarkDeliveryCommand(
                 integrationEvent.RunId,
                 integrationEvent.TicketId,
                 integrationEvent.TextHash,
-                Delivered: false,
-                Error: integrationEvent.Error),
+                Delivered: true),
             cancellationToken);
         if (marked.IsFailure)
         {

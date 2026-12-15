@@ -115,7 +115,7 @@ Replies     Run.Advance records the sent reply (Queued) and raises ReplySentDoma
               ▼
 Wolverine   inbox, durable local queue; a handler that throws is retried after 0.5 s, 2 s, 5 s
               ▼
-Notifications  ReplySentIntegrationEventHandler (Presentation/Deliveries), email channel only:
+Notifications  ReplySentIntegrationEventHandler (Presentation/Consumers), email channel only:
               QueueDelivery: Delivery Queued, unique (run, ticket, text hash): a repeat finds it
               SendDelivery:  SMTP (MailKit, STARTTLS unless it is Mailpit), from support@example.com,
                              subject "Re: <subject of the email>", body as text and HTML from the
@@ -124,7 +124,7 @@ Notifications  ReplySentIntegrationEventHandler (Presentation/Deliveries), email
                              ok ──► Delivered            refused ──► attempt counted; the third ──► Failed
               DeliveryRepository commits the delivery with EmailDelivered / EmailFailedIntegrationEvent
               ▼
-Replies     Email{Delivered,Failed}IntegrationEventHandler (Presentation/Runs) ──► MarkDeliveryCommand:
+Replies     Email{Delivered,Failed}IntegrationEventHandler (Presentation/Consumers) ──► MarkDeliveryCommand:
               waits for the run's gate if this process still drives it, then Run.RecordDelivery
               (the first report stands) and saves; the run's sent replies live in replies.runs.sent (jsonb)
               ▼
@@ -190,8 +190,8 @@ src/backend/modules/Replies/      the Replies module, one project per layer (Hit
   .Presentation/    one internal sealed IEndpoint per aggregate, in the folder the aggregate has in Application
                     (PresentationTests checks it): Runs/RunsEndpoints (ReceiveInboundEmail, GetRun, ReviewRun),
                     Tickets/TicketsEndpoints (ListTickets); a route group per class sets the prefix and the
-                    tag; Tags, one per aggregate (Runs, Tickets). Handlers of other modules'
-                    integration events, in the folder of the aggregate they act on: Runs/EmailDelivered- and
+                    tag; Tags, one per aggregate (Runs, Tickets). Consumers/: what the module takes from
+                    the queue, other modules' integration events: EmailDelivered- and
                     EmailFailedIntegrationEventHandler (send MarkDelivery)
   .IntegrationEvents/ what the module tells other modules (ReplySentIntegrationEvent); plain data, the only
                     project of the module another module may reference
@@ -205,7 +205,7 @@ src/backend/modules/Notifications/ the Notifications module, the same five proje
                     ReplyEmail: the message from the Scriban templates in Templates/, a text and an HTML
                     layout (tables and inline styles, for mail clients) and the words of each language,
                     the reply escaped; SmtpOptions: STARTTLS by default, plain text only for Mailpit), DependencyInjection.cs
-  .Presentation/    Deliveries/ReplySentIntegrationEventHandler: queues the delivery, then sends it
+  .Presentation/    Consumers/ReplySentIntegrationEventHandler: queues the delivery, then sends it
   .IntegrationEvents/ EmailDeliveredIntegrationEvent, EmailFailedIntegrationEvent
 src/shared/HitlSendReply.Contracts/  request and response records shared by the API and the UI, one folder per module
                                      (Replies/InboundEmails, Runs, Tickets), one type per file; references nothing

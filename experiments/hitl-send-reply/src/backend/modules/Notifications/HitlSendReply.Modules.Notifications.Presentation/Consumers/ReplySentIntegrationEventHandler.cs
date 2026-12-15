@@ -6,7 +6,7 @@ using HitlSendReply.Modules.Notifications.Application.Deliveries.SendDelivery;
 using HitlSendReply.Modules.Notifications.Domain.Deliveries;
 using HitlSendReply.Modules.Replies.IntegrationEvents;
 
-namespace HitlSendReply.Modules.Notifications.Presentation.Deliveries;
+namespace HitlSendReply.Modules.Notifications.Presentation.Consumers;
 
 /// <summary>
 /// A reply sent by the Replies module becomes an email: queued first (saved, so its state is known

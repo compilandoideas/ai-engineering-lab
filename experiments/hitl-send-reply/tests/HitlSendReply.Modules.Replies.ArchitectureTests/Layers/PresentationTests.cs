@@ -9,8 +9,8 @@ namespace HitlSendReply.Modules.Replies.ArchitectureTests.Layers;
 /// <summary>
 /// One endpoint class per aggregate (RunsEndpoints, TicketsEndpoints): internal and sealed, in the
 /// folder the aggregate has in Application (Presentation/Runs for Application/Runs), with one route
-/// per use case. What the module answers to (other modules' integration events) follows the same
-/// rules, in the folder of the aggregate it acts on.
+/// per use case. What the module takes from the queue (other modules' integration events) sits apart,
+/// in Presentation/Consumers: internal and sealed too, and nothing else in that folder.
 /// </summary>
 public class PresentationTests
 {
@@ -60,17 +60,19 @@ public class PresentationTests
     }
 
     [Fact]
-    public void Each_integration_event_handler_sits_in_an_aggregate_folder_Application_has()
+    public void Integration_event_handlers_sit_in_Consumers_and_only_they_do()
     {
+        // Consumers/ is what the module takes from the queue; the aggregate folders are what it serves over HTTP.
         var handlers = Presentation.GetTypes()
             .Where(type => typeof(IIntegrationEventHandler).IsAssignableFrom(type) && type is { IsClass: true, IsAbstract: false })
             .ToList();
+        var inConsumers = Presentation.GetTypes()
+            .Where(type => type.Namespace == $"{PresentationRoot}Consumers" && !type.IsNested && type.Name.IndexOf('<') < 0)
+            .ToList();
 
         Assert.NotEmpty(handlers);
-        Assert.All(handlers, handler =>
-        {
-            var aggregate = handler.Namespace!.Replace(PresentationRoot, "", StringComparison.Ordinal);
-            Assert.Contains(Application.GetTypes(), type => type.Namespace?.StartsWith($"{ApplicationRoot}{aggregate}.", StringComparison.Ordinal) == true);
-        });
+        Assert.All(handlers, handler => Assert.Equal($"{PresentationRoot}Consumers", handler.Namespace));
+        Assert.All(inConsumers, type => Assert.True(typeof(IIntegrationEventHandler).IsAssignableFrom(type),
+            $"{type.Name} is in Presentation/Consumers but does not handle an integration event."));
     }
 }

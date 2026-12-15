@@ -19,9 +19,12 @@ process, with its outbox and inbox in Postgres (schema `wolverine`, see
   Presentation. The module's commands and queries keep their own handlers and decorators
   ([0014](0014-clean-architecture-layers-with-command-and-query-handlers.md)); Wolverine is not the
   mediator.
-- **The handlers of another module's events live in the consuming module's Presentation, in the
-  folder of the aggregate they act on**: `Notifications.Presentation/Deliveries/ReplySentIntegrationEventHandler`,
-  `Replies.Presentation/Runs/EmailDeliveredIntegrationEventHandler` and `EmailFailedIntegrationEventHandler`.
+- **The handlers of another module's events live in the consuming module's Presentation, in
+  `Consumers/`**, apart from the endpoints, so the folder says what comes in from the queue:
+  `Notifications.Presentation/Consumers/ReplySentIntegrationEventHandler`,
+  `Replies.Presentation/Consumers/EmailDeliveredIntegrationEventHandler` and
+  `EmailFailedIntegrationEventHandler`. The architecture tests of each module keep every handler there
+  and nothing else in that folder.
   A handler only maps the event to a command; a failed command throws, and Wolverine retries.
 - **The repository dispatches the domain events inside the outbox.** `RunRepository` (and
   `DeliveryRepository` in Notifications) opens a scope, enrolls its `DbContext` in Wolverine's
