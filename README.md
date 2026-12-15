@@ -30,3 +30,6 @@ Each experiment's README has the full steps: tests, a real model, evaluations.
 - Fictional data and simulated providers by default; a real model is optional and configurable.
   Keys go in user secrets or the environment, never in the repo.
 - Results in a README come from a run that produced a file in the repo, or they are not there.
+
+Starting an experiment: copy a template from [templates/](templates/) (`lab-simple` by default,
+`lab-clean` when it exposes an API). Templates are copied, never referenced.
