@@ -1,6 +1,7 @@
 {{~
 lang = "en"
 from_name = "Support"
+sent_on = format_date sent_at "MMMM d, yyyy" "en-US"
 ticket_label = "Your ticket"
 ticket_help = "Reply to this email to continue the conversation, and keep this reference if you write to us again."
 footer = "You are receiving this email because you wrote to " + from_address + "."

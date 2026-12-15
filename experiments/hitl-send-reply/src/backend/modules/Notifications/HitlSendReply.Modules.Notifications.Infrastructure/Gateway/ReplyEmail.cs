@@ -1,4 +1,5 @@
 using System.Collections.Frozen;
+using System.Globalization;
 using HitlSendReply.Modules.Notifications.Domain.Deliveries;
 using MimeKit;
 using Scriban;
@@ -35,6 +36,7 @@ internal static class ReplyEmail
             Paragraphs = paragraphs,
             Preview = Preview(paragraphs),
             delivery.TicketId,
+            SentAt = delivery.QueuedAt,
             smtp.FromAddress,
         };
 
@@ -42,6 +44,7 @@ internal static class ReplyEmail
         // rendered next in the same context, use them.
         var globals = new ScriptObject();
         globals.Import(model);
+        globals.Import("format_date", FormatDate);
         var context = new TemplateContext();
         context.PushGlobal(globals);
         language.Render(context);
@@ -57,6 +60,10 @@ internal static class ReplyEmail
         }.ToMessageBody();
         return message;
     }
+
+    // For the language templates: a date in their own words, such as "15 de diciembre de 2026".
+    private static readonly Func<DateTimeOffset, string, string, string> FormatDate =
+        (date, format, culture) => date.ToString(format, CultureInfo.GetCultureInfo(culture));
 
     // What the inbox shows next to the subject: the start of the reply.
     private static string Preview(string[] paragraphs)

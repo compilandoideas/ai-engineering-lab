@@ -106,7 +106,18 @@ public class ReplyEmailTests
         Assert.Equal("Support", english.From.Mailboxes.Single().Name);
         Assert.Equal("Soporte", spanish.From.Mailboxes.Single().Name);
         Assert.Contains("Soporte <support@example.com>", spanish.TextBody, StringComparison.Ordinal);
-        Assert.Contains(">Soporte</td>", spanish.HtmlBody, StringComparison.Ordinal);
+        Assert.Contains(">Soporte</p>", spanish.HtmlBody, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void The_letterhead_dates_the_reply_in_its_language()
+    {
+        var english = ReplyEmail.Compose(DeliveryOf("Hi."), new SmtpOptions());
+        var spanish = ReplyEmail.Compose(DeliveryOf("Hola.", "es"), new SmtpOptions());
+
+        Assert.Contains(">December 15, 2026</td>", english.HtmlBody, StringComparison.Ordinal);
+        Assert.Contains(">15 de diciembre de 2026</td>", spanish.HtmlBody, StringComparison.Ordinal);
+        Assert.Contains(">support@example.com</p>", spanish.HtmlBody, StringComparison.Ordinal);
     }
 
     [Fact]
