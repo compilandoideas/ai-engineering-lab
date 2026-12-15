@@ -4,11 +4,16 @@ namespace HitlSendReply.Web.Mailbox;
 
 public sealed class MailboxDbContext(DbContextOptions<MailboxDbContext> options) : DbContext(options)
 {
+    /// <summary>The Web app owns this schema in the shared "hitl" database; the modules own theirs.</summary>
+    public const string Schema = "mailbox";
+
     public DbSet<InboundEmail> Emails => Set<InboundEmail>();
     public DbSet<EmailReply> Replies => Set<EmailReply>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
+        modelBuilder.HasDefaultSchema(Schema);
+
         var email = modelBuilder.Entity<InboundEmail>();
         email.ToTable("inbound_emails");
         email.HasKey(e => e.Id);

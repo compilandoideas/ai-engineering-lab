@@ -17,6 +17,7 @@ namespace HitlSendReply.Web.Mailbox.Migrations
         {
 #pragma warning disable 612, 618
             modelBuilder
+                .HasDefaultSchema("mailbox")
                 .HasAnnotation("ProductVersion", "10.0.14")
                 .HasAnnotation("Relational:MaxIdentifierLength", 63);
 
@@ -79,7 +80,7 @@ namespace HitlSendReply.Web.Mailbox.Migrations
                     b.HasIndex("EmailId", "CallId")
                         .IsUnique();
 
-                    b.ToTable("email_replies", (string)null);
+                    b.ToTable("email_replies", "mailbox");
                 });
 
             modelBuilder.Entity("HitlSendReply.Web.Mailbox.InboundEmail", b =>
@@ -130,7 +131,7 @@ namespace HitlSendReply.Web.Mailbox.Migrations
 
                     b.HasIndex("ReceivedAt");
 
-                    b.ToTable("inbound_emails", (string)null);
+                    b.ToTable("inbound_emails", "mailbox");
                 });
 
             modelBuilder.Entity("HitlSendReply.Web.Mailbox.EmailReply", b =>

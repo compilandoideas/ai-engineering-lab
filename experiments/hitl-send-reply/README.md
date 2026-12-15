@@ -8,7 +8,7 @@ reason. The reply waiting for a person is kept in Postgres until someone decides
 In Visual Studio, Rider or VS Code open `HitlSendReply.slnx` and run `HitlSendReply.AppHost` (F5). From a terminal:
 
 ```bash
-dotnet run --project HitlSendReply.AppHost   # Aspire: Postgres, Agent API :5080, Web :5090. Needs Docker
+dotnet run --project HitlSendReply.AppHost   # Aspire: Postgres, Mailpit, Agent API :5080, Web :5090. Needs Docker
 open http://localhost:5090                   # no API key needed: scripted agent and judge
 ```
 

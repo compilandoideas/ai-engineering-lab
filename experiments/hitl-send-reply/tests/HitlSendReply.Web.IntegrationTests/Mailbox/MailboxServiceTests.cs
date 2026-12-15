@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Migrations;
 using Microsoft.Extensions.Logging.Abstractions;
 using HitlSendReply.Contracts.Replies.InboundEmails;
 using HitlSendReply.Web.IntegrationTests.Fakes;
@@ -40,13 +41,27 @@ public sealed class MailboxServiceTests : IAsyncLifetime
     }
 
     private MailboxDbContext NewDb() =>
-        new(new DbContextOptionsBuilder<MailboxDbContext>().UseNpgsql(_postgres.GetConnectionString()).Options);
+        new(new DbContextOptionsBuilder<MailboxDbContext>().UseNpgsql(
+            _postgres.GetConnectionString(),
+            npgsql => npgsql.MigrationsHistoryTable(HistoryRepository.DefaultTableName, MailboxDbContext.Schema)).Options);
 
     private MailboxService Service(MailboxDbContext db) =>
         new(db, _notifier, _runs, TimeProvider.System, NullLogger<MailboxService>.Instance);
 
     private static ComposeEmailRequest Compose(string from = "li.wang@example.com", string subject = "Damaged package") =>
         new(from, subject, "The package arrived damaged.");
+
+    [DockerFact]
+    public async Task The_mailbox_lives_in_its_own_schema_with_its_migration_history()
+    {
+        await using var db = NewDb();
+
+        var tables = await db.Database
+            .SqlQueryRaw<string>("SELECT table_name AS \"Value\" FROM information_schema.tables WHERE table_schema = 'mailbox'")
+            .ToListAsync();
+
+        Assert.Equivalent(new[] { "__EFMigrationsHistory", "inbound_emails", "email_replies" }, tables);
+    }
 
     [DockerFact]
     public async Task A_matched_email_is_saved_handed_to_the_agent_and_shows_the_run_status()

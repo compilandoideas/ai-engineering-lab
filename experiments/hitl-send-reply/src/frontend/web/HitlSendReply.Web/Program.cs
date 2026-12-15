@@ -1,6 +1,7 @@
 using HitlSendReply.Web.Components;
 using HitlSendReply.Web.Mailbox;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Migrations;
 using Microsoft.Extensions.Http.Resilience;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -13,8 +14,9 @@ builder.Services.AddHttpForwarderWithServiceDiscovery();
 var agentApi = builder.Configuration["AgentApi:BaseUrl"]
     ?? throw new InvalidOperationException("AgentApi:BaseUrl is not configured.");
 
-// The simulated inbox: emails in Postgres (database "mailbox"), handed to the agent by webhook.
-builder.AddNpgsqlDbContext<MailboxDbContext>("mailbox");
+// The simulated inbox: emails in Postgres (schema "mailbox" of database "hitl"), handed to the agent by webhook.
+builder.AddNpgsqlDbContext<MailboxDbContext>("hitl", configureDbContextOptions: options =>
+    options.UseNpgsql(npgsql => npgsql.MigrationsHistoryTable(HistoryRepository.DefaultTableName, MailboxDbContext.Schema)));
 builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddScoped<MailboxService>();
 builder.Services.AddHostedService<PendingReplyTracker>();

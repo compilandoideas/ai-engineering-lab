@@ -166,7 +166,8 @@ tests/HitlSendReply.ArchitectureTests/                 the rules between project
                                                        common never knows a module, the UI only through the contract
 tests/HitlSendReply.Web.IntegrationTests/              the simulated inbox against Postgres in Testcontainers (skipped, with
                                                        the reason, without Docker)
-HitlSendReply.AppHost/            Aspire: postgres (database "mailbox"), api, web
+HitlSendReply.AppHost/            Aspire: postgres (database "hitl": schema mailbox for web; replies,
+                                  notifications and wolverine to come), mailpit (SMTP + UI), api, web
 HitlSendReply.ServiceDefaults/    telemetry, /health and /alive, service discovery, resilience
 tests/e2e/smoke.mjs               browser smoke test (Playwright), saves docs/images/
 tests/last-run.txt                the last full test run

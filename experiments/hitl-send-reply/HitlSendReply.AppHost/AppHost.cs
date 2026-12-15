@@ -10,9 +10,18 @@ if (!string.IsNullOrWhiteSpace(registry))
     postgres.WithImageRegistry(registry);
 }
 
-var mailbox = postgres.AddDatabase("mailbox");
+// One database for the whole app, one schema per owner: mailbox (Web), replies, notifications and
+// wolverine (messaging). Each owner migrates its own schema on start.
+var database = postgres.AddDatabase("hitl");
+
+// Where replies are delivered: an SMTP server that keeps every email and shows it in its own UI.
+var mailpit = builder.AddMailPit("mailpit");
 
 var api = builder.AddProject<Projects.HitlSendReply_Api>("api")
+    .WithReference(database)
+    .WaitFor(database)
+    .WithReference(mailpit)
+    .WaitFor(mailpit)
     .WithHttpHealthCheck("/health");
 
 // The model key is a secret parameter, stored once in this project's user secrets:
@@ -40,8 +49,8 @@ builder.AddProject<Projects.HitlSendReply_Web>("web")
     .WithEnvironment("Mailbox__DemoSeed", liveModel ? "false" : "true")
     .WithReference(api)
     .WaitFor(api)
-    .WithReference(mailbox)
-    .WaitFor(mailbox)
+    .WithReference(database)
+    .WaitFor(database)
     .WithExternalHttpEndpoints()
     .WithHttpHealthCheck("/health");
 

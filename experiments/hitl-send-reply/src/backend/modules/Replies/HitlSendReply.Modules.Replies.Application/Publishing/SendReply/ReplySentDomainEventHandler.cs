@@ -7,9 +7,9 @@ using Microsoft.Extensions.Logging;
 namespace HitlSendReply.Modules.Replies.Application.Publishing.SendReply;
 
 /// <summary>
-/// Logs each delivery and tells other modules about it (<see cref="ReplySentIntegrationEvent"/>).
-/// Raised when a run starts (an auto-sent reply) or resumes (an approved or edited one), so it sits
-/// with the run and not with one use case.
+/// Turns a reply sent by SendReply into <see cref="ReplySentIntegrationEvent"/>, the public fact other
+/// modules listen to (Notifications will deliver it), and logs it. The run raises the domain event
+/// whether the policy sent the reply on its own or a person approved it.
 /// </summary>
 internal sealed partial class ReplySentDomainEventHandler(IEventBus eventBus, ILogger<ReplySentDomainEventHandler> logger)
     : DomainEventHandler<ReplySentDomainEvent>

@@ -14,7 +14,7 @@ dotnet test tests/HitlSendReply.Modules.Replies.UnitTests   # one project: unit,
 dotnet run --project HitlSendReply.AppHost   # dashboard URL with its login token is printed here
 ```
 
-The Aspire dashboard shows postgres, api and web; the inbox is at `http://localhost:5090`. New email from `li.wang@example.com` (English) or
+The Aspire dashboard shows postgres (database `hitl`, one schema per owner), mailpit, api and web; the inbox is at `http://localhost:5090`. New email from `li.wang@example.com` (English) or
 `mateo.rojas@example.com` (Spanish) → the agent's reply waits under the email → Approve, Edit or
 Reject; the list shows where each reply stands. EN/ES and light/dark are in the top bar. The API contract is at
 `http://localhost:5080/openapi/v1.json`, generated from the endpoints;
@@ -25,6 +25,11 @@ it also debugs Api and Web.
 
 If Docker Hub rate-limits image pulls, take Postgres from a mirror:
 `Postgres__Registry=mirror.gcr.io dotnet run --project HitlSendReply.AppHost`.
+
+Mailpit is the SMTP server replies will be delivered to; open its UI from the `mailpit` resource in
+the dashboard. Before the shared `hitl` database the inbox lived in a database of its own (`mailbox`):
+an old volume still holds it, unused. To start clean, stop the AppHost and run
+`docker volume rm hitl-send-reply-postgres`.
 
 Smoke test through a real browser (with the AppHost running):
 

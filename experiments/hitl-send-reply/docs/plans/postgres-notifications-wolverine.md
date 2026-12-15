@@ -28,14 +28,14 @@ done, fill in **Final Recap** and **Deployment Plan**.
 - Commits y push solo cuando el usuario lo pida. Records con un parámetro por línea. Comentarios y docs en español neutro/chileno o inglés como el resto del código (el código y los comentarios existentes están en inglés).
 
 ## Phase 1: Aspire: base `hitl`, Mailpit y schema `mailbox`
-Status: Not started
+Status: Complete
 
-- [ ] `AppHost.cs`: reemplazar `postgres.AddDatabase("mailbox")` por `postgres.AddDatabase("hitl")`; pasar `hitl` a `api` y `web` con `WithReference(...).WaitFor(...)`.
-- [ ] Agregar Mailpit al AppHost (paquete `CommunityToolkit.Aspire.Hosting.MailPit`, fijado en `Directory.Packages.props`); `api` recibe `WithReference(mailpit).WaitFor(mailpit)`. Endpoint UI externo para abrir la bandeja de Mailpit desde el dashboard.
-- [ ] Web: `AddNpgsqlDbContext<MailboxDbContext>("hitl")`; `MailboxDbContext.OnModelCreating` con `HasDefaultSchema("mailbox")` y `MigrationsHistoryTable("__EFMigrationsHistory", "mailbox")`.
-- [ ] Regenerar las migraciones de la Web en una sola inicial (`dotnet ef migrations remove` x2 y `add InitialMailbox`), porque cambia el schema. Los datos de desarrollo se recrean (borrar el volumen `hitl-send-reply-postgres` está documentado en README).
-- [ ] Ajustar `HitlSendReply.Web.IntegrationTests` (Testcontainers) al nuevo schema.
-- [ ] README: tabla "Open and run" con Mailpit y nota de borrar el volumen viejo.
+- [x] `AppHost.cs`: reemplazar `postgres.AddDatabase("mailbox")` por `postgres.AddDatabase("hitl")`; pasar `hitl` a `api` y `web` con `WithReference(...).WaitFor(...)`.
+- [x] Agregar Mailpit al AppHost (paquete `CommunityToolkit.Aspire.Hosting.MailPit`, fijado en `Directory.Packages.props`); `api` recibe `WithReference(mailpit).WaitFor(mailpit)`. Endpoint UI externo para abrir la bandeja de Mailpit desde el dashboard.
+- [x] Web: `AddNpgsqlDbContext<MailboxDbContext>("hitl")`; `MailboxDbContext.OnModelCreating` con `HasDefaultSchema("mailbox")` y `MigrationsHistoryTable("__EFMigrationsHistory", "mailbox")`.
+- [x] Regenerar las migraciones de la Web en una sola inicial (se borraron los archivos y `dotnet ef migrations add InitialMailbox`), porque cambia el schema. Los datos de desarrollo se recrean (borrar el volumen `hitl-send-reply-postgres` está documentado en README).
+- [x] Ajustar `HitlSendReply.Web.IntegrationTests` (Testcontainers) al nuevo schema.
+- [x] README y `docs/guides/run.md`: Mailpit en la línea de arranque, nota del volumen viejo (`docker volume rm hitl-send-reply-postgres`).
 
 ### Verification Plan
 - `dotnet build HitlSendReply.slnx` → 0 errores, 0 warnings.
@@ -44,7 +44,11 @@ Status: Not started
 - `node tests/e2e/smoke.mjs` → `smoke: OK`. Restaurar `docs/images` con `git checkout -- docs/images`.
 
 ### Phase Summary
-_(write when phase completes)_
+- `CommunityToolkit.Aspire.Hosting.MailPit` 13.6.1 (depende de Aspire.Hosting 13.6.4; la 17.0.0 es para Aspire 17). `AddMailPit("mailpit")`; la API ya recibe `hitl` y `mailpit` aunque todavía no los usa (Fases 2 y 4).
+- Web: `AddNpgsqlDbContext<MailboxDbContext>("hitl", configureDbContextOptions: o => o.UseNpgsql(n => n.MigrationsHistoryTable(HistoryRepository.DefaultTableName, MailboxDbContext.Schema)))`; `MailboxDbContext.Schema = "mailbox"` + `HasDefaultSchema`. Migración única `InitialMailbox`. Para correr `dotnet ef` en la Web sin Aspire: `ConnectionStrings__hitl="Host=localhost;Database=hitl;Username=x;Password=x" AgentApi__BaseUrl=http://localhost dotnet ef migrations add <Name> --project src/frontend/web/HitlSendReply.Web --output-dir Mailbox/Migrations`.
+- Test nuevo `The_mailbox_lives_in_its_own_schema_with_its_migration_history` (Testcontainers).
+- Verificado 2026-12-15: build 0/0; suites 10, 15, 60, 84, 22, Evals 12+2 skip. Aspire arriba: `/health` 200 en API y Web; `\dn` en `hitl` muestra `mailbox` con `__EFMigrationsHistory`, `inbound_emails`, `email_replies`; Mailpit `GET /api/v1/messages` → `total: 0`; `node tests/e2e/smoke.mjs` → `smoke: OK` (capturas restauradas).
+- Ojo: en esta máquina hay otros contenedores postgres/mailpit de otros proyectos; el nuestro es el que monta el volumen `hitl-send-reply-postgres` (`docker ps -q --filter volume=hitl-send-reply-postgres`). El password está en `POSTGRES_PASSWORD` del contenedor.
 
 ## Phase 2: Replies persistido en Postgres (EF Core)
 Status: Not started
