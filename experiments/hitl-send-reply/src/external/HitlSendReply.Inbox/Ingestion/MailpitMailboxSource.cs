@@ -18,7 +18,7 @@ internal sealed class MailpitMailboxSource(HttpClient http) : IMailboxSource
 
         // Mailpit lists the newest first; they are received in the order they arrived.
         return (page?.Messages ?? []).AsEnumerable().Reverse()
-            .Select(m => new UnreadMessage(m.ID, MessageIdOf(m.ID, m.MessageID)))
+            .Select(m => new UnreadMessage(m.ID, MessageIdOf(m.ID, m.MessageID), m.From?.Address ?? ""))
             .ToList();
     }
 
@@ -51,7 +51,8 @@ internal sealed class MailpitMailboxSource(HttpClient http) : IMailboxSource
 
     private sealed record Summary(
         string ID,
-        string? MessageID);
+        string? MessageID,
+        Contact? From);
 
     private sealed record Message(
         string ID,

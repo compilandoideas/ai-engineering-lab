@@ -133,10 +133,10 @@ namespace HitlSendReply.Inbox.Mailbox.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("MessageId")
-                        .IsUnique();
-
                     b.HasIndex("ReceivedAt");
+
+                    b.HasIndex("From", "MessageId")
+                        .IsUnique();
 
                     b.ToTable("inbound_emails", "mailbox");
                 });

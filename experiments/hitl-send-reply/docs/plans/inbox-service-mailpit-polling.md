@@ -127,6 +127,12 @@ Status: Complete
 - Verificado: build 0/0; 291 tests (289 pasan, 2 omitidos). En vivo sin key: los 10 correos demo llegaron
   por SMTP → Mailpit → poller con sus fechas y estados; componer → 202, aparece en ~1 s y llega a `Sent`;
   volver a marcarlo no leído en Mailpit no lo duplica (1 fila) y queda leído otra vez.
+- Después de la revisión de seguridad automática del commit (`fix` aparte): deduplicación por
+  (remitente, `Message-ID`) (índice único compuesto, migración `MessageIdPerSender`), porque el
+  `Message-ID` lo elige el remitente; campos recortados al largo de su columna y sin NUL; lo que no va a
+  `support@` se marca leído; un mensaje que falla `IngestionFailures.MaxAttempts` (5) polls seguidos se
+  marca leído y se registra como error (el log es el dead letter); `ReceivedAt` = `Date` acotado a los
+  últimos 7 días y nunca después de ahora (`MailboxService.SentAtWindow`). 295 tests (293 pasan, 2 omitidos).
 
 ## Phase 3: Reglas de arquitectura, smoke y prueba en vivo
 Status: Not started

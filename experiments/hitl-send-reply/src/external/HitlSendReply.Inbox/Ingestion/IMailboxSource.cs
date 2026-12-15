@@ -16,10 +16,11 @@ public interface IMailboxSource
     Task MarkReadAsync(string sourceId, CancellationToken cancellationToken);
 }
 
-/// <summary>A message waiting in the source: its id there and its Message-ID header.</summary>
+/// <summary>A message waiting in the source: its id there, its Message-ID header and who sent it.</summary>
 public sealed record UnreadMessage(
     string SourceId,
-    string MessageId);
+    string MessageId,
+    string From);
 
 /// <summary>A whole message as the source gives it. <c>SentAt</c> is the Date header.</summary>
 public sealed record SourceMessage(

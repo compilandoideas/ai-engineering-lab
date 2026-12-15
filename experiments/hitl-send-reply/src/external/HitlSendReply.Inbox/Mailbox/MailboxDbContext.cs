@@ -7,6 +7,10 @@ public sealed class MailboxDbContext(DbContextOptions<MailboxDbContext> options)
     /// <summary>The mailbox tables, in the Inbox service's own database "inbox": no part of the product shares it.</summary>
     public const string Schema = "mailbox";
 
+    public const int AddressLength = 320;
+    public const int SubjectLength = 500;
+    public const int MessageIdLength = 998;
+
     public DbSet<InboundEmail> Emails => Set<InboundEmail>();
     public DbSet<EmailReply> Replies => Set<EmailReply>();
 
@@ -17,16 +21,17 @@ public sealed class MailboxDbContext(DbContextOptions<MailboxDbContext> options)
         var email = modelBuilder.Entity<InboundEmail>();
         email.ToTable("inbound_emails");
         email.HasKey(e => e.Id);
-        email.Property(e => e.From).HasMaxLength(320);
-        email.Property(e => e.To).HasMaxLength(320);
-        email.Property(e => e.Subject).HasMaxLength(500);
+        email.Property(e => e.From).HasMaxLength(AddressLength);
+        email.Property(e => e.To).HasMaxLength(AddressLength);
+        email.Property(e => e.Subject).HasMaxLength(SubjectLength);
         email.Property(e => e.Status).HasConversion<string>().HasMaxLength(20);
         email.Property(e => e.TicketId).HasMaxLength(20);
         email.Property(e => e.RunId).HasMaxLength(64);
         email.HasIndex(e => e.ReceivedAt);
-        // The Idempotent Receiver: a Message-ID is saved once, whatever the poller reads again.
-        email.Property(e => e.MessageId).HasMaxLength(998);
-        email.HasIndex(e => e.MessageId).IsUnique();
+        // The Idempotent Receiver: a sender's Message-ID is saved once, whatever the poller reads again.
+        // The sender chooses the Message-ID, so it is unique per sender, not on its own.
+        email.Property(e => e.MessageId).HasMaxLength(MessageIdLength);
+        email.HasIndex(e => new { e.From, e.MessageId }).IsUnique();
 
         var reply = modelBuilder.Entity<EmailReply>();
         reply.ToTable("email_replies");

@@ -27,6 +27,7 @@ var mailpitApi = builder.Configuration["Mailpit:ApiUrl"]
     ?? throw new InvalidOperationException("Mailpit:ApiUrl is not configured.");
 builder.Services.AddOptions<IngestionOptions>().BindConfiguration(IngestionOptions.SectionName);
 builder.Services.AddHttpClient<IMailboxSource, MailpitMailboxSource>(http => http.BaseAddress = new Uri(mailpitApi));
+builder.Services.AddSingleton<IngestionFailures>();
 builder.Services.AddScoped<InboxIngestion>();
 builder.Services.AddHostedService<MailboxPoller>();
 

@@ -17,20 +17,35 @@ public sealed partial class MailboxService(
     /// <summary>Without a database the Agent API keeps runs in memory: after it restarts, older runs are gone.</summary>
     public const string RunGone = "The Agent API no longer has this run (without a database it keeps runs in memory, and it was restarted).";
 
-    /// <summary>Whether an email with this Message-ID was already received.</summary>
-    public Task<bool> HasMessageAsync(string messageId, CancellationToken cancellationToken) =>
-        db.Emails.AnyAsync(e => e.MessageId == messageId, cancellationToken);
+    /// <summary>
+    /// How far back the Date header of a received email is believed. The header is the sender's: it is
+    /// kept within this window and never later than now, so no email can pin itself to the top of the inbox.
+    /// </summary>
+    public static readonly TimeSpan SentAtWindow = TimeSpan.FromDays(7);
+
+    /// <summary>
+    /// Whether this sender's email with this Message-ID was already received. The Message-ID is chosen by
+    /// the sender, so it only counts together with the sender: no one can drop another's email by reusing its id.
+    /// </summary>
+    public Task<bool> HasMessageAsync(string from, string messageId, CancellationToken cancellationToken)
+    {
+        var sender = from.Trim();
+        return db.Emails.AnyAsync(e => e.From == sender && e.MessageId == messageId, cancellationToken);
+    }
 
     /// <summary>Saves a received email as Received. It reaches the agent with <see cref="HandOverAsync"/>.</summary>
     public async Task<InboundEmail> SaveAsync(ReceivedEmail received, CancellationToken cancellationToken)
     {
+        var now = clock.GetUtcNow();
         var email = new InboundEmail
         {
-            MessageId = received.MessageId,
-            From = received.From.Trim(),
-            Subject = received.Subject.Trim(),
-            Body = received.Body.Trim(),
-            ReceivedAt = received.SentAt == default ? clock.GetUtcNow() : received.SentAt,
+            // Cut to the columns, so a long header cannot make an email impossible to save.
+            MessageId = Fit(received.MessageId, MailboxDbContext.MessageIdLength),
+            From = Fit(received.From, MailboxDbContext.AddressLength),
+            Subject = Fit(received.Subject, MailboxDbContext.SubjectLength),
+            // Postgres text takes no NUL character.
+            Body = received.Body.Replace("\0", "", StringComparison.Ordinal).Trim(),
+            ReceivedAt = received.SentAt == default ? now : Clamp(received.SentAt, now - SentAtWindow, now),
         };
         db.Emails.Add(email);
         try
@@ -67,9 +82,19 @@ public sealed partial class MailboxService(
         return (await ToRowsAsync([email], cancellationToken))[0];
     }
 
+    private static string Fit(string value, int length)
+    {
+        var trimmed = value.Trim();
+        return trimmed.Length <= length ? trimmed : trimmed[..length];
+    }
+
+    private static DateTimeOffset Clamp(DateTimeOffset value, DateTimeOffset min, DateTimeOffset max) =>
+        value < min ? min : value > max ? max : value;
+
+    /// <summary>The first email received with this Message-ID (the one "send as a customer" generated).</summary>
     public async Task<EmailRowDto?> GetByMessageIdAsync(string messageId, CancellationToken cancellationToken)
     {
-        var email = await db.Emails.SingleOrDefaultAsync(e => e.MessageId == messageId, cancellationToken);
+        var email = await db.Emails.Where(e => e.MessageId == messageId).OrderBy(e => e.ReceivedAt).FirstOrDefaultAsync(cancellationToken);
         return email is null ? null : await GetAsync(email.Id, cancellationToken);
     }
 
