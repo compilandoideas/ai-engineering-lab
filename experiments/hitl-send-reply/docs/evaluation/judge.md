@@ -136,7 +136,8 @@ The first baseline comes from the [blind study](runs/judge-blind-2026-11-19/READ
 the run's report from `tests/HitlSendReply.Modules.Replies.Evals/results/` as evidence. The development set is measured with
 `--filter Category=EvalDev` and never gates: the judge was tuned on it.
 
-The gate runs locally, with your key: the experiment is a demo to run on your machine and has no CI.
-Run it after changing the judge, the policy, the model settings or the datasets, and now and then
-(a provider can change a model behind its name). With `LAB_EVAL=1` and no key the test fails instead
-of skipping, so a missing key cannot pass as green.
+In CI (`.github/workflows/hitl-send-reply-eval.yml`) the gate is configured but runs only by hand (the
+experiment is a demo to run locally); the workflow says how to run it on pull requests that touch the
+judge, the policy, the model settings or the datasets, and every Monday (a provider can change a model
+behind its name). The table goes to the job summary and the reports are kept as an artifact. With `LAB_EVAL=1`
+and no key the test fails instead of skipping, so a missing secret cannot pass as green.
