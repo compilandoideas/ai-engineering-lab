@@ -1,9 +1,18 @@
+using HitlSendReply.Modules.Replies.Application.Abstractions.Agent;
+using HitlSendReply.Modules.Replies.Application.Abstractions.Approval;
+using HitlSendReply.Modules.Replies.Domain.Tickets;
+using HitlSendReply.Common.Application.Messaging;
+using HitlSendReply.Modules.Replies.Application.Publishing.ApplyVerdict;
+using HitlSendReply.Modules.Replies.Domain.Publishing;
+using HitlSendReply.Modules.Replies.Domain.Abstractions.Repositories;
 using Microsoft.Agents.AI;
 using Microsoft.Extensions.AI;
 
 namespace HitlSendReply.Modules.Replies.Infrastructure.Agent;
 
-public sealed record RunResult(string FinalText, int ApprovalRounds);
+public sealed record RunResult(
+    string FinalText,
+    int ApprovalRounds);
 
 /// <summary>
 /// The <see cref="IReplyAgent"/> on Microsoft Agent Framework. Runs the agent for one ticket and resolves every approval request the framework surfaces:
@@ -13,8 +22,8 @@ public sealed record RunResult(string FinalText, int ApprovalRounds);
 public sealed class SupportRunner(
     AIAgent agent,
     ReplyGate gate,
-    HumanReview review,
-    ITicketStore tickets,
+    ICommandHandler<ApplyVerdictCommand, ApplyVerdictResponse> applyVerdict,
+    ITicketRepository tickets,
     IHumanApprover? human = null,
     int maxApprovalRounds = 4) : IReplyAgent
 {
@@ -65,14 +74,15 @@ public sealed class SupportRunner(
     {
         var pending = run.PendingReviews.FirstOrDefault(p => p.CallId == callId)
             ?? throw new InvalidOperationException($"No pending review '{callId}' on this run.");
-        verdict = review.Check(pending, verdict); // a refused edit throws here and leaves the review pending
+        // Applied before the review is taken: a refused edit throws here and leaves the review pending.
+        var applied = await applyVerdict.Handle(new ApplyVerdictCommand(pending, verdict), cancellationToken);
+        var answer = applied.IsSuccess ? applied.Value : throw new EditRefusedException(applied.Error);
 
-        if (!run.TryTakeAwaiting(callId, out var request, out var prompt))
+        if (!run.TryTakeAwaiting(callId, out var request, out _))
         {
             throw new InvalidOperationException($"No pending review '{callId}' on this run.");
         }
 
-        var answer = review.Apply(prompt, verdict);
         run.Answer(CreateResponse(request, answer.Approved, answer.Reason));
         return await ContinueAsync(run, cancellationToken);
     }
@@ -148,7 +158,7 @@ public sealed class SupportRunner(
         var call = (FunctionCallContent)request.ToolCall!;
         var reply = SendReplyArguments.TryRead(call)!;
         var decision = await gate.EvaluateAsync(call.CallId, reply, cancellationToken); // memoized: the same decision, no second judge call
-        var ticket = tickets.Find(reply.TicketId)!;
-        return new ApprovalPrompt(call.CallId, reply.TicketId, ticket.CustomerAddress, ticket.Channel, reply.Text, decision);
+        var ticket = (await tickets.FindAsync(reply.TicketId, cancellationToken))!;
+        return ApprovalPrompt.Create(call.CallId, reply.TicketId, ticket.CustomerAddress, ticket.Channel, reply.Text, decision);
     }
 }

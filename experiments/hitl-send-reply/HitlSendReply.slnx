@@ -1,18 +1,36 @@
 <Solution>
+  <!-- The AppHost goes first: Visual Studio starts the first project, so F5 runs everything. -->
   <Project Path="HitlSendReply.AppHost/HitlSendReply.AppHost.csproj" />
   <Project Path="HitlSendReply.ServiceDefaults/HitlSendReply.ServiceDefaults.csproj" />
   <Folder Name="/src/">
+    <Project Path="src/backend/common/HitlSendReply.Common.Domain/HitlSendReply.Common.Domain.csproj" />
+    <Project Path="src/backend/common/HitlSendReply.Common.Application/HitlSendReply.Common.Application.csproj" />
+    <Project Path="src/backend/common/HitlSendReply.Common.Infrastructure/HitlSendReply.Common.Infrastructure.csproj" />
+    <Project Path="src/backend/common/HitlSendReply.Common.Presentation/HitlSendReply.Common.Presentation.csproj" />
     <Project Path="src/backend/modules/Replies/HitlSendReply.Modules.Replies.Domain/HitlSendReply.Modules.Replies.Domain.csproj" />
     <Project Path="src/backend/modules/Replies/HitlSendReply.Modules.Replies.Application/HitlSendReply.Modules.Replies.Application.csproj" />
     <Project Path="src/backend/modules/Replies/HitlSendReply.Modules.Replies.Infrastructure/HitlSendReply.Modules.Replies.Infrastructure.csproj" />
+    <Project Path="src/backend/modules/Replies/HitlSendReply.Modules.Replies.IntegrationEvents/HitlSendReply.Modules.Replies.IntegrationEvents.csproj" />
     <Project Path="src/backend/modules/Replies/HitlSendReply.Modules.Replies.Presentation/HitlSendReply.Modules.Replies.Presentation.csproj" />
-    <Project Path="src/backend/modules/Replies/HitlSendReply.Modules.Replies.Api/HitlSendReply.Modules.Replies.Api.csproj" />
+    <Project Path="src/backend/modules/Notifications/HitlSendReply.Modules.Notifications.Domain/HitlSendReply.Modules.Notifications.Domain.csproj" />
+    <Project Path="src/backend/modules/Notifications/HitlSendReply.Modules.Notifications.Application/HitlSendReply.Modules.Notifications.Application.csproj" />
+    <Project Path="src/backend/modules/Notifications/HitlSendReply.Modules.Notifications.Infrastructure/HitlSendReply.Modules.Notifications.Infrastructure.csproj" />
+    <Project Path="src/backend/modules/Notifications/HitlSendReply.Modules.Notifications.IntegrationEvents/HitlSendReply.Modules.Notifications.IntegrationEvents.csproj" />
+    <Project Path="src/backend/modules/Notifications/HitlSendReply.Modules.Notifications.Presentation/HitlSendReply.Modules.Notifications.Presentation.csproj" />
+    <Project Path="src/frontend/api/HitlSendReply.Api/HitlSendReply.Api.csproj" />
     <Project Path="src/shared/HitlSendReply.Contracts/HitlSendReply.Contracts.csproj" />
-    <Project Path="src/backend/modules/Replies/HitlSendReply.Modules.Replies.Evals/HitlSendReply.Modules.Replies.Evals.csproj" />
-    <Project Path="src/frontend/HitlSendReply.Web/HitlSendReply.Web.csproj" />
-    <Project Path="src/frontend/HitlSendReply.Web.Client/HitlSendReply.Web.Client.csproj" />
+    <Project Path="src/frontend/web/HitlSendReply.Web/HitlSendReply.Web.csproj" />
+    <Project Path="src/frontend/web/HitlSendReply.Web.Client/HitlSendReply.Web.Client.csproj" />
   </Folder>
   <Folder Name="/tests/">
-    <Project Path="tests/HitlSendReply.Tests/HitlSendReply.Tests.csproj" />
+    <Project Path="tests/HitlSendReply.Modules.Replies.UnitTests/HitlSendReply.Modules.Replies.UnitTests.csproj" />
+    <Project Path="tests/HitlSendReply.Modules.Replies.IntegrationTests/HitlSendReply.Modules.Replies.IntegrationTests.csproj" />
+    <Project Path="tests/HitlSendReply.Modules.Notifications.ArchitectureTests/HitlSendReply.Modules.Notifications.ArchitectureTests.csproj" />
+    <Project Path="tests/HitlSendReply.Modules.Notifications.IntegrationTests/HitlSendReply.Modules.Notifications.IntegrationTests.csproj" />
+    <Project Path="tests/HitlSendReply.Modules.Notifications.UnitTests/HitlSendReply.Modules.Notifications.UnitTests.csproj" />
+    <Project Path="tests/HitlSendReply.Modules.Replies.ArchitectureTests/HitlSendReply.Modules.Replies.ArchitectureTests.csproj" />
+    <Project Path="tests/HitlSendReply.Modules.Replies.Evals/HitlSendReply.Modules.Replies.Evals.csproj" />
+    <Project Path="tests/HitlSendReply.ArchitectureTests/HitlSendReply.ArchitectureTests.csproj" />
+    <Project Path="tests/HitlSendReply.Web.IntegrationTests/HitlSendReply.Web.IntegrationTests.csproj" />
   </Folder>
 </Solution>

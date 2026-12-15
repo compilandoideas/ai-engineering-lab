@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Application: the use cases (queue a delivery, send it) and the handlers that turn the delivery's
+       domain events into integration events. It declares no framework: the email sender and the
+       store are ports in Domain. -->
+  <ItemGroup>
+    <ProjectReference Include="..\..\..\common\HitlSendReply.Common.Application\HitlSendReply.Common.Application.csproj" />
+    <ProjectReference Include="..\HitlSendReply.Modules.Notifications.Domain\HitlSendReply.Modules.Notifications.Domain.csproj" />
+    <ProjectReference Include="..\HitlSendReply.Modules.Notifications.IntegrationEvents\HitlSendReply.Modules.Notifications.IntegrationEvents.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="FluentValidation" />
+    <PackageReference Include="Microsoft.Extensions.Logging.Abstractions" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="HitlSendReply.Modules.Notifications.UnitTests" />
+    <InternalsVisibleTo Include="HitlSendReply.Modules.Notifications.IntegrationTests" />
+  </ItemGroup>
+</Project>

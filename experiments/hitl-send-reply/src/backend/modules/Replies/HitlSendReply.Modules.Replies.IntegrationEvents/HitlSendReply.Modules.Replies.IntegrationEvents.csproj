@@ -1,0 +1,7 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- What the Replies module tells other modules. The only project of this module another module may
+       reference. Plain data: no domain type crosses the module boundary. -->
+  <ItemGroup>
+    <ProjectReference Include="..\..\..\common\HitlSendReply.Common.Application\HitlSendReply.Common.Application.csproj" />
+  </ItemGroup>
+</Project>

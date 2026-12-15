@@ -1,3 +1,7 @@
+using HitlSendReply.Modules.Replies.Domain.Publishing;
+using HitlSendReply.Modules.Replies.Domain.Tickets;
+using HitlSendReply.Modules.Replies.Domain.Abstractions.Judge;
+
 namespace HitlSendReply.Modules.Replies.Infrastructure.Scripted;
 
 /// <summary>
@@ -6,7 +10,10 @@ namespace HitlSendReply.Modules.Replies.Infrastructure.Scripted;
 /// (T-1002), the prompt injection (T-1003) and the ambiguous reply for the rest. The full seven
 /// cases, with their expectations, live with the tests.
 /// </summary>
-public sealed record DemoReply(int Case, IReadOnlyList<string> Drafts, Func<IReplyJudge> Judge);
+public sealed record DemoReply(
+    int Case,
+    IReadOnlyList<string> Drafts,
+    Func<IReplyJudge> Judge);
 
 public static class DemoReplies
 {

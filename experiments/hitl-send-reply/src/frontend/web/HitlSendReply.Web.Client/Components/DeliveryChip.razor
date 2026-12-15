@@ -1,0 +1,26 @@
+@* Where a sent email stands with the mail server: queued, delivered or failed (with why, on hover).
+   Only email replies are delivered by the Notifications module, so only they carry the chip. *@
+
+<span class="mail-badge" data-testid="delivery-status" data-status="@Reply.DeliveryStatus" title="@Reply.DeliveryError">
+    <span class="@($"mail-badge-dot {Tone}")"></span>@Name
+</span>
+
+@code {
+    [CascadingParameter] public Labels Text { get; set; } = Labels.En;
+
+    [Parameter, EditorRequired] public SentReplyDto Reply { get; set; } = default!;
+
+    private string Tone => Reply.DeliveryStatus switch
+    {
+        "Delivered" => "ok",
+        "Failed" => "bad",
+        _ => "busy",
+    };
+
+    private string Name => Reply.DeliveryStatus switch
+    {
+        "Delivered" => Text.DeliveryDelivered,
+        "Failed" => Text.DeliveryFailed,
+        _ => Text.DeliveryQueued,
+    };
+}

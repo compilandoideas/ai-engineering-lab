@@ -1,0 +1,40 @@
+using HitlSendReply.Modules.Replies.Domain.Abstractions.Repositories;
+using HitlSendReply.Modules.Replies.Domain.Publishing;
+using HitlSendReply.Modules.Replies.Infrastructure.Database;
+using Microsoft.EntityFrameworkCore;
+
+namespace HitlSendReply.Modules.Replies.Infrastructure.Repositories;
+
+/// <summary>What people rejected in one run.</summary>
+internal sealed class ReviewHistory(IDbContextFactory<RepliesDbContext> contexts, string runId) : IReviewHistory
+{
+    public async Task RecordRejectionAsync(ReplyKey key, string reason, CancellationToken cancellationToken = default)
+    {
+        await using var db = await contexts.CreateDbContextAsync(cancellationToken);
+        var row = await db.Rejections.FindAsync([runId, key.TicketId, key.TextHash], cancellationToken);
+        if (row is null)
+        {
+            db.Rejections.Add(new RejectionRow { RunId = runId, TicketId = key.TicketId, TextHash = key.TextHash, Reason = reason });
+        }
+        else
+        {
+            row.Reason = reason;
+        }
+
+        await db.SaveChangesAsync(cancellationToken);
+    }
+
+    public async Task<bool> WasRejectedAsync(ReplyKey key, CancellationToken cancellationToken = default)
+    {
+        await using var db = await contexts.CreateDbContextAsync(cancellationToken);
+        return await db.Rejections.AnyAsync(
+            r => r.RunId == runId && r.TicketId == key.TicketId && r.TextHash == key.TextHash, cancellationToken);
+    }
+
+    public async Task<bool> HasRejectionAsync(string ticketId, CancellationToken cancellationToken = default)
+    {
+        await using var db = await contexts.CreateDbContextAsync(cancellationToken);
+        var id = ticketId.ToUpperInvariant();
+        return await db.Rejections.AnyAsync(r => r.RunId == runId && r.TicketId.ToUpper() == id, cancellationToken);
+    }
+}

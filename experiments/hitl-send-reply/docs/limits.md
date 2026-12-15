@@ -13,9 +13,37 @@
   no model reads it: the reviewer answers for it.
 - **The judge can be wrong both ways.** A false negative only ships if every verifiable check also
   passed.
-- In-memory stores and outbox; runs live in the API's memory and are lost on restart (the inbox
-  in Postgres survives and marks those rows). No auth
-  (see decision 11). Not production code.
+- **What is saved and what is not.** Runs, approvals, rejections, audit and sent replies are saved
+  in Postgres (schema `replies`); the Notifications module emails each sent reply over SMTP (Mailpit
+  in Aspire, which keeps every email and delivers none) and keeps its deliveries in schema
+  `notifications` ([ADR 0015](adr/0015-postgres-schema-per-module.md)). What a process holds while it
+  drives a run (the agent session, the paused agent run, the run's gate) stays in the API's memory:
+  a run still open when the API restarts is closed as failed, and one API instance is assumed. No
+  auth (see decision 11). Not production code.
+- **Everything counts per run.** Idempotency is (run, ticket, text hash): the same text is sent once
+  per run, and a duplicate or a prior rejection is looked up within the run. Two runs on the same
+  ticket do not see each other's replies; counting per ticket across runs is not done.
+- **A reply is recorded before it is published.** The reply gateway writes `sent_replies` when the
+  agent's send goes through; `ReplySentIntegrationEvent` leaves with the run, through Wolverine's
+  outbox, when the run is saved at the end of that agent turn. If the API dies in between, the reply
+  counts as sent but no other module hears of it. Closing the gap means saving the run (and the
+  event) in the send itself.
+- **An email can go out twice.** Notifications saves the delivery after the mail server takes it; if
+  the API dies in between, Wolverine hands the event over again and the email is sent a second
+  time. The same can happen if one event reaches Notifications twice at the same moment (local
+  queues run in parallel): the unique key (run, ticket, text hash) keeps one delivery row, not one
+  email. A redelivery after the delivery is saved sends nothing.
+- **Delivery status is kept on the run, guarded in process.** Notifications reports each email back
+  (`EmailDelivered` / `EmailFailed`) and Replies records it on the run's sent reply (Queued, then
+  Delivered or Failed; the first report stands). While the API drives the run, the report waits for
+  the run's gate so a review saving the run cannot overwrite it; across API instances there is no
+  such guard (no optimistic concurrency on `runs`). Chat replies have no delivery module yet: they
+  stay Queued, and the inbox shows the status only for email.
+- **A refused email is tried three times** (pauses of 0.5 s and 2 s), then left `Failed`. Wolverine
+  retries any failed handler the same way and, after the last pause, moves the event to its dead
+  letters (`wolverine.wolverine_dead_letters`); nothing replays them.
+- **Wolverine compiles its handlers at start** (Roslyn, `WolverineFx.RuntimeCompilation`). A
+  production build would pre-generate them (`codegen write`) and load them statically.
 
 ## Next step: reading the draft
 

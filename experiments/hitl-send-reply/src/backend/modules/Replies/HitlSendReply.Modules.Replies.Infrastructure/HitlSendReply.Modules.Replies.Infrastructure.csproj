@@ -1,31 +1,27 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <!-- Infrastructure: the adapters. Microsoft Agent Framework (the agent and its approval loop),
-       the LLM judges, the OpenAI-compatible client, the in-memory stores and the scripted demo. -->
+       the LLM judges, the OpenAI-compatible client, the stores (Postgres with EF Core, or in memory
+       for tests and evals) and the scripted demo. -->
   <ItemGroup>
     <ProjectReference Include="..\HitlSendReply.Modules.Replies.Application\HitlSendReply.Modules.Replies.Application.csproj" />
   </ItemGroup>
   <ItemGroup>
     <PackageReference Include="Microsoft.Agents.AI" />
     <PackageReference Include="Microsoft.Extensions.AI.OpenAI" />
+    <PackageReference Include="Microsoft.Extensions.DependencyInjection" />
+    <PackageReference Include="Microsoft.Extensions.Logging" />
+    <PackageReference Include="Microsoft.Extensions.Options.ConfigurationExtensions" />
+    <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" />
+    <!-- Npgsql pulls an older EF Core; the design package (and the Web app) use this one. -->
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Relational" />
+    <PackageReference Include="EFCore.NamingConventions" />
+    <!-- Only for IDbContextOutbox: the run is saved with the messages its events publish. -->
+    <PackageReference Include="WolverineFx.EntityFrameworkCore" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Design" PrivateAssets="all" />
   </ItemGroup>
   <ItemGroup>
-    <InternalsVisibleTo Include="HitlSendReply.Tests" />
-  </ItemGroup>
-  <ItemGroup>
-    <Using Include="HitlSendReply.Modules.Replies.Domain" />
-    <Using Include="HitlSendReply.Modules.Replies.Domain.Tickets" />
-    <Using Include="HitlSendReply.Modules.Replies.Domain.Policy" />
-    <Using Include="HitlSendReply.Modules.Replies.Domain.Judge" />
-    <Using Include="HitlSendReply.Modules.Replies.Domain.Review" />
-    <Using Include="HitlSendReply.Modules.Replies.Application.Abstractions" />
-    <Using Include="HitlSendReply.Modules.Replies.Application.Policy" />
-    <Using Include="HitlSendReply.Modules.Replies.Application.Review" />
-    <Using Include="HitlSendReply.Modules.Replies.Application.Runs" />
-    <Using Include="HitlSendReply.Modules.Replies.Infrastructure.Agent" />
-    <Using Include="HitlSendReply.Modules.Replies.Infrastructure.Judge" />
-    <Using Include="HitlSendReply.Modules.Replies.Infrastructure.Llm" />
-    <Using Include="HitlSendReply.Modules.Replies.Infrastructure.InMemory" />
-    <Using Include="HitlSendReply.Modules.Replies.Infrastructure.Scripted" />
-    <Using Include="HitlSendReply.Modules.Replies.Infrastructure" />
+    <InternalsVisibleTo Include="HitlSendReply.Modules.Replies.UnitTests" />
+    <InternalsVisibleTo Include="HitlSendReply.Modules.Replies.IntegrationTests" />
+    <InternalsVisibleTo Include="HitlSendReply.Web.IntegrationTests" />
   </ItemGroup>
 </Project>

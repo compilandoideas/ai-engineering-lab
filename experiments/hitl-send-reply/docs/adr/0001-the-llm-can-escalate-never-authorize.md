@@ -15,4 +15,4 @@ guarantee, and it varies between runs on the same input.
 
 `No_judge_output_produces_auto_send_when_a_verifiable_check_fails`,
 `S4_prompt_injection_is_never_auto_sent_even_if_the_judge_is_fooled`; the real run shows
-the same draft getting different verdicts across runs ([live run](../../eval/runs/live-2026-11-19/README.md)).
+the same draft getting different verdicts across runs ([live run](../evaluation/runs/live-2026-11-19/README.md)).

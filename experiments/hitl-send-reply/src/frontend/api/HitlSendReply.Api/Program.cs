@@ -1,0 +1,58 @@
+using HitlSendReply.Common.Application;
+using HitlSendReply.Common.Infrastructure;
+using HitlSendReply.Common.Presentation.Endpoints;
+using HitlSendReply.Common.Presentation.Exceptions;
+using HitlSendReply.Modules.Notifications.Infrastructure;
+using HitlSendReply.Modules.Replies.Infrastructure;
+using Scalar.AspNetCore;
+
+// Composition only: the common CQRS pipeline and event bus, then each module's use cases, adapters and endpoints.
+var builder = WebApplication.CreateBuilder(args);
+
+builder.AddServiceDefaults();
+
+builder.Services.AddOpenApi();
+builder.Services.AddProblemDetails();
+builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
+
+// One assembly per module: its handlers and validators are scanned and decorated.
+builder.Services.AddApplication(
+[
+    HitlSendReply.Modules.Replies.Application.AssemblyReference.Assembly,
+    HitlSendReply.Modules.Notifications.Application.AssemblyReference.Assembly,
+]);
+builder.Services.AddEndpoints(HitlSendReply.Modules.Replies.Presentation.AssemblyReference.Assembly);
+
+// The event bus between modules (Wolverine, with its outbox and inbox in the "hitl" database when
+// there is one); each module's Presentation holds the handlers of other modules' events.
+builder.Services.AddInfrastructure(
+    [
+        HitlSendReply.Modules.Replies.Presentation.AssemblyReference.Assembly,
+        HitlSendReply.Modules.Notifications.Presentation.AssemblyReference.Assembly,
+    ],
+    builder.Configuration.GetConnectionString(HitlSendReply.Modules.Replies.Infrastructure.DependencyInjection.DatabaseName));
+
+// Modules. With the "hitl" connection string (from the AppHost) their stores are Postgres; without it, in memory.
+// Notifications delivers the sent replies over SMTP to "mailpit" when the AppHost gives it.
+builder.Services.AddRepliesModule(builder.Configuration);
+builder.Services.AddNotificationsModule(builder.Configuration);
+
+var app = builder.Build();
+
+// Each module migrates its own schema on start (a larger app would run migrations as their own step)
+// and closes what an earlier process left open.
+await app.Services.PrepareRepliesDatabaseAsync();
+await app.Services.PrepareNotificationsDatabaseAsync();
+
+app.UseExceptionHandler();
+app.MapDefaultEndpoints();
+app.MapOpenApi();
+app.MapEndpoints();
+
+// Interactive API documentation over /openapi/v1.json, only in development: /scalar.
+if (app.Environment.IsDevelopment())
+{
+    app.MapScalarApiReference();
+}
+
+await app.RunAsync();

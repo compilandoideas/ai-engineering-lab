@@ -3,8 +3,10 @@
 // and 390 px, light and dark, to docs/images/. Then the flows on emails of its own: one is sent, waits
 // for a person (kept in email_replies), is opened from the "To review" category and approved in the reply
 // composer; a second one is edited, opened with the e key; a third is rejected with a reason (the r key)
-// and its rewrite waits for a person. Last, Spanish is picked and kept across a reload.
-// Usage: node tests/e2e/smoke.mjs [baseUrl]
+// and its rewrite waits for a person. The approved reply shows as delivered ("Entregado" in Spanish)
+// and its email is in Mailpit, to the ticket's address with "Re: <subject>". Last, Spanish is picked
+// and kept across a reload.
+// Usage: node tests/e2e/smoke.mjs [baseUrl] [mailpitUrl]   (or MAILPIT_URL: the Mailpit UI from the Aspire dashboard)
 // Playwright, from the experiment folder: npm install --no-save playwright && npx playwright install chromium
 import { createRequire } from 'node:module';
 import { mkdirSync } from 'node:fs';
@@ -15,6 +17,7 @@ const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
 
 const baseUrl = process.argv[2] ?? 'http://localhost:5090';
+const mailpitUrl = process.argv[3] ?? process.env.MAILPIT_URL;
 const out = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', '..', 'docs', 'images');
 mkdirSync(out, { recursive: true });
 
@@ -56,6 +59,14 @@ async function openCategory(folder) {
 
 const rowOf = (subject) => page.locator(`[data-testid="mail-row"][data-subject="${subject}"]`);
 const attached = { state: 'attached' };
+// The demo emails are older than the ones each smoke adds: past the first page, find them by search.
+async function openRow(subject) {
+  if (!(await rowOf(subject).isVisible())) {
+    await page.locator('[data-testid="inbox-search"] input, input[data-testid="inbox-search"]').first().fill(subject);
+    await rowOf(subject).waitFor({ timeout: 10000 });
+  }
+  await rowOf(subject).click();
+}
 const status = (row, kind, value, timeout) =>
   row.locator(`[data-testid="${kind}"][data-status="${value}"]`).waitFor({ ...attached, timeout });
 
@@ -80,7 +91,9 @@ if (!seeded) {
   await openCategory('Review');
   await demo.click();
   await byId('approve').waitFor({ timeout: 30000 });
-  if ((await byId('composer-to').innerText()).trim() !== 'li.wang@example.com') { fail('the composer should show the ticket\'s address'); }
+  // The email opened before (another review) may still be on screen for a moment: wait for this one's.
+  await page.locator('[data-testid="composer-to"]', { hasText: 'li.wang@example.com' }).waitFor({ timeout: 15000 })
+    .catch(async () => fail(`the composer should show the ticket's address, not "${(await byId('composer-to').innerText()).trim()}"`));
   if (!/approval/.test(await byId('summary').innerText())) { fail('the reply should say on top that it needs approval'); }
   await shot('inbox-awaiting-1440-light');
   await setDark(true);
@@ -105,12 +118,14 @@ if (!seeded) {
   await shot('inbox-edit-1440-light');
   await byId('cancel-edit').click();
 
-  await rowOf('Where is my order?').click();
+  await openRow('Where is my order?');
   await byId('sent-message').waitFor({ timeout: 30000 });
+  await page.locator('[data-testid="delivery-status"][data-status="Delivered"]').waitFor({ timeout: 30000 })
+    .catch(() => fail('the demo reply should show as delivered'));
   await shot('inbox-sent-1440-light');
 
   await byId('lang').locator('button', { hasText: 'ES' }).click();
-  await rowOf('Mi pedido llegó dañado').click();
+  await openRow('Mi pedido llegó dañado');
   await byId('approve').waitFor({ timeout: 30000 });
   await shot('inbox-awaiting-1440-light-es');
   await byId('lang').locator('button', { hasText: 'EN' }).click();
@@ -135,6 +150,29 @@ await byId('result').waitFor(attached);
 await openCategory('All');
 await status(row, 'reply-status', 'Approved', 15000).catch(() => fail('the row should show the reply as approved'));
 await status(row, 'email-status', 'Sent', 15000).catch(() => fail('the row should show Sent after the approval'));
+// The reply leaves Queued once Notifications hands the email to Mailpit; in Spanish it says "Entregado".
+// Approved, the email left "To review" and closed: open it again.
+const delivered = page.locator('[data-testid="delivery-status"][data-status="Delivered"]');
+await row.click();
+await delivered.waitFor({ timeout: 30000 }).catch(() => fail('the approved reply should show as delivered'));
+await byId('lang').locator('button', { hasText: 'ES' }).click();
+await page.locator('[data-testid="delivery-status"]', { hasText: 'Entregado' }).waitFor({ timeout: 5000 })
+  .catch(() => fail('the delivered reply should say "Entregado" in Spanish'));
+await byId('lang').locator('button', { hasText: 'EN' }).click();
+if (!mailpitUrl) {
+  console.log('smoke: no Mailpit URL (argument or MAILPIT_URL), the email check is skipped');
+} else {
+  // Mailpit's API: the email to the ticket's address, with the run's subject.
+  const query = encodeURIComponent(`subject:"Re: ${subject}"`);
+  const found = await fetch(`${mailpitUrl}/api/v1/search?query=${query}`).then((r) => r.json());
+  const mail = found.messages?.[0];
+  if (!mail) { fail(`Mailpit should have the email "Re: ${subject}"`); }
+  else {
+    if (mail.Subject !== `Re: ${subject}`) { fail(`the email's subject should be "Re: ${subject}", not "${mail.Subject}"`); }
+    if (!mail.To?.some((to) => to.Address === 'li.wang@example.com')) { fail('the email should go to li.wang@example.com'); }
+    if (mail.From?.Address !== 'support@example.com') { fail(`the email should come from support@example.com, not ${mail.From?.Address}`); }
+  }
+}
 
 // 3. Edit, opened with the e key: the person sends their own version; it passes the rules again and is marked as edited.
 const edited = `Edited ${Date.now()}`;

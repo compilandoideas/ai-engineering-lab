@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Common infrastructure: the adapters every module shares. The event bus between modules on
+       Wolverine, with its outbox and inbox in Postgres. Nothing here knows a module's business, and
+       no module outside Infrastructure references Wolverine. -->
+  <ItemGroup>
+    <ProjectReference Include="..\HitlSendReply.Common.Application\HitlSendReply.Common.Application.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="Scrutor" />
+    <PackageReference Include="WolverineFx" />
+    <PackageReference Include="WolverineFx.EntityFrameworkCore" />
+    <PackageReference Include="WolverineFx.Postgresql" />
+    <PackageReference Include="WolverineFx.RuntimeCompilation" />
+    <!-- Wolverine pulls an older EF Core; the modules use this one. -->
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Relational" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="HitlSendReply.Modules.Replies.IntegrationTests" />
+  </ItemGroup>
+</Project>

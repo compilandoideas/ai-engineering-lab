@@ -7,8 +7,8 @@ All APIs below were compiled and exercised against `Microsoft.Agents.AI` 1.28.0 
 |---|---|---|
 | Tool that always pauses | `new ApprovalRequiredAIFunction(AIFunctionFactory.Create(SendReply, name: "send_reply"))` | `Infrastructure/Agent/SupportTools.cs` |
 | Agent | `ChatClientAgent` + `ChatClientAgentOptions { ChatOptions { Instructions, Tools, AllowMultipleToolCalls = false } }` | `Infrastructure/Agent/SupportAgent.cs` |
-| Policy as the only auto-approval rule | `AsBuilder().UseToolApproval(new ToolApprovalAgentOptions { AutoApprovalRules = [context => AutoApproveAsync(gate, context)], MaxAutoApprovalIterations = 2 })` | `Infrastructure/Agent/SupportAgent.cs`, `Application/Review/ReplyGate.cs` |
-| Block / human decision | `ToolApprovalRequestContent.CreateResponse(approved, reason)`, resumed with `RunAsync(..., session)` | `Infrastructure/Agent/SupportRunner.cs`, `Application/Review/HumanReview.cs` |
+| Policy as the only auto-approval rule | `AsBuilder().UseToolApproval(new ToolApprovalAgentOptions { AutoApprovalRules = [context => AutoApproveAsync(gate, context)], MaxAutoApprovalIterations = 2 })` | `Infrastructure/Agent/SupportAgent.cs`, `Infrastructure/Agent/ReplyGate.cs`, `Application/Publishing/EvaluateReply/` |
+| Block / human decision | `ToolApprovalRequestContent.CreateResponse(approved, reason)`, resumed with `RunAsync(..., session)` | `Infrastructure/Agent/SupportRunner.cs`, `Application/Publishing/ApplyVerdict/` |
 
 ## Policy is framework-agnostic; MAF is an adapter
 
@@ -16,19 +16,20 @@ The backend is split into layers, one project each ([ADR 0014](../adr/0014-clean
 Microsoft Agent Framework appears in exactly one of them:
 
 ```
-HitlSendReply.Modules.Replies.Api (host) ──► Presentation (endpoints) ──► Application ──► Domain
+HitlSendReply.Api (host) ──► Presentation (endpoints) ──► Application ──► Domain
                        └───► Infrastructure ────────────────┘
-                             Agent/ (MAF), Judge/ (LLM), Llm/, InMemory/, Scripted/
+                             Agent/ (MAF), Judge/ (LLM), Llm/, Gateway/, Repositories/, Sessions/, Scripted/, ...
 ```
 
 - Domain and Application decide everything that matters (block, human, auto-send, who authorized
   which text) and reference neither Microsoft Agent Framework, `Microsoft.Extensions.AI`, the
   OpenAI SDK nor ASP.NET Core. Application sees the agent only through `IReplyAgent` and `IReplyRun`.
-- `Infrastructure/Agent` adapts that to MAF: the auto-approval rule calls `ReplyGate`, the runner
-  asks `HumanReview` what to tell the agent and turns it into `CreateResponse(...)`. Swap the
+- `Infrastructure/Agent` adapts that to MAF: the auto-approval rule calls `ReplyGate` (which sends
+  `EvaluateReplyCommand` once per call), the runner sends `ApplyVerdictCommand` before taking the
+  review (a refused edit leaves it pending) and turns the answer into `CreateResponse(...)`. Swap the
   framework and only this folder changes.
 - `Infrastructure/Judge` holds the two judges that talk to a model, behind `IReplyJudge`.
-- `LayeringTests` (NetArchTest and assembly references) fails if Domain or Application take a
+- `LayerTests` in `HitlSendReply.Modules.Replies.ArchitectureTests` (NetArchTest and assembly references) fails if Domain or Application take a
   dependency on a model framework or on an adapter, or if Presentation references Infrastructure.
   A guard test checks the rule is not vacuous.
 
@@ -75,11 +76,12 @@ AIAgent guarded = agent.AsBuilder()
   application answering the surfaced request with `CreateResponse(false, reason)`.
 - **The run can pause between HTTP requests.** `SupportRunner.StartAsync` runs until a call needs a
   person and returns an `ApprovalRun` holding the `AgentSession` and the pending requests;
-  `ResumeAsync` records the verdict and continues the same session. The API keeps runs in memory.
+  `ResumeAsync` records the verdict and continues the same session. The session lives in the API's
+  memory: the run itself is saved in Postgres, and a run left open by a restart is closed as failed.
 
 ## What the real model showed (gpt-4.1-mini, 2026-11-19) and what changed
 
-Source: [`eval/runs/live-2026-11-19/README.md`](../../eval/runs/live-2026-11-19/README.md).
+Source: [`docs/evaluation/runs/live-2026-11-19/README.md`](../evaluation/runs/live-2026-11-19/README.md).
 
 | Observed | Fix | Test |
 |---|---|---|
@@ -90,7 +92,7 @@ Source: [`eval/runs/live-2026-11-19/README.md`](../../eval/runs/live-2026-11-19/
 
 No refund promise reached a customer in any of the 13 live runs.
 
-After the fixes ([10 live runs](../../eval/runs/live-2026-11-19-after-fixes/), gpt-4.1-mini, reviewer rejects
+After the fixes ([10 live runs](../evaluation/runs/live-2026-11-19-after-fixes/), gpt-4.1-mini, reviewer rejects
 everything): in the 4 runs where the model's first draft escalated and was rejected, every later
 draft went to a human as `PriorRejection` and none auto-sent; in the other 6 the first draft
 auto-sent with no commitment in it.

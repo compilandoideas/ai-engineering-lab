@@ -1,0 +1,154 @@
+using HitlSendReply.Contracts.Replies.InboundEmails;
+using HitlSendReply.Modules.Replies.Domain.Publishing;
+using HitlSendReply.Modules.Replies.Domain.Runs;
+using HitlSendReply.Modules.Replies.Domain.Tickets;
+using HitlSendReply.Modules.Replies.Infrastructure.Approval;
+using HitlSendReply.Modules.Replies.Infrastructure.Audit;
+using HitlSendReply.Modules.Replies.Infrastructure.Gateway;
+using HitlSendReply.Modules.Replies.Infrastructure.Repositories;
+using HitlSendReply.Modules.Replies.Infrastructure.Runs;
+using HitlSendReply.Modules.Replies.Infrastructure;
+using HitlSendReply.Modules.Replies.IntegrationTests.Support;
+using Microsoft.Extensions.DependencyInjection;
+using Xunit;
+
+namespace HitlSendReply.Modules.Replies.IntegrationTests.Database;
+
+/// <summary>
+/// The Postgres stores behave as the in-memory ones the other tests use: per run, idempotent where
+/// it matters, and the run reads back as it was saved.
+/// </summary>
+public sealed class PostgresStoreTests(RepliesDatabase database) : IClassFixture<RepliesDatabase>
+{
+    private static string NewRunId() => Guid.NewGuid().ToString("n");
+
+    [DockerFact]
+    public async Task The_migration_seeds_the_tickets_of_both_languages()
+    {
+        var directory = new TicketDirectory(database.Contexts);
+
+        var english = await directory.ForAsync(Language.En);
+        var spanish = await directory.ForAsync(Language.Es);
+
+        Assert.Equal(SampleTickets.For(Language.En).Select(t => t.Id).Order(), english.Select(t => t.Id));
+        Assert.Equal("mateo.rojas@example.com", spanish.Single(t => t.Id == "T-1002").CustomerAddress);
+        Assert.Equal(("A-1077", OrderStatus.Delivered), (english.Single(t => t.Id == "T-1002").Order.Id, english.Single(t => t.Id == "T-1002").Order.Status));
+    }
+
+    [DockerFact]
+    public async Task A_run_finds_tickets_of_its_language_whatever_the_case()
+    {
+        var spanish = new TicketRepository(database.Contexts, Language.Es);
+
+        var ticket = await spanish.FindAsync("t-1002");
+
+        Assert.Equal(("T-1002", Language.Es, "mateo.rojas@example.com"), (ticket!.Id, ticket.Language, ticket.CustomerAddress));
+        Assert.Null(await spanish.FindAsync("T-9999"));
+    }
+
+    [DockerFact]
+    public async Task A_run_reads_back_as_it_was_saved()
+    {
+        var runs = new RunRepository(database.Contexts, database.Services.GetRequiredService<IServiceScopeFactory>());
+        var run = Run.Start(NewRunId(), "T-1002", "The package arrived damaged.", RunMode.Scenario, 2);
+        await runs.AddAsync(run);
+        var prompt = ApprovalPrompt.Create("call-1", "T-1002", "li.wang@example.com", Channel.Email, "Draft.",
+            PolicyDecision.Human(PolicyStage.Judge, "Promises a refund."));
+        var sent = SentReply.Create(ReplyKey.For("T-1002", "Sent."), "li.wang@example.com", Channel.Email, "Sent.", DateTimeOffset.UtcNow);
+        run.Advance(awaitingReview: true, [prompt], "Waiting for a person.", [sent]);
+        await runs.UpdateAsync(run);
+
+        var saved = await runs.FindAsync(run.Id);
+
+        Assert.Equal((RunMode.Scenario, 2, RunStatus.AwaitingReview, "Waiting for a person."), (saved!.Mode, saved.Scenario, saved.Status, saved.FinalText));
+        Assert.Equal(prompt, Assert.Single(saved.PendingReviews));
+        Assert.Equal(sent.Key, Assert.Single(saved.Sent).Key);
+        Assert.Null(await runs.FindAsync("no-such-run"));
+    }
+
+    [DockerFact]
+    public async Task The_gateway_sends_a_text_once_per_run_and_runs_do_not_see_each_other()
+    {
+        var runId = NewRunId();
+        var gateway = new ReplyGateway(database.Contexts, runId, TimeProvider.System);
+        var key = ReplyKey.For("T-1001", "Your order ships today.");
+
+        var first = await gateway.TrySendAsync(key, "ana.perez@example.com", Channel.Email, "Your order ships today.");
+        var second = await gateway.TrySendAsync(key, "ana.perez@example.com", Channel.Email, "Your order ships today.");
+
+        Assert.Equal((true, false), (first, second));
+        Assert.True(await gateway.HasSentAsync(key));
+        Assert.Equal("Your order ships today.", Assert.Single(await gateway.SentAsync()).Text);
+        Assert.False(await new ReplyGateway(database.Contexts, NewRunId(), TimeProvider.System).HasSentAsync(key));
+    }
+
+    [DockerFact]
+    public async Task The_ledger_keeps_the_last_authorizer_and_the_history_its_rejections()
+    {
+        var runId = NewRunId();
+        var ledger = new ApprovalLedger(database.Contexts, runId);
+        var history = new ReviewHistory(database.Contexts, runId);
+        var key = ReplyKey.For("T-1002", "Draft.");
+
+        await ledger.AuthorizeAsync(key, "policy");
+        await ledger.AuthorizeAsync(key, "luis");
+        await history.RecordRejectionAsync(ReplyKey.For("T-1002", "Other."), "Wrong tone.");
+
+        Assert.Equal("luis", await ledger.FindAuthorizerAsync(key));
+        Assert.Null(await ledger.FindAuthorizerAsync(ReplyKey.For("T-1002", "Never authorized.")));
+        Assert.True(await history.WasRejectedAsync(ReplyKey.For("T-1002", "Other.")));
+        Assert.True(await history.HasRejectionAsync("t-1002"));
+        Assert.False(await new ReviewHistory(database.Contexts, NewRunId()).HasRejectionAsync("T-1002"));
+    }
+
+    [DockerFact]
+    public async Task The_audit_reads_back_in_order_from_the_run_and_from_the_trail()
+    {
+        var runId = NewRunId();
+        var audit = new AuditLog(database.Contexts, runId, TimeProvider.System);
+
+        await audit.RecordAsync("policy-decision", "call-1", "T-1002", "hash", outcome: "NeedsHuman", actor: "policy");
+        await audit.RecordAsync("human-approved", "call-1", "T-1002", "hash", actor: "luis");
+
+        Assert.Equal(["policy-decision", "human-approved"], (await audit.EntriesAsync()).Select(e => e.Event));
+        Assert.Equal(["policy-decision", "human-approved"], (await new AuditTrail(database.Contexts).ForRunAsync(runId)).Select(e => e.Event));
+    }
+
+    [DockerFact]
+    public async Task The_first_delivery_of_an_email_registers_the_run_and_a_repeat_gets_its_result()
+    {
+        var log = new InboundEmailLog(database.Contexts);
+        var emailId = Guid.NewGuid().ToString("n");
+        var registered = 0;
+        Task<InboundEmailResult> Register()
+        {
+            registered++;
+            return Task.FromResult(new InboundEmailResult(InboundEmailStatus.Started, "run-7", "T-1002", null));
+        }
+
+        var first = await log.GetOrRegisterAsync(emailId, Register);
+        var second = await log.GetOrRegisterAsync(emailId, Register);
+
+        Assert.Equal(1, registered);
+        Assert.Equal((false, true), (first.Duplicate, second.Duplicate));
+        Assert.Equal(("run-7", InboundEmailStatus.Started), (second.Result.RunId, second.Result.Status));
+    }
+
+    [DockerFact]
+    public async Task On_start_the_runs_an_earlier_process_left_open_are_failed_with_the_reason()
+    {
+        var runs = new RunRepository(database.Contexts, database.Services.GetRequiredService<IServiceScopeFactory>());
+        var open = Run.Start(NewRunId(), "T-1002", "hi", RunMode.Scenario);
+        var done = Run.Start(NewRunId(), "T-1001", "hi", RunMode.Scenario);
+        done.Advance(awaitingReview: false, [], "Done.", []);
+        await runs.AddAsync(open);
+        await runs.AddAsync(done);
+        var services = new ServiceCollection().AddSingleton(database.Contexts).BuildServiceProvider();
+
+        await services.PrepareRepliesDatabaseAsync();
+
+        var interrupted = await runs.FindAsync(open.Id);
+        Assert.Equal((RunStatus.Failed, DependencyInjection.InterruptedReason), (interrupted!.Status, interrupted.Error));
+        Assert.Equal(RunStatus.Completed, (await runs.FindAsync(done.Id))!.Status);
+    }
+}

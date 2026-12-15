@@ -1,19 +1,18 @@
 <Project Sdk="Microsoft.NET.Sdk">
-  <!-- Presentation: the minimal API endpoints (one IEndpoint per area) and Result to ProblemDetails.
-       It sends commands and queries to Application and knows no adapter. -->
+  <!-- Presentation: the minimal API endpoints (one IEndpoint per use case, in the folder of its
+       aggregate, as in Application), Result to ProblemDetails, and the handlers of the Notifications
+       module's events (delivered or failed emails). It sends commands and queries to Application and
+       knows no adapter. -->
   <ItemGroup>
     <FrameworkReference Include="Microsoft.AspNetCore.App" />
   </ItemGroup>
   <ItemGroup>
+    <ProjectReference Include="..\..\..\common\HitlSendReply.Common.Presentation\HitlSendReply.Common.Presentation.csproj" />
     <ProjectReference Include="..\HitlSendReply.Modules.Replies.Application\HitlSendReply.Modules.Replies.Application.csproj" />
+    <ProjectReference Include="..\..\Notifications\HitlSendReply.Modules.Notifications.IntegrationEvents\HitlSendReply.Modules.Notifications.IntegrationEvents.csproj" />
   </ItemGroup>
   <ItemGroup>
-    <InternalsVisibleTo Include="HitlSendReply.Tests" />
-  </ItemGroup>
-  <ItemGroup>
-    <Using Include="HitlSendReply.Modules.Replies.Domain" />
-    <Using Include="HitlSendReply.Modules.Replies.Application.Messaging" />
-    <Using Include="HitlSendReply.Modules.Replies.Presentation.Endpoints" />
-    <Using Include="HitlSendReply.Modules.Replies.Presentation.Results" />
+    <InternalsVisibleTo Include="HitlSendReply.Modules.Replies.IntegrationTests" />
+    <InternalsVisibleTo Include="HitlSendReply.Modules.Replies.ArchitectureTests" />
   </ItemGroup>
 </Project>

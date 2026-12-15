@@ -10,32 +10,47 @@ if (!string.IsNullOrWhiteSpace(registry))
     postgres.WithImageRegistry(registry);
 }
 
-var mailbox = postgres.AddDatabase("mailbox");
+// One database for the whole app, one schema per owner: mailbox (Web), replies, notifications and
+// wolverine (messaging). Each owner migrates its own schema on start.
+var database = postgres.AddDatabase("hitl");
 
-// The Agent API reads OPENAI_API_KEY and the LAB_* settings from the environment of this
-// process, so live mode works the same as before; without a key only scenarios run.
-var api = builder.AddProject<Projects.HitlSendReply_Modules_Replies_Api>("api")
-    .WithEnvironment(context =>
-    {
-        foreach (var name in new[] { "OPENAI_API_KEY", "LAB_LLM_API_KEY", "LAB_LLM_ENDPOINT", "LAB_LLM_MODEL", "LAB_AGENT_MODEL", "LAB_JUDGE_MODEL", "LAB_JUDGE" })
-        {
-            if (Environment.GetEnvironmentVariable(name) is { Length: > 0 } value)
-            {
-                context.EnvironmentVariables[name] = value;
-            }
-        }
-    })
+// Where replies are delivered: an SMTP server that keeps every email and shows it in its own UI.
+var mailpit = builder.AddMailPit("mailpit");
+
+var api = builder.AddProject<Projects.HitlSendReply_Api>("api")
+    .WithReference(database)
+    .WaitFor(database)
+    .WithReference(mailpit)
+    .WaitFor(mailpit)
     .WithHttpHealthCheck("/health");
 
-// Without a model key the agent is scripted, so the demo inbox costs nothing: seed it then.
-var liveModel = new[] { "OPENAI_API_KEY", "LAB_LLM_API_KEY" }.Any(name => Environment.GetEnvironmentVariable(name) is { Length: > 0 });
+// The model key is a secret parameter, stored once in this project's user secrets:
+//   dotnet user-secrets set "Parameters:openai-api-key" "sk-..." --project HitlSendReply.AppHost
+// (or the environment variable Parameters__openai-api-key). It goes to the Agent API only, as Llm__ApiKey.
+// Without it the agent is scripted (designed scenarios), so the app runs without a key and costs nothing.
+var liveModel = !string.IsNullOrWhiteSpace(builder.Configuration["Parameters:openai-api-key"]);
+if (liveModel)
+{
+    api.WithEnvironment("Llm__ApiKey", builder.AddParameter("openai-api-key", secret: true));
+}
 
+// The rest of the model settings (AgentModel, JudgeModel, Judge, Endpoint) are not secret: set them in
+// this project's "Llm" section (appsettings.json, user secrets or Llm__* variables) and they are passed on.
+foreach (var setting in builder.Configuration.GetSection("Llm").GetChildren())
+{
+    if (setting.Key != "ApiKey" && !string.IsNullOrWhiteSpace(setting.Value))
+    {
+        api.WithEnvironment($"Llm__{setting.Key}", setting.Value);
+    }
+}
+
+// Without a model key the demo inbox is seeded: replies are scripted, so it costs nothing.
 builder.AddProject<Projects.HitlSendReply_Web>("web")
     .WithEnvironment("Mailbox__DemoSeed", liveModel ? "false" : "true")
     .WithReference(api)
     .WaitFor(api)
-    .WithReference(mailbox)
-    .WaitFor(mailbox)
+    .WithReference(database)
+    .WaitFor(database)
     .WithExternalHttpEndpoints()
     .WithHttpHealthCheck("/health");
 

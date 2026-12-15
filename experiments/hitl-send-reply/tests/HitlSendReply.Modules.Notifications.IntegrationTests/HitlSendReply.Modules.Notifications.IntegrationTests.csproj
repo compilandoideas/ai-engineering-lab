@@ -1,0 +1,19 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- The Notifications module wired like the API, on Postgres (Testcontainers, needs Docker) and
+       Wolverine, with a fake mail server: a ReplySent event becomes one delivered email, retried
+       and given up when the server refuses it. -->
+  <PropertyGroup>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NET.Test.Sdk" />
+    <PackageReference Include="xunit" />
+    <PackageReference Include="xunit.runner.visualstudio" />
+    <PackageReference Include="Testcontainers.PostgreSql" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\backend\common\HitlSendReply.Common.Infrastructure\HitlSendReply.Common.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\src\backend\modules\Notifications\HitlSendReply.Modules.Notifications.Infrastructure\HitlSendReply.Modules.Notifications.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\src\backend\modules\Notifications\HitlSendReply.Modules.Notifications.Presentation\HitlSendReply.Modules.Notifications.Presentation.csproj" />
+  </ItemGroup>
+</Project>

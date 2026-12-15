@@ -41,8 +41,9 @@ row says the rest (sent, edited, not sent, no ticket, error).
 Without a model key the AppHost seeds a demo inbox of ten customer emails in English and Spanish
 (`DemoMailboxSeeder`, `Mailbox:DemoSeed`): replies already sent, replies waiting for a person, a
 prompt injection held for review, an old ticket that was blocked and mail from senders with no
-ticket. They are replaced and handed to the agent again on each start, because the Agent API keeps
-runs in memory.
+ticket. They are replaced with new email ids and handed to the agent again on each start: the Agent
+API keeps runs in Postgres but not their agent sessions, so a run left open by the last start is
+closed as failed, and the same email id would only get that old result back.
 
 The review lives in the reply composer under the email: one sentence on top says why the reply
 stopped and what is asked ("the judge found that the reply makes a commitment… it needs your
@@ -100,7 +101,7 @@ judge output can turn a failed deterministic check into auto-send; dataset sanit
 The scenarios also play the agent in the inbox when no model key is set: the ticket an email
 matches picks its scenario.
 
-Evidence: [`tests/last-run.txt`](../../tests/last-run.txt) (174 passed) and the screenshots in
+Evidence: [`tests/last-run.txt`](../../tests/last-run.txt) (252 passed) and the screenshots in
 [`docs/images/`](../images/), saved by `tests/e2e/smoke.mjs`, which takes them on the demo inbox, then
 sends emails of its own through the inbox in a real browser, approves one reply, edits another and rejects a third (its rewrite waits for a person)
 (opened with the e key).
