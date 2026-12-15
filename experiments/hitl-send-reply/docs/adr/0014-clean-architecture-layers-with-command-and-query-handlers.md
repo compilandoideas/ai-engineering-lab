@@ -9,7 +9,7 @@ The backend is split into four layers, one project each, and a host that only co
 ```
 HitlSendReply.Api  host: composition only (Program.cs), OpenAPI at runtime
   ├─► HitlSendReply.Common.Infrastructure            the event bus between modules
-  ├─► HitlSendReply.Modules.Replies.Presentation    minimal API endpoints, one IEndpoint per use case
+  ├─► HitlSendReply.Modules.Replies.Presentation    minimal API endpoints, one IEndpoint per aggregate
   │     └─► HitlSendReply.Modules.Replies.Application
   └─► HitlSendReply.Modules.Replies.Infrastructure  MAF agent and runner, LLM judges, model client, EF Core stores (in-memory without a database), scripted demo
         └─► HitlSendReply.Modules.Replies.Application  one folder per use case, policy orchestration, review, ports
@@ -54,8 +54,10 @@ Notifications module has the same five projects. Where the data lives and how ev
   queries and DTOs.
 - Ordered as in the Clean Architecture template the layout follows: `Abstractions/` has one folder
   per port with the records and enums that port carries (`Agent/IReplyRun` with `ReplyRunStatus`), and
-  Presentation has one endpoint class per use case in the folder of its aggregate
-  (`Runs/ReviewRun`). The common projects stay one per layer because more modules will be added.
+  Presentation has one endpoint class per aggregate in its folder (`Runs/RunsEndpoints`), with a
+  route group that sets the prefix and the OpenAPI tag once and one route per use case, each a
+  method named after it (`ReviewRun`). The common projects stay one per layer because more modules
+  will be added.
 - A run is the `Run` aggregate (`Domain/Runs`): its status, the reviews waiting for a person,
   the replies sent and the verdicts. It decides whether a review can be taken (`CanReview`) and
   raises `ReplySent`, a class on `DomainEvent` in its own file next to the aggregate, as in the
@@ -122,6 +124,11 @@ Notifications module has the same five projects. Where the data lives and how ev
 
 ## Alternatives discarded and why
 
+- One endpoint class per use case, as in the reference course (it was the layout until December
+  2026). It mirrors the use case folders of Application, but with three or four routes per
+  aggregate each file was mostly usings and a class around five lines, and the prefix and the tag
+  were repeated in every file. A class per aggregate keeps them in one place; if an aggregate grows
+  many use cases, it can be split again.
 - Pure vertical slices (one folder per feature, no layers). Slices make a change local, but the
   thesis here is that the code decides and the LLM cannot approve. That is easiest to keep when the
   compiler and the architecture tests stop Domain and Application from referencing a model framework.

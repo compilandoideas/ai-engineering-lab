@@ -74,7 +74,7 @@ emails, and xUnit. Fictional data in **English and Spanish**.
 2. `src/backend/modules/Replies/HitlSendReply.Modules.Replies.Application/Publishing/`: the use cases the agent sends: `EvaluateReply` (the policy as the only auto-approval rule), `ApplyVerdict` (approve, edit, reject; refuses an edit that breaks a rule) and `SendReply` (the one send path).
 3. `src/backend/modules/Replies/HitlSendReply.Modules.Replies.Infrastructure/Agent/SupportAgent.cs` and `SupportRunner.cs`: the agent on Microsoft Agent Framework; it pauses for the person and resumes with the verdict.
 4. `src/backend/modules/Replies/HitlSendReply.Modules.Replies.Infrastructure/Judge/LlmReplyJudge.cs`: the only LLM call in the decision; it can add reasons to stop, never approve.
-5. `src/backend/modules/Replies/HitlSendReply.Modules.Replies.Application/Runs/` and `HitlSendReply.Modules.Replies.Presentation/Runs/`: the use cases (one folder each, e.g. `ReviewRun/`, with the command or query, its validator and its handler in separate files, all returning `Result`) and their endpoints (one class per use case, e.g. `ReviewRun.cs`).
+5. `src/backend/modules/Replies/HitlSendReply.Modules.Replies.Application/Runs/` and `HitlSendReply.Modules.Replies.Presentation/Runs/`: the use cases (one folder each, e.g. `ReviewRun/`, with the command or query, its validator and its handler in separate files, all returning `Result`) and their endpoints (one class per aggregate, `RunsEndpoints.cs`, with one route per use case).
 6. `src/frontend/web/HitlSendReply.Web/Mailbox/MailboxService.cs`: the inbox in Postgres and the replies kept in `email_replies`.
 7. `src/frontend/web/HitlSendReply.Web.Client/Pages/Inbox.razor` and `Components/MailReply.razor`: the screen, built only on the HTTP contract.
 

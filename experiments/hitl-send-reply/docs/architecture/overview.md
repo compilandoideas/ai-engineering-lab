@@ -187,9 +187,10 @@ src/backend/modules/Replies/      the Replies module, one project per layer (Hit
                     settings), Scripted/ (no-key demo), and DependencyInjection.cs at the root
                     (AddRepliesModule: EF Core stores with the "hitl" database, in-memory ones without it;
                     AddRunScope; PrepareRepliesDatabaseAsync). Each store has an in-memory twin for tests
-  .Presentation/    one internal sealed IEndpoint per use case, in the same folder as in Application (as in
-                    Evently; PresentationTests checks it): Runs/ReceiveInboundEmail, Runs/GetRun, Runs/ReviewRun,
-                    Tickets/ListTickets; Tags, one per aggregate (Runs, Tickets). Handlers of other modules'
+  .Presentation/    one internal sealed IEndpoint per aggregate, in the folder the aggregate has in Application
+                    (PresentationTests checks it): Runs/RunsEndpoints (ReceiveInboundEmail, GetRun, ReviewRun),
+                    Tickets/TicketsEndpoints (ListTickets); a route group per class sets the prefix and the
+                    tag; Tags, one per aggregate (Runs, Tickets). Handlers of other modules'
                     integration events, in the folder of the aggregate they act on: Runs/EmailDelivered- and
                     EmailFailedIntegrationEventHandler (send MarkDelivery)
   .IntegrationEvents/ what the module tells other modules (ReplySentIntegrationEvent); plain data, the only

@@ -7,10 +7,10 @@ using Xunit;
 namespace HitlSendReply.Modules.Replies.ArchitectureTests.Layers;
 
 /// <summary>
-/// One endpoint per use case, as in Evently: internal and sealed, in the folder of its aggregate,
-/// and that folder is the one the use case has in Application (Presentation/Runs for Application/Runs).
-/// What the module answers to (other modules' integration events) follows the same rules, in the
-/// folder of the aggregate it acts on.
+/// One endpoint class per aggregate (RunsEndpoints, TicketsEndpoints): internal and sealed, in the
+/// folder the aggregate has in Application (Presentation/Runs for Application/Runs), with one route
+/// per use case. What the module answers to (other modules' integration events) follows the same
+/// rules, in the folder of the aggregate it acts on.
 /// </summary>
 public class PresentationTests
 {
@@ -32,13 +32,8 @@ public class PresentationTests
     }
 
     [Fact]
-    public void Each_endpoint_sits_in_the_folder_its_use_case_has_in_Application()
+    public void Each_aggregate_has_one_endpoint_class_in_its_folder()
     {
-        var applicationNamespaces = Application.GetTypes()
-            .Select(type => type.Namespace)
-            .OfType<string>()
-            .ToHashSet();
-
         var endpoints = Presentation.GetTypes()
             .Where(type => typeof(IEndpoint).IsAssignableFrom(type) && type.IsClass)
             .ToList();
@@ -47,10 +42,10 @@ public class PresentationTests
         Assert.All(endpoints, endpoint =>
         {
             var aggregate = endpoint.Namespace!.Replace(PresentationRoot, "", StringComparison.Ordinal);
-            var useCase = $"{ApplicationRoot}{aggregate}.{endpoint.Name}";
-            Assert.True(applicationNamespaces.Contains(useCase),
-                $"{endpoint.Name} is in Presentation/{aggregate}, but Application has no {aggregate}/{endpoint.Name}.");
+            Assert.Equal($"{aggregate}Endpoints", endpoint.Name);
+            Assert.Contains(Application.GetTypes(), type => type.Namespace?.StartsWith($"{ApplicationRoot}{aggregate}.", StringComparison.Ordinal) == true);
         });
+        Assert.Equal(endpoints.Count, endpoints.Select(endpoint => endpoint.Namespace).Distinct().Count());
     }
 
     [Fact]
