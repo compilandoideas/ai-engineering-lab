@@ -14,7 +14,6 @@ public static class MailboxEndpoints
         var emails = app.MapGroup("/mailbox/emails");
         emails.MapGet("/", ListAsync);
         emails.MapGet("/{id:guid}", GetAsync);
-        emails.MapGet("/by-message-id/{messageId}", GetByMessageIdAsync);
         emails.MapPost("/{id:guid}/retry", RetryAsync);
     }
 
@@ -24,9 +23,6 @@ public static class MailboxEndpoints
 
     private static async Task<IResult> GetAsync(Guid id, MailboxService mailbox, CancellationToken cancellationToken) =>
         await mailbox.GetAsync(id, cancellationToken) is { } row ? TypedResults.Ok(row) : TypedResults.NotFound();
-
-    private static async Task<IResult> GetByMessageIdAsync(string messageId, MailboxService mailbox, CancellationToken cancellationToken) =>
-        await mailbox.GetByMessageIdAsync(messageId, cancellationToken) is { } row ? TypedResults.Ok(row) : TypedResults.NotFound();
 
     private static async Task<IResult> RetryAsync(Guid id, MailboxService mailbox, CancellationToken cancellationToken) =>
         await mailbox.HandOverAsync(id, cancellationToken) is { } row ? TypedResults.Ok(row) : TypedResults.NotFound();

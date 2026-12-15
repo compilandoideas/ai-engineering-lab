@@ -1,12 +1,14 @@
 // Smoke test of the Web app through a real browser. Needs the app running (dotnet run --project HitlSendReply.AppHost),
 // which seeds the demo inbox when no model key is set. First the screenshots, on the demo emails, at 1440
-// and 390 px, light and dark, to docs/images/. Then the flows on emails of its own: one is sent, waits
+// and 390 px, light and dark, to docs/images/. Then the flows on emails of its own, written in the
+// customer's mail (another web: it sends through Mailpit, where the Inbox service polls). One is sent, waits
 // for a person (kept in email_replies), is opened from the "To review" category and approved in the reply
 // composer; a second one is edited, opened with the e key; a third is rejected with a reason (the r key)
 // and its rewrite waits for a person. The approved reply shows as delivered ("Entregado" in Spanish)
 // and its email is in Mailpit, to the ticket's address with "Re: <subject>". Last, Spanish is picked
 // and kept across a reload.
-// Usage: node tests/e2e/smoke.mjs [baseUrl] [mailpitUrl]   (or MAILPIT_URL: the Mailpit UI from the Aspire dashboard)
+// The reply also shows up in the customer's mail.
+// Usage: node tests/e2e/smoke.mjs [baseUrl] [mailpitUrl] [customerUrl]   (defaults: the AppHost's fixed ports)
 // Playwright, from the experiment folder: npm install --no-save playwright && npx playwright install chromium
 import { createRequire } from 'node:module';
 import { mkdirSync } from 'node:fs';
@@ -17,12 +19,17 @@ const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
 
 const baseUrl = process.argv[2] ?? 'http://localhost:5090';
-const mailpitUrl = process.argv[3] ?? process.env.MAILPIT_URL;
+const mailpitUrl = process.argv[3] ?? process.env.MAILPIT_URL ?? 'http://localhost:8025';
+const customerUrl = process.argv[4] ?? 'http://localhost:5110';
 const out = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', '..', 'docs', 'images');
 mkdirSync(out, { recursive: true });
 
 const browser = await chromium.launch();
 const page = await browser.newPage({ viewport: { width: 1440, height: 1000 } });
+// The customer's mail, in its own tab: where emails to support are written and replies read.
+const customer = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+await customer.goto(customerUrl);
+const ours = (id) => customer.locator(`[data-testid="${id}"]`);
 const byId = (id) => page.locator(`[data-testid="${id}"]`);
 // The short wait lets MudBlazor's color transitions finish before the picture.
 const shot = async (name) => { await page.waitForTimeout(500); await page.screenshot({ path: path.join(out, `${name}.png`), fullPage: true }); };
@@ -40,14 +47,20 @@ async function setDark(dark) {
   }
 }
 
-// Inbox, laid out like a mail client: an email from a customer becomes a run, its reply waits
-// for a person in email_replies, and the person approves it (or edits it) under the email.
-async function composeEmail(subject, body = 'The package arrived damaged. I want my money back.') {
-  await byId('compose').click();
-  await page.locator('[data-testid="compose-from"] input, input[data-testid="compose-from"]').first().fill('li.wang@example.com');
-  await page.keyboard.press('Tab');
-  await page.locator('[data-testid="compose-subject"] input, input[data-testid="compose-subject"]').first().fill(subject);
-  await page.locator('[data-testid="compose-body"] textarea, textarea[data-testid="compose-body"]').first().fill(body);
+// A customer writes to support from their own mail; the support inbox shows the email by itself
+// (the Inbox service polls Mailpit, the list reloads), and its reply waits for a person there.
+async function writeAsCustomer(subject, body = 'The package arrived damaged. I want my money back.', from = 'li.wang@example.com') {
+  await ours('customer-address').fill(from);
+  await ours('customer-address').press('Tab');
+  await ours('customer-write').click();
+  await ours('customer-subject').fill(subject);
+  await ours('customer-body').fill(body);
+}
+async function sendAsCustomer(subject, body) {
+  await writeAsCustomer(subject, body);
+  await ours('customer-send').click();
+  await customer.locator(`[data-testid="customer-row"][data-direction="sent"][data-subject="${subject}"]`).waitFor({ timeout: 15000 })
+    .catch(() => fail(`the customer's mail should list "${subject}" as sent`));
 }
 
 // Categories filter the list by where each email stands; the open email stays open across them.
@@ -78,15 +91,10 @@ const seeded = await status(demo, 'reply-status', 'Pending', 60000).then(() => t
 if (!seeded) {
   console.log('smoke: no demo inbox (Mailbox:DemoSeed is off), screenshots skipped');
 } else {
-  await byId('compose').click();
-  await page.locator('[data-testid="compose-from"] input, input[data-testid="compose-from"]').first().fill('ana.perez@example.com');
-  await page.keyboard.press('Tab');
-  await page.locator('[data-testid="compose-subject"] input, input[data-testid="compose-subject"]').first().fill('Change of delivery address');
-  await page.locator('[data-testid="compose-body"] textarea, textarea[data-testid="compose-body"]').first()
-    .fill('Hi,\n\nI moved last week. Could you send order A-1042 to my new address?\n\nThanks,\nAna');
-  await shot('inbox-compose-1440-light');
-  await page.keyboard.press('Escape');
-  await byId('compose-dialog').waitFor({ state: 'detached' });
+  await writeAsCustomer('Change of delivery address',
+    'Hi,\n\nI moved last week. Could you send order A-1042 to my new address?\n\nThanks,\nAna', 'ana.perez@example.com');
+  await customer.waitForTimeout(500);
+  await customer.screenshot({ path: path.join(out, 'customer-compose-1440-light.png'), fullPage: true });
 
   await openCategory('Review');
   await demo.click();
@@ -135,8 +143,7 @@ if (!seeded) {
 const subject = `Damaged package ${Date.now()}`;
 await page.goto(`${baseUrl}/inbox`);
 await byId('inbox').waitFor();
-await composeEmail(subject);
-await byId('compose-send').click();
+await sendAsCustomer(subject);
 const row = rowOf(subject);
 await status(row, 'email-status', 'AwaitingReview', 90000);
 await status(row, 'reply-status', 'Pending', 10000).catch(() => fail('the row should show the reply waiting for a person'));
@@ -162,7 +169,27 @@ await byId('lang').locator('button', { hasText: 'EN' }).click();
 if (!mailpitUrl) {
   console.log('smoke: no Mailpit URL (argument or MAILPIT_URL), the email check is skipped');
 } else {
-  // Mailpit's API: the email to the ticket's address, with the run's subject.
+  // The customer's email came in through Mailpit: to support, read by the Inbox service's poller.
+  const inbound = await fetch(`${mailpitUrl}/api/v1/search?query=${encodeURIComponent(`subject:"${subject}" to:support@example.com`)}`)
+    .then((r) => r.json());
+  const written = inbound.messages?.find((m) => m.Subject === subject);
+  if (!written) { fail(`Mailpit should have the customer's email "${subject}" to support@example.com`); }
+  else {
+    if (written.From?.Address !== 'li.wang@example.com') { fail(`the customer's email should come from li.wang@example.com, not ${written.From?.Address}`); }
+    if (!written.Read) { fail('the Inbox service should have marked the customer\'s email read once it received it'); }
+  }
+
+  // The customer reads the reply in their own mail.
+  const reply = customer.locator(`[data-testid="customer-row"][data-direction="reply"][data-subject="Re: ${subject}"]`);
+  await reply.waitFor({ timeout: 15000 }).catch(() => fail('the reply should show up in the customer\'s mail'));
+  if (await reply.isVisible()) {
+    await reply.click();
+    await ours('customer-text').waitFor();
+    if (!(await ours('customer-text').innerText()).trim()) { fail('the reply should open with its text in the customer\'s mail'); }
+    await customer.screenshot({ path: path.join(out, 'customer-reply-1440-light.png'), fullPage: true });
+  }
+
+  // Mailpit's API: the reply to the ticket's address, with the run's subject.
   const query = encodeURIComponent(`subject:"Re: ${subject}"`);
   const found = await fetch(`${mailpitUrl}/api/v1/search?query=${query}`).then((r) => r.json());
   const mail = found.messages?.[0];
@@ -176,10 +203,10 @@ if (!mailpitUrl) {
 
 // 3. Edit, opened with the e key: the person sends their own version; it passes the rules again and is marked as edited.
 const edited = `Edited ${Date.now()}`;
-await composeEmail(edited);
-await byId('compose-send').click();
+await sendAsCustomer(edited);
 const editedRow = rowOf(edited);
 await status(editedRow, 'reply-status', 'Pending', 90000);
+await editedRow.click();
 await byId('approve').waitFor({ timeout: 30000 });
 await page.locator('.mud-snackbar').waitFor({ state: 'detached', timeout: 10000 }).catch(() => {});
 await page.locator('body').click({ position: { x: 5, y: 895 } });
@@ -195,9 +222,9 @@ await editedRow.locator('[data-testid="reply-status"][data-status="Approved"][da
 
 // 4. Reject, opened with the r key: the reason is required, the agent rewrites and the rewrite waits for a person too.
 const rejected = `Rejected ${Date.now()}`;
-await composeEmail(rejected);
-await byId('compose-send').click();
+await sendAsCustomer(rejected);
 await status(rowOf(rejected), 'reply-status', 'Pending', 90000);
+await rowOf(rejected).click();
 await byId('approve').waitFor({ timeout: 30000 });
 await page.locator('.mud-snackbar').waitFor({ state: 'detached', timeout: 10000 }).catch(() => {});
 await page.locator('body').click({ position: { x: 5, y: 895 } });

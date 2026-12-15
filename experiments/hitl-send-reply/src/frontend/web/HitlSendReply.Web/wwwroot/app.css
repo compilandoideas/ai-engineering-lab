@@ -116,10 +116,6 @@ html, body {
     text-overflow: ellipsis;
 }
 
-.side-compose {
-    width: 100%;
-}
-
 .side-nav {
     margin-top: 22px;
 }
@@ -870,25 +866,6 @@ kbd.on-primary {
         padding: 0;
     }
 
-    .side-compose {
-        width: auto;
-        order: 3;
-    }
-
-    .side-compose.primary-btn.mud-button-root {
-        width: 34px;
-        min-width: 34px;
-        padding: 0;
-    }
-
-    .side-compose .mud-button-icon-start {
-        margin: 0 !important;
-    }
-
-    .side-compose-text {
-        display: none;
-    }
-
     .mail-hide-phone {
         display: none !important;
     }
@@ -941,53 +918,6 @@ kbd.on-primary {
     font-size: 12px;
     font-weight: 500;
     color: var(--mud-palette-text-secondary);
-}
-
-/* The new-email dialog, drawn as the same composer as a reply. */
-.compose-dialog.mud-dialog {
-    width: min(640px, calc(100vw - 32px));
-    border: 1px solid var(--mud-palette-lines-inputs);
-    border-radius: 12px;
-    box-shadow: 0 10px 30px -10px rgb(0 0 0 / 0.25);
-}
-
-.compose-title {
-    padding: 16px 20px 12px !important;
-    font-size: 14px;
-    font-weight: 500;
-}
-
-.compose-content {
-    padding: 0 20px !important;
-}
-
-.compose-actions {
-    justify-content: flex-start !important;
-    gap: 8px;
-    padding: 14px 20px 18px !important;
-}
-
-.mail-composer.flat .composer-row {
-    padding: 0 12px;
-}
-
-.composer-field {
-    flex: 1 1 auto;
-    margin: 0 !important;
-}
-
-.composer-field input,
-.composer-input textarea {
-    font-size: 13px !important;
-}
-
-.composer-input textarea {
-    font-size: 14px !important;
-}
-
-.compose-dialog .composer-body {
-    min-height: 0;
-    padding: 12px;
 }
 
 .side-item > span.flex-grow-1 {

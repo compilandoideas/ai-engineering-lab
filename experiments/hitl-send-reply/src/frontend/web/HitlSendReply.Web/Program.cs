@@ -1,5 +1,4 @@
 using HitlSendReply.Web.Components;
-using HitlSendReply.Web.Mailbox;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -14,10 +13,6 @@ var agentApi = builder.Configuration["AgentApi:BaseUrl"]
 // The Inbox service (the simulated email provider): the screen's /mailbox calls go there.
 var inbox = builder.Configuration["Inbox:BaseUrl"]
     ?? throw new InvalidOperationException("Inbox:BaseUrl is not configured.");
-
-// "Send as a customer": an email over SMTP to the mail server, which the Inbox service polls.
-builder.Services.AddSingleton(TimeProvider.System);
-builder.Services.AddSingleton<CustomerMailer>();
 
 var app = builder.Build();
 
@@ -41,7 +36,6 @@ app.MapDefaultEndpoints();
 app.MapForwarder("/api/{**catch-all}", agentApi);
 // The inbox screen reads the support inbox, which the Inbox service owns. Composing is the one
 // mailbox call answered here: it sends the email by SMTP, as a customer would.
-app.MapComposeEndpoint();
 app.MapForwarder("/mailbox/{**catch-all}", inbox);
 
 app.MapRazorComponents<App>()

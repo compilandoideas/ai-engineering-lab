@@ -48,7 +48,7 @@ public sealed class MailboxServiceTests : IAsyncLifetime
     private MailboxService Service(MailboxDbContext db) =>
         new(db, _notifier, _runs, TimeProvider.System, NullLogger<MailboxService>.Instance);
 
-    private static ComposeEmailRequest Compose(string from = "li.wang@example.com", string subject = "Damaged package") =>
+    private static CustomerEmail Compose(string from = "li.wang@example.com", string subject = "Damaged package") =>
         new(from, subject, "The package arrived damaged.");
 
     [DockerFact]

@@ -22,6 +22,7 @@
     <Project Path="src/frontend/web/HitlSendReply.Web/HitlSendReply.Web.csproj" />
     <Project Path="src/frontend/web/HitlSendReply.Web.Client/HitlSendReply.Web.Client.csproj" />
     <Project Path="src/external/HitlSendReply.Inbox/HitlSendReply.Inbox.csproj" />
+    <Project Path="src/external/HitlSendReply.Customer/HitlSendReply.Customer.csproj" />
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/HitlSendReply.Modules.Replies.UnitTests/HitlSendReply.Modules.Replies.UnitTests.csproj" />

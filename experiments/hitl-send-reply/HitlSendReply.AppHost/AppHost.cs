@@ -16,8 +16,16 @@ if (!string.IsNullOrWhiteSpace(registry))
 var database = postgres.AddDatabase("hitl");
 var inboxDatabase = postgres.AddDatabase("inbox-db", databaseName: "inbox");
 
-// Where replies are delivered: an SMTP server that keeps every email and shows it in its own UI.
-var mailpit = builder.AddMailPit("mailpit");
+// The customer's mail client: WebAssembly with no server of its own, so it reaches Mailpit's HTTP API
+// from the browser. Both ports are fixed (a static app cannot be told one chosen at run time), and
+// Mailpit's API answers that origin only.
+const string customerOrigin = "http://localhost:5110";
+const int mailpitHttpPort = 8025;
+
+// Where every email lives: the customers' to support and the replies to them. An SMTP server that keeps
+// every email, with an HTTP API and its own UI.
+var mailpit = builder.AddMailPit("mailpit", httpPort: mailpitHttpPort)
+    .WithEnvironment("MP_API_CORS", customerOrigin);
 
 var api = builder.AddProject<Projects.HitlSendReply_Api>("api")
     .WithReference(database)
@@ -60,16 +68,18 @@ var inbox = builder.AddProject<Projects.HitlSendReply_Inbox>("inbox")
     .WaitFor(mailpit)
     .WithHttpHealthCheck("/health");
 
-// The screens. No database: /api goes to the Agent API, /mailbox to the Inbox service, and a
-// composed email goes by SMTP to Mailpit, as a customer's would.
+// The support team's screens. No database: /api goes to the Agent API and /mailbox to the Inbox service.
 builder.AddProject<Projects.HitlSendReply_Web>("web")
-    .WithReference(mailpit)
-    .WaitFor(mailpit)
     .WithReference(api)
     .WaitFor(api)
     .WithReference(inbox)
     .WaitFor(inbox)
     .WithExternalHttpEndpoints()
     .WithHttpHealthCheck("/health");
+
+// Where a customer writes to support and reads the reply (launchSettings: customerOrigin).
+builder.AddProject<Projects.HitlSendReply_Customer>("customer")
+    .WaitFor(mailpit)
+    .WithExternalHttpEndpoints();
 
 builder.Build().Run();

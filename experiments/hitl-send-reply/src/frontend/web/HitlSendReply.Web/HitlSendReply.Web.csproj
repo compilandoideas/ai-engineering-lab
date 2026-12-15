@@ -1,8 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk.Web">
   <!-- The Web server: serves the WebAssembly client and forwards /api to the Agent API with YARP.
        It is the future BFF: when auth arrives, the token goes on here and never reaches the browser.
-       It holds no data: /mailbox goes to the Inbox service, the simulated email provider, except
-       composing, which sends the email by SMTP to the mail server as a customer would. -->
+       It holds no data: /mailbox goes to the Inbox service, the simulated email provider. -->
   <PropertyGroup>
     <BlazorDisableThrowNavigationException>true</BlazorDisableThrowNavigationException>
   </PropertyGroup>
@@ -11,9 +10,6 @@
     <ProjectReference Include="..\..\..\..\HitlSendReply.ServiceDefaults\HitlSendReply.ServiceDefaults.csproj" />
   </ItemGroup>
   <ItemGroup>
-    <PackageReference Include="MailKit" />
-    <!-- MimeKit (under MailKit) pulls a System.Security.Cryptography.Pkcs with known vulnerabilities. -->
-    <PackageReference Include="System.Security.Cryptography.Pkcs" />
     <PackageReference Include="Microsoft.AspNetCore.Components.WebAssembly.Server" />
     <PackageReference Include="Microsoft.Extensions.ServiceDiscovery.Yarp" />
     <PackageReference Include="Yarp.ReverseProxy" />

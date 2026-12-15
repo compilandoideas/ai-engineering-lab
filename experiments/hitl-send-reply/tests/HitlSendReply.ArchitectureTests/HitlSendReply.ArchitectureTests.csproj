@@ -14,5 +14,6 @@
     <ProjectReference Include="..\..\src\frontend\api\HitlSendReply.Api\HitlSendReply.Api.csproj" />
     <ProjectReference Include="..\..\src\frontend\web\HitlSendReply.Web\HitlSendReply.Web.csproj" />
     <ProjectReference Include="..\..\src\external\HitlSendReply.Inbox\HitlSendReply.Inbox.csproj" />
+    <ProjectReference Include="..\..\src\external\HitlSendReply.Customer\HitlSendReply.Customer.csproj" />
   </ItemGroup>
 </Project>

@@ -3,9 +3,7 @@
 @page "/inbox/{EmailId:guid}"
 @implements IAsyncDisposable
 @inject MailboxClient Mailbox
-@inject IDialogService Dialogs
 @inject ISnackbar Snackbar
-@inject NavigationManager Navigation
 
 <PageTitle>@Text.InboxTitle</PageTitle>
 
@@ -22,8 +20,6 @@
                 <div class="side-user-mail">@Text.Tagline</div>
             </div>
         </div>
-        <MudButton Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Outlined.EditNote" Class="primary-btn side-compose"
-                   Disabled="_sending" OnClick="ComposeAsync" aria-label="@Text.Compose" data-testid="compose"><span class="side-compose-text">@Text.Compose</span></MudButton>
         <nav class="side-nav">
             <div class="side-label">@Text.MailSection</div>
             @foreach (var folder in Enum.GetValues<MailFolder>())
@@ -74,10 +70,6 @@
             <MudIconButton Icon="@Icons.Material.Outlined.Refresh" Size="Size.Small" Class="tool-btn" aria-label="@Text.Refresh"
                            OnClick="ReloadAsync" data-testid="refresh" />
         </div>
-        @if (_sending)
-        {
-            <MudProgressLinear Indeterminate="true" Color="Color.Primary" Size="Size.Small" />
-        }
         <div class="mail-scroll mail-rows">
             @if (_emails.Count == 0)
             {
@@ -210,7 +202,6 @@
     private IReadOnlyList<FolderCountDto> _folders = [];
     private MailFolder? _loadedFolder;
     private string? _search;
-    private bool _sending;
     private bool _sidebar = true;
     private bool _trace;
     private readonly CancellationTokenSource _stop = new();
@@ -256,7 +247,8 @@
         return EmailId is null || at < 0 || at >= list.Count ? null : list[at];
     }
 
-    // While an email is still moving (with the agent, waiting for a person), the list reloads every 2 s.
+    // Customers write from their own mail, so new email just shows up: the list reloads every 6 s, and
+    // every 2 s while an email is still moving (with the agent, waiting for a person).
     protected override void OnAfterRender(bool firstRender)
     {
         if (firstRender)
@@ -268,11 +260,12 @@
     private async Task PollAsync()
     {
         using var timer = new PeriodicTimer(TimeSpan.FromSeconds(2));
+        var tick = 0;
         try
         {
             while (await timer.WaitForNextTickAsync(_stop.Token))
             {
-                if (!_sending && _emails.Any(InProgress))
+                if (++tick % 3 == 0 || _emails.Any(InProgress))
                 {
                     await InvokeAsync(ReloadAsync);
                 }
@@ -310,42 +303,6 @@
     {
         _search = value;
         await ReloadAsync();
-    }
-
-    private async Task ComposeAsync()
-    {
-        var dialog = await Dialogs.ShowAsync<ComposeEmailDialog>(Text.Compose,
-            new DialogParameters<ComposeEmailDialog> { { d => d.Text, Text } },
-            new DialogOptions { MaxWidth = MaxWidth.Medium, CloseOnEscapeKey = true });
-        if (await dialog.Result is not { Canceled: false, Data: ComposeEmailRequest request })
-        {
-            return;
-        }
-
-        _sending = true;
-        StateHasChanged();
-        EmailRowDto? row = null;
-        try
-        {
-            row = await Mailbox.SubmitAsync(request);
-            Snackbar.Add($"{Text.EmailSaved}: {Text.Name(row?.Status ?? EmailStatus.Received)}",
-                row?.Status == EmailStatus.NotifyFailed ? Severity.Warning : Severity.Success);
-        }
-        catch (HttpRequestException ex)
-        {
-            Snackbar.Add(ex.Message, Severity.Error);
-        }
-        finally
-        {
-            _sending = false;
-        }
-
-        await ReloadAsync();
-        if (row is not null)
-        {
-            // A new email is always in All.
-            Navigation.NavigateTo($"inbox/{row.Id}");
-        }
     }
 
     private async Task RetryAsync(EmailRowDto row)

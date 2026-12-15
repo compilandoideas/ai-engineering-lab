@@ -14,8 +14,8 @@ namespace HitlSendReply.ArchitectureTests.Layers;
 /// <summary>
 /// The rules between projects: modules talk to each other only through integration events, common
 /// never knows a module, the host only composes, the UI reaches the agent only through the HTTP
-/// contract, and the Inbox service (the email provider, outside the product) shares nothing with the
-/// product but that contract. One module per row of <see cref="Modules"/>: add the next one there.
+/// contract, the Inbox service (the email provider, outside the product) shares nothing with the
+/// product but that contract, and the customer's mail knows only the mail server. One module per row of <see cref="Modules"/>: add the next one there.
 /// </summary>
 public class SolutionTests
 {
@@ -28,6 +28,7 @@ public class SolutionTests
     private static readonly Assembly Web = typeof(HitlSendReply.Web.Components.App).Assembly;
     private static readonly Assembly WebClient = typeof(AgentApiClient).Assembly;
     private static readonly Assembly Inbox = typeof(HitlSendReply.Inbox.Mailbox.MailboxService).Assembly;
+    private static readonly Assembly Customer = typeof(HitlSendReply.Customer.Mail.MailpitClient).Assembly;
 
     /// <summary>Every module's layers, as the host loads them.</summary>
     private static readonly string[] Modules = ["Replies", "Notifications"];
@@ -98,6 +99,13 @@ public class SolutionTests
         var references = References(Inbox).Where(r => r.StartsWith("HitlSendReply", StringComparison.Ordinal));
 
         Assert.All(references, r => Assert.Contains(r, new[] { Name(Contract), "HitlSendReply.ServiceDefaults" }));
+    }
+
+    [Fact]
+    public void The_customer_mail_knows_only_the_mail_server()
+    {
+        // The customer writes to support as anyone would: by email. No contract, no screen, no module.
+        Assert.DoesNotContain(References(Customer), r => r.StartsWith("HitlSendReply", StringComparison.Ordinal));
     }
 
     [Theory]

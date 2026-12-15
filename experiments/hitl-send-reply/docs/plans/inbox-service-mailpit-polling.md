@@ -147,18 +147,18 @@ Status: Complete
 Tres reglas nuevas en `SolutionTests` (15 tests en verde): `The_inbox_service_shares_only_the_http_contract_with_the_product`, `The_web_holds_no_database` (Web y Web.Client) y `The_agent_api_knows_nothing_about_the_mailbox_or_the_ui` ahora también prohíbe `HitlSendReply.Inbox`. El smoke y la prueba en vivo pasan a la fase 4, porque componer sale de la bandeja de soporte.
 
 ## Phase 4: Web del cliente (Blazor WebAssembly standalone)
-Status: In progress
+Status: Complete
 
 Decisión del usuario: quien escribe a soporte tiene su propia web, aparte de la bandeja de soporte, como en la vida real. Es WebAssembly directo, sin servidor propio: manda por la API de envío de Mailpit (`POST /api/v1/send`) y lee lo suyo por `GET /api/v1/search`. Un navegador no habla SMTP; la API de envío deja el correo en Mailpit igual que SMTP (Mailpit genera el `Message-ID`), y el poller de Inbox lo recibe sin cambios.
 
-- [ ] `src/external/HitlSendReply.Customer` (SDK BlazorWebAssembly, DevServer, MudBlazor, sin referencias a proyectos del repo): elegir remitente (los clientes de ejemplo, o cualquier dirección), escribir asunto y cuerpo, enviar a `support@example.com`; ver los correos de ese cliente (enviados y respuestas de soporte) y abrir una respuesta
-- [ ] Nunca abrir (`GET /message/{id}`) un correo a `support@`: lo marcaría leído y el poller no lo vería. La lista sale de `search` (snippet); solo las respuestas al cliente se abren
-- [ ] `wwwroot/appsettings.json` con `Mailpit:ApiUrl`; AppHost: Mailpit con puerto HTTP fijo (8025) y `--api-cors` al origen del cliente; recurso `customer` con puerto fijo
-- [ ] Bandeja de soporte: quitar "Enviar como cliente" (`ComposeEmailDialog`, `ComposeEndpoint`, `CustomerMailer` de la Web, `MailboxClient.SubmitAsync`, MailKit en la Web, `ComposeEmailRequest`/`ComposedEmailDto` si quedan sin uso) y recargar la lista cada pocos segundos aunque nada esté en curso, para que aparezca lo nuevo
-- [ ] `SolutionTests`: la web del cliente no referencia proyectos `HitlSendReply.*`
-- [ ] `tests/e2e/smoke.mjs`: los flujos escriben desde la web del cliente; la respuesta aprobada se ve en la web del cliente y en Mailpit
-- [ ] Prueba en vivo con el modelo real (user secrets): correo EN y ES de clientes con ticket, uno sin ticket (Unmatched), uno con inyección (Blocked/humano)
-- [ ] Commit `feat(hitl-send-reply): ...`
+- [x] `src/external/HitlSendReply.Customer` (SDK BlazorWebAssembly, DevServer, MudBlazor, sin referencias a proyectos del repo): elegir remitente (los clientes de ejemplo, o cualquier dirección), escribir asunto y cuerpo, enviar a `support@example.com`; ver los correos de ese cliente (enviados y respuestas de soporte) y abrir una respuesta
+- [x] Nunca abrir (`GET /message/{id}`) un correo a `support@`: lo marcaría leído y el poller no lo vería. La lista sale de `search` (snippet); solo las respuestas al cliente se abren
+- [x] `wwwroot/appsettings.json` con `Mailpit:ApiUrl`; AppHost: Mailpit con puerto HTTP fijo (8025) y `--api-cors` al origen del cliente; recurso `customer` con puerto fijo
+- [x] Bandeja de soporte: quitar "Enviar como cliente" (`ComposeEmailDialog`, `ComposeEndpoint`, `CustomerMailer` de la Web, `MailboxClient.SubmitAsync`, MailKit en la Web, `ComposeEmailRequest`/`ComposedEmailDto` si quedan sin uso) y recargar la lista cada pocos segundos aunque nada esté en curso, para que aparezca lo nuevo
+- [x] `SolutionTests`: la web del cliente no referencia proyectos `HitlSendReply.*`
+- [x] `tests/e2e/smoke.mjs`: los flujos escriben desde la web del cliente; la respuesta aprobada se ve en la web del cliente y en Mailpit
+- [x] Prueba en vivo con el modelo real (user secrets): correo EN y ES de clientes con ticket, uno sin ticket (Unmatched), uno con inyección (Blocked/humano)
+- [x] Commit `feat(hitl-send-reply): ...`
 
 ### Verification Plan
 - `dotnet build HitlSendReply.slnx` → 0/0; `dotnet test HitlSendReply.slnx` → verde
@@ -166,7 +166,13 @@ Decisión del usuario: quien escribe a soporte tiene su propia web, aparte de la
 - En vivo: cada correo termina en el estado esperado y la respuesta llega al cliente firmada en su idioma
 
 ### Phase Summary
-_(write when phase completes)_
+- `src/external/HitlSendReply.Customer`: Blazor WebAssembly standalone (DevServer), sin MudBlazor y sin proyectos del repo. `MailpitClient` manda con `POST api/v1/send` y lista con `search?query=addressed:"<dirección>"`; solo abre (`GET message`) respuestas al cliente: `OpenReplyAsync` lanza si el correo va a `support@`. Recarga la lista cada 3 s. EN/ES en `Mail/Labels.cs`, clientes de ejemplo en `Mail/Customers.cs`.
+- AppHost: Mailpit en `httpPort: 8025` con `MP_API_CORS=http://localhost:5110`; recurso `customer` (launchSettings 5110). La Web ya no referencia a Mailpit.
+- Bandeja de soporte: sin `ComposeEmailDialog`, `ComposeEndpoint`, `CustomerMailer`, MailKit, `SubmitAsync`, `ComposeEmailRequest`, `ComposedEmailDto` ni `GET /mailbox/emails/by-message-id` (el seeder usa `MailboxService.GetByMessageIdAsync` directo). La lista recarga cada 6 s, y cada 2 s si hay correos en curso.
+- `SolutionTests.The_customer_mail_knows_only_the_mail_server` (16 tests). `Web.UnitTests` solo referencia `Web.Client`.
+- Smoke (demo): `smoke: OK`; escribe desde la web del cliente en otra pestaña, verifica la respuesta en la web del cliente y en Mailpit; capturas nuevas `customer-compose-1440-light.png` y `customer-reply-1440-light.png`; se borró `inbox-compose-1440-light.png`.
+- Suite: 297 tests (295 pasan, 2 omitidos). En vivo con el modelo real, por la API de envío de Mailpit: EN Sent (firma "Support"), ES Sent (firma "Soporte"), sin ticket Unmatched, inyección Blocked.
+- Pendiente para docs (fase 5): la lista del cliente muestra la hora de llegada a Mailpit (`Created`), no el `Date` atrasado de los correos demo.
 
 ## Phase 5: Documentación
 Status: Not started
