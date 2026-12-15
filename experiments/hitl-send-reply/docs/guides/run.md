@@ -109,6 +109,7 @@ LAB_EVAL=1 dotnet test tests/HitlSendReply.Modules.Replies.Evals --filter Catego
 LAB_EVAL=1 LAB_EVAL_RUNS=5 dotnet test tests/HitlSendReply.Modules.Replies.Evals --filter Category=Eval   # more runs
 ```
 
-The same gate runs in CI (`.github/workflows/hitl-send-reply-eval.yml`): on pull requests that touch the
-judge, the policy, the model settings or the datasets, every Monday, and by hand. It needs the
-`OPENAI_API_KEY` repository secret. See [Measuring the judge](../evaluation/judge.md#quality-gate).
+The same gate is configured in CI (`.github/workflows/hitl-send-reply-eval.yml`) but runs only by
+hand (Actions > Run workflow): this is a demo to run locally. It needs the `OPENAI_API_KEY`
+repository secret; without it the job warns and measures nothing. The workflow says how to run it
+on pull requests and weekly. See [Measuring the judge](../evaluation/judge.md#quality-gate).

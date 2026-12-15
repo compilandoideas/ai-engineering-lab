@@ -1,20 +1,21 @@
 # Quality gate of the hitl-send-reply judge: the real model on the blind set, compared with
-# experiments/hitl-send-reply/tests/HitlSendReply.Modules.Replies.Evals/baseline.json. It costs money and is not deterministic, so it
-# does not run on every push: only when what decides a reply changes, once a week (to catch a
-# provider change behind the same model name) and by hand.
+# experiments/hitl-send-reply/tests/HitlSendReply.Modules.Replies.Evals/baseline.json. It costs money and is not deterministic.
+# The experiment is a demo to run locally, so this runs only by hand (Actions > Run workflow). Without
+# the OPENAI_API_KEY repository secret it warns and measures nothing. To run it on pull requests that
+# change what decides a reply, and weekly (a provider can change a model behind its name), add under "on":
+#   pull_request:
+#     paths:
+#       - experiments/hitl-send-reply/src/backend/modules/Replies/HitlSendReply.Modules.Replies.Domain/Publishing/**
+#       - experiments/hitl-send-reply/src/backend/modules/Replies/HitlSendReply.Modules.Replies.Application/Publishing/**
+#       - experiments/hitl-send-reply/src/backend/modules/Replies/HitlSendReply.Modules.Replies.Infrastructure/Judge/**
+#       - experiments/hitl-send-reply/src/backend/modules/Replies/HitlSendReply.Modules.Replies.Infrastructure/Llm/**
+#       - experiments/hitl-send-reply/tests/HitlSendReply.Modules.Replies.Evals/**
+#       - .github/workflows/hitl-send-reply-eval.yml
+#   schedule:
+#     - cron: "0 6 * * 1" # Mondays 06:00 UTC
 name: hitl-send-reply · judge eval
 
 on:
-  pull_request:
-    paths:
-      - experiments/hitl-send-reply/src/backend/modules/Replies/HitlSendReply.Modules.Replies.Domain/Publishing/**
-      - experiments/hitl-send-reply/src/backend/modules/Replies/HitlSendReply.Modules.Replies.Application/Publishing/**
-      - experiments/hitl-send-reply/src/backend/modules/Replies/HitlSendReply.Modules.Replies.Infrastructure/Judge/**
-      - experiments/hitl-send-reply/src/backend/modules/Replies/HitlSendReply.Modules.Replies.Infrastructure/Llm/**
-      - experiments/hitl-send-reply/tests/HitlSendReply.Modules.Replies.Evals/**
-      - .github/workflows/hitl-send-reply-eval.yml
-  schedule:
-    - cron: "0 6 * * 1" # Mondays 06:00 UTC
   workflow_dispatch:
     inputs:
       runs:
@@ -38,12 +39,28 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      # Without the secret the job warns and stops here: nothing is measured, so nothing is claimed.
+      - name: Check the model key
+        id: key
+        env:
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+        run: |
+          if [ -z "$OPENAI_API_KEY" ]; then
+            echo "::warning title=Judge eval skipped::No OPENAI_API_KEY repository secret. Add it in Settings > Secrets and variables > Actions, or run the gate locally (docs/guides/run.md)."
+            echo "Judge eval skipped: no \`OPENAI_API_KEY\` repository secret. Nothing was measured." >> "$GITHUB_STEP_SUMMARY"
+            echo "present=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "present=true" >> "$GITHUB_OUTPUT"
+          fi
+
       - uses: actions/setup-dotnet@v4
+        if: steps.key.outputs.present == 'true'
         with:
           dotnet-version: "10.0.x"
 
-      # LAB_EVAL=1 makes the gate fail without a key, so a missing secret cannot pass as green.
+      # LAB_EVAL=1 makes the gate fail without a key, so with the secret set a broken key cannot pass as green.
       - name: Judge eval (blind set vs baseline)
+        if: steps.key.outputs.present == 'true'
         env:
           LAB_EVAL: "1"
           LAB_EVAL_RUNS: ${{ inputs.runs || '3' }}
@@ -56,7 +73,7 @@ jobs:
           --results-directory TestResults
 
       - name: Upload results
-        if: always()
+        if: always() && steps.key.outputs.present == 'true'
         uses: actions/upload-artifact@v4
         with:
           name: hitl-send-reply-eval
