@@ -175,13 +175,13 @@ Decisión del usuario: quien escribe a soporte tiene su propia web, aparte de la
 - Pendiente para docs (fase 5): la lista del cliente muestra la hora de llegada a Mailpit (`Created`), no el `Date` atrasado de los correos demo.
 
 ## Phase 5: Documentación
-Status: Not started
+Status: Complete
 
-- [ ] ADR 0017: correo entrante por Polling Consumer + Idempotent Receiver + Channel Adapter; por qué polling y no webhook; por qué base propia; cómo se cambia Mailpit por IMAP/Gmail (otro `IMailboxSource`)
-- [ ] ADR 0015: el esquema `mailbox` sale de `hitl`; Inbox con base `inbox`
-- [ ] `docs/adr/README.md`, `docs/architecture/overview.md` (diagrama de procesos y layout), `README.md`, `docs/guides/run.md`, `docs/limits.md`
-- [ ] Regenerar `tests/last-run.txt` y conteos del README / `hitl-flow.md`
-- [ ] Completar Final Recap y Deployment Plan; commit `docs(hitl-send-reply): ...`
+- [x] ADR 0017: correo entrante por Polling Consumer + Idempotent Receiver + Channel Adapter; por qué polling y no webhook; por qué base propia; cómo se cambia Mailpit por IMAP/Gmail (otro `IMailboxSource`)
+- [x] ADR 0015: el esquema `mailbox` sale de `hitl`; Inbox con base `inbox`
+- [x] `docs/adr/README.md`, `docs/architecture/overview.md` (diagrama de procesos y layout), `README.md`, `docs/guides/run.md`, `docs/limits.md`
+- [x] Regenerar `tests/last-run.txt` y conteos del README / `hitl-flow.md`
+- [x] Completar Final Recap y Deployment Plan; commit `docs(hitl-send-reply): ...`
 
 ### Verification Plan
 - `grep -rn "schema mailbox\|mailbox (Web)\|Web/Mailbox" README.md docs --include='*.md' | grep -v plans/` → solo menciones históricas
@@ -189,10 +189,19 @@ Status: Not started
 - `dotnet build HitlSendReply.slnx` → 0/0
 
 ### Phase Summary
-_(write when phase completes)_
+- ADR 0017 `inbound-email-by-polling-the-mail-server.md` (Polling Consumer, Channel Adapter, Idempotent Receiver, no creer al remitente, base propia, web del cliente WASM, alternativas). ADR 0015: `mailbox` sale de `hitl` y una sección History con la limpieza del esquema viejo. ADR 0014: nombre del proyecto de tests. Índice de ADRs con 17.
+- `overview.md`: el producto y "el mundo de afuera" en dos diagramas; "How the work arrives" con el poller; layout con `src/external/` y los tests nuevos. `hitl-flow.md`: la bandeja ya no compone. README, `run.md` (puertos 8025/5110, smoke sin `MAILPIT_URL`), `limits.md` (ingreso simulado, una instancia, intentos en memoria, CORS sin auth, `Created` en vez de `Date`).
+- `tests/last-run.txt`: 297 tests, 295 pasan, 2 omitidos.
 
 ## Final Recap
-_(write when all phases complete: summary of the entire piece of work)_
+El correo entrante dejó de vivir en la Web. Ahora el flujo es el de un buzón real: el cliente escribe desde su propia web (Blazor WebAssembly sin servidor, `src/external/HitlSendReply.Customer`) por la API de envío de Mailpit; el servicio Inbox (`src/external/HitlSendReply.Inbox`, base `inbox`) consulta Mailpit cada 2 s, guarda cada correo una sola vez (`(from, Message-ID)`), lo marca leído y lo entrega al webhook del Agent API, y mantiene la vista de la bandeja y las respuestas que esperan a una persona. La Web de soporte quedó sin base de datos ni cliente de correo: reenvía `/api` y `/mailbox`. Reglas de arquitectura lo sostienen (la Web sin base, Inbox y Customer sin conocer el producto más que por el contrato). Se corrigieron tres hallazgos de seguridad del ingreso (mensaje envenenado, Message-ID del remitente, `Date` falso). ADR 0017 documenta los patrones y las alternativas.
+
+Commits: 1e79e2c, 0921068, 686c6eb, 49aa7dc, 4a3fb27 y el de docs.
 
 ## Deployment Plan
-_(write when all phases complete: step-by-step deployment instructions)_
+Es un experimento local; "desplegar" es correrlo:
+1. Puertos libres: 8025 (Mailpit) y 5110 (web del cliente), además de los de siempre (7080/7090, 5080/5090).
+2. `dotnet run --project HitlSendReply.AppHost` (Docker arriba). Inbox crea la base `inbox` y migra al arrancar.
+3. Opcional, para limpiar datos viejos: `DROP SCHEMA mailbox CASCADE` en `hitl` (el esquema que dejó la Web), o `docker volume rm hitl-send-reply-postgres` con el AppHost detenido.
+4. Verificar: `dotnet test HitlSendReply.slnx` (297, 2 omitidos) y `node tests/e2e/smoke.mjs` → `smoke: OK`.
+5. PR a `main` solo cuando el usuario lo pida.

@@ -21,33 +21,41 @@ Each app also listens on HTTP (`5080`, `5090`), so the smoke test and plain `cur
 Without a trusted certificate (CI, a Linux browser that does not take it), run the `http` profile:
 `dotnet run --project HitlSendReply.AppHost --launch-profile http` (dashboard at `http://localhost:15080`).
 
-The Aspire dashboard shows postgres (database `hitl`, one schema per owner), mailpit, api and web; the inbox is at `https://localhost:7090`. New email from `li.wang@example.com` (English) or
-`mateo.rojas@example.com` (Spanish) → the agent's reply waits under the email → Approve, Edit or
-Reject; the list shows where each reply stands. EN/ES and light/dark are in the top bar. The API contract is at
+The Aspire dashboard shows postgres (database `hitl`, one schema per owner, and `inbox`), mailpit,
+api, web, inbox and customer. The support inbox is at `https://localhost:7090` and the customer's
+mail at `http://localhost:5110`. Write to support as `li.wang@example.com` (English) or
+`mateo.rojas@example.com` (Spanish) → within a couple of seconds the email shows up in the support
+inbox → the agent's reply waits under the email → Approve, Edit or Reject; the list shows where each
+reply stands, and the sent reply shows up in the customer's mail. EN/ES and light/dark are in the top bar. The API contract is at
 `https://localhost:7080/openapi/v1.json`, generated from the endpoints;
 in Development, Scalar shows it as interactive documentation at `https://localhost:7080/scalar`.
 
 In Rider: run the `https` profile of `HitlSendReply.AppHost` (or `http` without a trusted certificate); with Rider's Aspire plugin, debugging
-it also debugs Api and Web.
+it also debugs Api, Web and Inbox.
 
 If Docker Hub rate-limits image pulls, take Postgres from a mirror:
 `Postgres__Registry=mirror.gcr.io dotnet run --project HitlSendReply.AppHost`.
 
-Mailpit is the SMTP server email replies are delivered to (it keeps them and delivers nothing); open
-its UI from the `mailpit` resource in the dashboard. Before the shared `hitl` database the inbox lived in a database of its own (`mailbox`):
-an old volume still holds it, unused. To start clean, stop the AppHost and run
-`docker volume rm hitl-send-reply-postgres`.
+Mailpit keeps every email, both ways, and delivers nothing: UI and API at `http://localhost:8025`
+(fixed, because the customer's mail is a static app that cannot be told a port chosen at run time;
+its API answers only `http://localhost:5110`). The Inbox service polls it every 2 seconds for unread
+email to `support@example.com`. Both ports must be free.
+
+Older volumes still hold data this version does not use: a `mailbox` database (before the shared
+`hitl`) and a `mailbox` schema in `hitl` (before the Inbox service had its own database,
+[ADR 0017](../adr/0017-inbound-email-by-polling-the-mail-server.md)). To start clean, stop the
+AppHost and run `docker volume rm hitl-send-reply-postgres`.
 
 Smoke test through a real browser (with the AppHost running):
 
 ```bash
 npm install --no-save playwright && npx playwright install chromium   # from this folder
 node tests/e2e/smoke.mjs             # exit 0; screenshots in docs/images/
-MAILPIT_URL=http://localhost:<port> node tests/e2e/smoke.mjs   # also checks the approved email in Mailpit
 ```
 
-The Mailpit URL is the `mailpit` resource's HTTP endpoint in the Aspire dashboard. Without it the
-smoke still waits for the reply to show as delivered, but does not read Mailpit.
+It writes from the customer's mail (`http://localhost:5110`), works the replies in the support inbox
+and checks the approved reply in Mailpit (`http://localhost:8025`) and in the customer's mail. Other
+URLs: `node tests/e2e/smoke.mjs <web> <mailpit> <customer>`.
 
 **Linux (Ubuntu 24.04)**: `sudo apt-get install -y dotnet-sdk-10.0`, then the same commands.
 **Windows**: `winget install Microsoft.DotNet.SDK.10` and Docker Desktop, then the same commands.

@@ -1,13 +1,16 @@
 # Architecture overview
 
-Three processes plus Postgres and Mailpit, started by Aspire (`HitlSendReply.AppHost`), one direction of dependency:
+The product is two processes (the Agent API and the Web for the support team). Around it, two more
+stand for the outside world: the Inbox service (the email provider) and the customer's mail. Aspire
+(`HitlSendReply.AppHost`) starts them with Postgres and Mailpit. The product, one direction of dependency:
 
 ```
-Browser (Blazor WebAssembly)            knows only the HTTP contract (Contracts)
-   │  /api/...  same origin
+Browser (Blazor WebAssembly)            the support team's screens; know only the HTTP contract (Contracts)
+   │  /api/..., /mailbox/...  same origin
    ▼
-Web server (HitlSendReply.Web)          serves the client; YARP forwards /api to "https+http://api" ── the future BFF:
-   │  /api/...                          the access token is added here, never in the browser
+Web server (HitlSendReply.Web)          serves the client, holds no data; YARP forwards /api to "https+http://api"
+   │  /api/...                          (the future BFF: the access token is added here, never in the browser)
+   │                                    and /mailbox to the Inbox service
    ▼
 Agent API (HitlSendReply.Api)  runs, reviews, catalog; OpenAPI at /openapi/v1.json
    │  in process
@@ -17,7 +20,21 @@ Replies module                          agent (MAF), publish policy, judge, runs
    ▼  ▲
 Notifications module                    one delivery per sent email ── SMTP ──► Mailpit (keeps it, delivers nothing)
 
-Postgres, database "hitl": schema mailbox (Web), replies, notifications, wolverine (the event bus)
+Postgres, database "hitl": schemas replies, notifications, wolverine (the event bus)
+```
+
+The outside world ([ADR 0017](../adr/0017-inbound-email-by-polling-the-mail-server.md)):
+
+```
+Customer mail (HitlSendReply.Customer)  WebAssembly, no server, :5110; writes to support@example.com and
+   │  Mailpit send API                  reads the replies, through Mailpit's HTTP API
+   ▼
+Mailpit (:8025)                         every email, both ways; its API answers the customer's origin only
+   ▲  polls unread mail to support every 2 s
+Inbox service (HitlSendReply.Inbox)     the email provider: saves each email (database "inbox"), hands it
+   │  POST /api/inbound-emails          to the Agent API's webhook, keeps the replies waiting for a person
+   ▼
+Agent API
 ```
 
 Both modules run in the Agent API process and talk only through integration events. Storage:
@@ -52,12 +69,16 @@ customer message ──► Agent (LLM) ──► send_reply(ticketId, text)
 
 ## How the work arrives
 
-The inbox simulates an email provider. A person writes an email as a customer would
-(From, a fixed To, Subject, Message), and the Web server does what an inbound-email webhook
-integration does:
+A customer writes from their own mail (the customer's web) to `support@example.com`; the email
+lands in Mailpit. The Inbox service, which stands for the email provider, reads it from there and
+does what an inbound-email webhook integration does:
 
 ```
-New email (MudDialog) ─► Web server: save InboundEmail in Postgres (status Received)
+Customer mail ─► Mailpit ─► Inbox service: MailboxPoller (every 2 s, unread mail to support, oldest first)
+                              │  IMailboxSource (Mailpit's REST API; IMAP or Gmail would be another one)
+                              │  already saved (from, Message-ID)? mark read, done
+                              ▼
+                         save InboundEmail in database "inbox" (status Received), then mark read
                               │
                               ▼  IInboundEmailNotifier
                          now:   POST /api/inbound-emails  { emailId, from, subject, body, receivedAt }
@@ -74,8 +95,10 @@ the agent's reply. When the policy sends it to a person, the reply is kept in em
 (Pending) until the person approves, edits or rejects it.
 ```
 
-- **Save first, then notify.** If the Agent API cannot be reached, the email stays in the inbox as
-  `NotifyFailed` with the error, and Retry hands it over again. It is never lost.
+- **Save first, then mark read, then notify.** A failure at any step leaves the email to be read
+  again; the `Message-ID` (unique per sender) keeps it from being received twice. If the Agent API
+  cannot be reached, the email stays in the inbox as `NotifyFailed` with the error, and Retry hands
+  it over again. It is never lost. An email that keeps failing to save is set aside after five tries.
 - **The webhook does not wait for the model.** It answers 202 as soon as the run is registered,
   the way inbound-email providers expect, so a slow model cannot time the call out. If starting
   fails (the model is down), the run is `Failed` with the reason and the row shows it.
@@ -91,11 +114,11 @@ the agent's reply. When the policy sends it to a person, the reply is kept in em
   A rejection makes the agent rewrite, and the rewrite is a new row. Only a pending row takes a
   decision, so the first one is the one kept. A background service (`PendingReplyTracker`) reads
   the runs in progress every 2 seconds, so a reply is stored even when nobody has the inbox open.
-- **Rows follow the run.** While a row is in progress the page reloads every 2 seconds (no
-  SignalR needed). The API saves runs in Postgres but keeps agent sessions in memory: after it
+- **Rows follow the run.** The list reloads every 6 seconds, so new email shows up by itself, and
+  every 2 seconds while a row is in progress (no SignalR needed). The API saves runs in Postgres but keeps agent sessions in memory: after it
   restarts, a run that was still open is closed as failed with the reason, and its row shows it.
 
-Because the webhook answers at once, the Web server gives it 5 seconds and one retry: when the
+Because the webhook answers at once, the Inbox service gives it 5 seconds and one retry: when the
 API is down the email shows `NotifyFailed` after about 11 seconds. The background start lives in
 the API process; a queue is the next step when runs must survive a restart, and only
 `IInboundEmailNotifier` and the consumer change.
@@ -209,10 +232,15 @@ src/backend/modules/Notifications/ the Notifications module, the same five proje
   .IntegrationEvents/ EmailDeliveredIntegrationEvent, EmailFailedIntegrationEvent
 src/shared/HitlSendReply.Contracts/  request and response records shared by the API and the UI, one folder per module
                                      (Replies/InboundEmails, Runs, Tickets), one type per file; references nothing
-src/frontend/web/HitlSendReply.Web/        serves the client, forwards /api with YARP (future BFF)
-  Mailbox/      simulated inbox: InboundEmail, EmailReply, MailboxDbContext + migrations, webhook notifier,
-                PendingReplyTracker, endpoints
+src/frontend/web/HitlSendReply.Web/        serves the client, forwards /api (future BFF) and /mailbox with YARP; no data
 src/frontend/web/HitlSendReply.Web.Client/ the screens: Pages/Inbox (the mail-style inbox), Components/, Api/, Mailbox/, Localization/
+src/external/                     the outside world, not the product; each knows at most the HTTP contract
+  HitlSendReply.Inbox/            the email provider: Ingestion/ (IMailboxSource, MailpitMailboxSource, MailboxPoller,
+                                  InboxIngestion), Mailbox/ (InboundEmail, EmailReply, MailboxDbContext + migrations,
+                                  database "inbox"; webhook notifier, PendingReplyTracker, /mailbox endpoints),
+                                  Customers/ and Seeding/ (the demo emails, sent by SMTP)
+  HitlSendReply.Customer/         the customer's mail: Blazor WebAssembly with no server; Mail/MailpitClient sends and
+                                  lists through Mailpit's HTTP API
 tests/HitlSendReply.Modules.Replies.UnitTests/         no host: the Run aggregate, the publishing policy, fact checking,
                                                        the judges with fake models
 tests/HitlSendReply.Modules.Replies.IntegrationTests/  wired: the API through WebApplicationFactory, inbound email, the seven
@@ -230,11 +258,14 @@ tests/HitlSendReply.Modules.Replies.Evals/             the judge through the ful
   datasets/                                            drafts.<lang> (development) and blind.<lang> (never used to tune)
   baseline.json                                        the judge's accepted numbers on the blind set
 tests/HitlSendReply.ArchitectureTests/                 the rules between projects: modules only through integration events,
-                                                       common never knows a module, the UI only through the contract
-tests/HitlSendReply.Web.IntegrationTests/              the simulated inbox against Postgres in Testcontainers (skipped, with
-                                                       the reason, without Docker)
-HitlSendReply.AppHost/            Aspire: postgres (database "hitl": schemas mailbox for web; replies,
-                                  notifications and wolverine for the api), mailpit (SMTP + UI), api, web
+                                                       common never knows a module, the UI only through the contract, the
+                                                       Web holds no database, the outside world shares only the contract
+tests/HitlSendReply.Inbox.IntegrationTests/            the Inbox service against Postgres and Mailpit in Testcontainers
+                                                       (skipped, with the reason, without Docker)
+tests/HitlSendReply.Web.UnitTests/                     the screens' own logic (how a sender is shown)
+HitlSendReply.AppHost/            Aspire: postgres (database "hitl": schemas replies, notifications and wolverine for the
+                                  api; database "inbox" for the Inbox service), mailpit (SMTP, API and UI on :8025),
+                                  api, web, inbox, customer (:5110)
 HitlSendReply.ServiceDefaults/    telemetry, /health and /alive, service discovery, resilience
 tests/e2e/smoke.mjs               browser smoke test (Playwright), saves docs/images/
 tests/last-run.txt                the last full test run

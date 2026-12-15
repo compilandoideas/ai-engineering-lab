@@ -30,8 +30,9 @@ customer message ──► Agent (LLM) ──► send_reply(ticketId, text)
 
 ## The review screen
 
-The inbox is laid out like a mail client: a sidebar, the list and the open email. The sidebar has
-"New email", the categories with a count for each (all, to review, with the agent, sent, not sent,
+The inbox is laid out like a mail client: a sidebar, the list and the open email. Nobody writes
+from it: customers write from their own mail, and new email shows up in the list by itself. The
+sidebar has the categories with a count for each (all, to review, with the agent, sent, not sent,
 with errors), and language (English or Spanish) and theme at the bottom. The first visit follows the
 browser's language and the system's theme; a choice is remembered in that browser (`prefs.js`). On a phone the sidebar folds into a bar on top, and the
 list and the open email take turns. "Categories" next to the search filters the same way. A blue dot
@@ -101,7 +102,7 @@ judge output can turn a failed deterministic check into auto-send; dataset sanit
 The scenarios also play the agent in the inbox when no model key is set: the ticket an email
 matches picks its scenario.
 
-Evidence: [`tests/last-run.txt`](../../tests/last-run.txt) (280 passed) and the screenshots in
+Evidence: [`tests/last-run.txt`](../../tests/last-run.txt) (295 passed) and the screenshots in
 [`docs/images/`](../images/), saved by `tests/e2e/smoke.mjs`, which takes them on the demo inbox, then
-sends emails of its own through the inbox in a real browser, approves one reply, edits another and rejects a third (its rewrite waits for a person)
+sends emails of its own from the customer's mail in a real browser, approves one reply, edits another and rejects a third (its rewrite waits for a person)
 (opened with the e key).

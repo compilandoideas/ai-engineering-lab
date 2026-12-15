@@ -105,7 +105,7 @@ Notifications module has the same five projects. Where the data lives and how ev
   module. `src/` holds only production code.
   `tests/HitlSendReply.ArchitectureTests` checks the rules between projects (modules only through
   integration events, common never knows a module, the UI only through the contract) and
-  `tests/HitlSendReply.Web.IntegrationTests` the simulated inbox.
+  `tests/HitlSendReply.Inbox.IntegrationTests` the simulated inbox.
 - Commands and queries stay in Application, next to their validator and handler. Contracts holds
   only the HTTP requests and responses: the endpoint maps a request to a command. Moving commands to
   Contracts would split each slice and make Contracts (and so the browser client) depend on

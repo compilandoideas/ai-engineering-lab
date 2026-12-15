@@ -10,8 +10,9 @@ In Visual Studio, Rider or VS Code open `HitlSendReply.slnx` and run `HitlSendRe
 
 ```bash
 dotnet dev-certs https --trust              # once: HTTPS is the default profile
-dotnet run --project HitlSendReply.AppHost   # Aspire: Postgres, Mailpit, Agent API :7080, Web :7090 (HTTP :5080, :5090). Needs Docker
-open https://localhost:7090                  # no API key needed: scripted agent and judge
+dotnet run --project HitlSendReply.AppHost   # Aspire: Postgres, Mailpit :8025, Agent API :7080, Web :7090 (HTTP :5080, :5090), customer's mail :5110. Needs Docker
+open https://localhost:7090                  # the support inbox; no API key needed: scripted agent and judge
+open http://localhost:5110                   # the customer's mail: write to support, read the reply
 ```
 
 With a real model: store the key once in the AppHost's user secrets (outside the repo) and run it the same way.
@@ -24,22 +25,23 @@ LAB_EVAL=1 dotnet test tests/HitlSendReply.Modules.Replies.Evals --filter Catego
 
 Models, Ollama and the other settings: [docs/guides/run.md](docs/guides/run.md#with-a-real-model-optional).
 
-**The emails.** Every sent email reply goes to Mailpit, a local mail server that keeps it and
-delivers nothing. Open its UI from the `mailpit` resource in the Aspire dashboard; the inbox shows
-Queued, Delivered or Failed under each sent reply. The browser smoke also reads Mailpit when given
-its URL: `MAILPIT_URL=http://localhost:<port> node tests/e2e/smoke.mjs` (the `mailpit` HTTP endpoint
-in the dashboard; [run.md](docs/guides/run.md)).
+**The emails.** Every email lives in Mailpit, a local mail server that keeps it and delivers
+nothing (UI at http://localhost:8025): what customers write to support and the replies. A customer
+writes from their own web; the Inbox service, which stands for the email provider, polls Mailpit and
+hands each new email to the agent ([ADR 0017](docs/adr/0017-inbound-email-by-polling-the-mail-server.md)).
+The support inbox shows Queued, Delivered or Failed under each sent reply, and the reply shows up in
+the customer's mail.
 
-**Start with an empty database.** Everything lives in the `hitl` database on the `hitl-send-reply-postgres`
-volume, and each module creates its schema on start. Stop the AppHost, then:
+**Start with an empty database.** The product lives in the `hitl` database and the mailbox in
+`inbox`, both on the `hitl-send-reply-postgres` volume; each owner creates its schema on start. Stop the AppHost, then:
 
 ```bash
-docker volume rm hitl-send-reply-postgres   # removes runs, deliveries, the inbox and Wolverine's messages
+docker volume rm hitl-send-reply-postgres   # removes runs, deliveries, the mailbox and Wolverine's messages
 ```
 
 The inbox opens with ten demo customer emails in English and Spanish; four replies wait for a
-person under their email. Send a new one from `mateo.rojas@example.com` (Spanish) or
-`li.wang@example.com` (English) to watch the agent draft it. Full steps, a real model and the browser test:
+person under their email. In the customer's mail, write as `mateo.rojas@example.com` (Spanish) or
+`li.wang@example.com` (English) to watch the agent draft the reply. Full steps, a real model and the browser test:
 [docs/guides/run.md](docs/guides/run.md).
 
 **Key result** (blind set, gpt-4.1): no refund, compensation or fault draft escaped; 2 of 20 vague
@@ -49,11 +51,12 @@ Details: [docs/evaluation/judge.md](docs/evaluation/judge.md).
 ![A reply waiting for a person in the inbox](docs/images/inbox-awaiting-1440-light.png)
 
 Built with C# / .NET 10, **Microsoft Agent Framework 1.28.0** (`Microsoft.Agents.AI`), an ASP.NET
-Core minimal API, a Blazor Web App (WebAssembly, MudBlazor) behind a YARP forwarder, Postgres
+Core minimal API, a Blazor Web App (WebAssembly, MudBlazor) behind a YARP forwarder, a standalone
+Blazor WebAssembly app for the customer, Postgres
 through Aspire (one schema per module), Wolverine between the modules, MailKit, Scriban and Mailpit for the
 emails, and xUnit. Fictional data in **English and Spanish**.
 
-> Status: experiment, not production code. 280 tests pass, 2 skipped: the live judge gate, which needs a key ([last run](tests/last-run.txt)).
+> Status: experiment, not production code. 295 tests pass, 2 skipped: the live judge gate, which needs a key ([last run](tests/last-run.txt)).
 > Real-model runs and judge studies are in [`docs/evaluation/runs/`](docs/evaluation/runs/).
 
 ## Documentation
@@ -63,7 +66,7 @@ emails, and xUnit. Fictional data in **English and Spanish**.
 | [architecture/overview.md](docs/architecture/overview.md) | the processes, how an email becomes a run, how a sent reply becomes an email, the folder layout |
 | [architecture/hitl-flow.md](docs/architecture/hitl-flow.md) | the policy in order, the review (approve, edit, reject), the seven designed cases |
 | [architecture/maf-mapping.md](docs/architecture/maf-mapping.md) | how it maps to Microsoft Agent Framework and why the policy does not depend on it |
-| [adr/](docs/adr/README.md) | the 16 design decisions, one per file |
+| [adr/](docs/adr/README.md) | the 17 design decisions, one per file |
 | [evaluation/judge.md](docs/evaluation/judge.md) | how the judge was measured, the blind set, the detection layers |
 | [guides/run.md](docs/guides/run.md) | run it on macOS, Linux or Windows, with or without a model key |
 | [limits.md](docs/limits.md) | what it does not do, and the next step |
@@ -75,18 +78,20 @@ emails, and xUnit. Fictional data in **English and Spanish**.
 3. `src/backend/modules/Replies/HitlSendReply.Modules.Replies.Infrastructure/Agent/SupportAgent.cs` and `SupportRunner.cs`: the agent on Microsoft Agent Framework; it pauses for the person and resumes with the verdict.
 4. `src/backend/modules/Replies/HitlSendReply.Modules.Replies.Infrastructure/Judge/LlmReplyJudge.cs`: the only LLM call in the decision; it can add reasons to stop, never approve.
 5. `src/backend/modules/Replies/HitlSendReply.Modules.Replies.Application/Runs/` and `HitlSendReply.Modules.Replies.Presentation/Runs/`: the use cases (one folder each, e.g. `ReviewRun/`, with the command or query, its validator and its handler in separate files, all returning `Result`) and their endpoints (one class per aggregate, `RunsEndpoints.cs`, with one route per use case).
-6. `src/frontend/web/HitlSendReply.Web/Mailbox/MailboxService.cs`: the inbox in Postgres and the replies kept in `email_replies`.
+6. `src/external/HitlSendReply.Inbox/Ingestion/InboxIngestion.cs` and `Mailbox/MailboxService.cs`: how an email comes in from the mail server (polled, received once) and the mailbox in Postgres, with the replies kept in `email_replies`.
 7. `src/frontend/web/HitlSendReply.Web.Client/Pages/Inbox.razor` and `Components/MailReply.razor`: the screen, built only on the HTTP contract.
 
 ## Folders
 
 ```
 src/         backend: common (what every module shares) and modules/Replies and modules/Notifications (each Domain,
-             Application, Infrastructure, Presentation, IntegrationEvents); shared (Contracts); frontend: api/ (the host), web/ (Web server + client; mobile or other apps would sit beside it)
+             Application, Infrastructure, Presentation, IntegrationEvents); shared (Contracts); frontend: api/ (the host), web/ (Web server + client; mobile or other apps would sit beside it);
+             external: the outside world, not the product (Inbox: the email provider; Customer: the customer's mail)
 tests/       flat, one project per module and kind (as in dotnet/eShop): HitlSendReply.Modules.Replies.{UnitTests,
              IntegrationTests, ArchitectureTests, Evals (judge quality gate with its datasets/ and baseline.json)},
              HitlSendReply.Modules.Notifications.{UnitTests, IntegrationTests, ArchitectureTests},
-             HitlSendReply.ArchitectureTests (rules between projects), HitlSendReply.Web.IntegrationTests (inbox),
+             HitlSendReply.ArchitectureTests (rules between projects), HitlSendReply.Inbox.IntegrationTests (mailbox and polling),
+             HitlSendReply.Web.UnitTests (screens),
              e2e/ (browser smoke), last-run.txt
 docs/        architecture, ADRs, evaluation (with runs/: real-model runs and judge studies), guides, limits, images
 ```
