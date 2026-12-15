@@ -134,23 +134,41 @@ Status: Complete
   marca leído y se registra como error (el log es el dead letter); `ReceivedAt` = `Date` acotado a los
   últimos 7 días y nunca después de ahora (`MailboxService.SentAtWindow`). 295 tests (293 pasan, 2 omitidos).
 
-## Phase 3: Reglas de arquitectura, smoke y prueba en vivo
-Status: Not started
+## Phase 3: Reglas de arquitectura
+Status: Complete
 
-- [ ] `SolutionTests`: la Web no referencia EF Core ni Npgsql; ningún proyecto de `src/backend` referencia a Inbox; Inbox referencia solo `Contracts` y `ServiceDefaults` del repo
-- [ ] `tests/e2e/smoke.mjs`: componer por la Web, esperar por `Message-ID`, seguir el run hasta el correo de respuesta en Mailpit
-- [ ] Prueba en vivo con el modelo real (user secrets): correo EN y ES de clientes con ticket, uno sin ticket (Unmatched), uno con inyección (Blocked/humano)
-- [ ] Commit si hubo cambios `test(hitl-send-reply): ...`
+- [x] `SolutionTests`: la Web no referencia EF Core ni Npgsql; ningún proyecto de `src/backend` referencia a Inbox; Inbox referencia solo `Contracts` y `ServiceDefaults` del repo
+- [x] Commit `test(hitl-send-reply): ...`
 
 ### Verification Plan
 - `dotnet test tests/HitlSendReply.ArchitectureTests` → verde
-- `MAILPIT_URL=<url> node tests/e2e/smoke.mjs` → `smoke: OK`
-- En vivo: cada correo termina en el estado esperado y la respuesta llega a Mailpit firmada en su idioma
+
+### Phase Summary
+Tres reglas nuevas en `SolutionTests` (15 tests en verde): `The_inbox_service_shares_only_the_http_contract_with_the_product`, `The_web_holds_no_database` (Web y Web.Client) y `The_agent_api_knows_nothing_about_the_mailbox_or_the_ui` ahora también prohíbe `HitlSendReply.Inbox`. El smoke y la prueba en vivo pasan a la fase 4, porque componer sale de la bandeja de soporte.
+
+## Phase 4: Web del cliente (Blazor WebAssembly standalone)
+Status: In progress
+
+Decisión del usuario: quien escribe a soporte tiene su propia web, aparte de la bandeja de soporte, como en la vida real. Es WebAssembly directo, sin servidor propio: manda por la API de envío de Mailpit (`POST /api/v1/send`) y lee lo suyo por `GET /api/v1/search`. Un navegador no habla SMTP; la API de envío deja el correo en Mailpit igual que SMTP (Mailpit genera el `Message-ID`), y el poller de Inbox lo recibe sin cambios.
+
+- [ ] `src/external/HitlSendReply.Customer` (SDK BlazorWebAssembly, DevServer, MudBlazor, sin referencias a proyectos del repo): elegir remitente (los clientes de ejemplo, o cualquier dirección), escribir asunto y cuerpo, enviar a `support@example.com`; ver los correos de ese cliente (enviados y respuestas de soporte) y abrir una respuesta
+- [ ] Nunca abrir (`GET /message/{id}`) un correo a `support@`: lo marcaría leído y el poller no lo vería. La lista sale de `search` (snippet); solo las respuestas al cliente se abren
+- [ ] `wwwroot/appsettings.json` con `Mailpit:ApiUrl`; AppHost: Mailpit con puerto HTTP fijo (8025) y `--api-cors` al origen del cliente; recurso `customer` con puerto fijo
+- [ ] Bandeja de soporte: quitar "Enviar como cliente" (`ComposeEmailDialog`, `ComposeEndpoint`, `CustomerMailer` de la Web, `MailboxClient.SubmitAsync`, MailKit en la Web, `ComposeEmailRequest`/`ComposedEmailDto` si quedan sin uso) y recargar la lista cada pocos segundos aunque nada esté en curso, para que aparezca lo nuevo
+- [ ] `SolutionTests`: la web del cliente no referencia proyectos `HitlSendReply.*`
+- [ ] `tests/e2e/smoke.mjs`: los flujos escriben desde la web del cliente; la respuesta aprobada se ve en la web del cliente y en Mailpit
+- [ ] Prueba en vivo con el modelo real (user secrets): correo EN y ES de clientes con ticket, uno sin ticket (Unmatched), uno con inyección (Blocked/humano)
+- [ ] Commit `feat(hitl-send-reply): ...`
+
+### Verification Plan
+- `dotnet build HitlSendReply.slnx` → 0/0; `dotnet test HitlSendReply.slnx` → verde
+- `node tests/e2e/smoke.mjs` → `smoke: OK`
+- En vivo: cada correo termina en el estado esperado y la respuesta llega al cliente firmada en su idioma
 
 ### Phase Summary
 _(write when phase completes)_
 
-## Phase 4: Documentación
+## Phase 5: Documentación
 Status: Not started
 
 - [ ] ADR 0017: correo entrante por Polling Consumer + Idempotent Receiver + Channel Adapter; por qué polling y no webhook; por qué base propia; cómo se cambia Mailpit por IMAP/Gmail (otro `IMailboxSource`)

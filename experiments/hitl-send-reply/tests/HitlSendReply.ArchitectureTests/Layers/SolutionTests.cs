@@ -13,8 +13,9 @@ namespace HitlSendReply.ArchitectureTests.Layers;
 
 /// <summary>
 /// The rules between projects: modules talk to each other only through integration events, common
-/// never knows a module, the host only composes, and the UI reaches the agent only through the HTTP
-/// contract. One module per row of <see cref="Modules"/>: add the next one there.
+/// never knows a module, the host only composes, the UI reaches the agent only through the HTTP
+/// contract, and the Inbox service (the email provider, outside the product) shares nothing with the
+/// product but that contract. One module per row of <see cref="Modules"/>: add the next one there.
 /// </summary>
 public class SolutionTests
 {
@@ -24,6 +25,9 @@ public class SolutionTests
     private static readonly Assembly CommonApplication = typeof(ApplicationConfiguration).Assembly;
     private static readonly Assembly CommonInfrastructure = typeof(InfrastructureConfiguration).Assembly;
     private static readonly Assembly CommonPresentation = typeof(IEndpoint).Assembly;
+    private static readonly Assembly Web = typeof(HitlSendReply.Web.Components.App).Assembly;
+    private static readonly Assembly WebClient = typeof(AgentApiClient).Assembly;
+    private static readonly Assembly Inbox = typeof(HitlSendReply.Inbox.Mailbox.MailboxService).Assembly;
 
     /// <summary>Every module's layers, as the host loads them.</summary>
     private static readonly string[] Modules = ["Replies", "Notifications"];
@@ -81,8 +85,32 @@ public class SolutionTests
         var assemblies = Modules.SelectMany(m => Layers.Select(l => ModuleLayer(m, l))).Append(Api);
         foreach (var assembly in assemblies)
         {
-            Assert.DoesNotContain(References(assembly), r => r.StartsWith("HitlSendReply.Web", StringComparison.Ordinal) || r == "MudBlazor");
+            Assert.DoesNotContain(References(assembly), r => r.StartsWith("HitlSendReply.Web", StringComparison.Ordinal)
+                || r.StartsWith("HitlSendReply.Inbox", StringComparison.Ordinal) || r == "MudBlazor");
         }
+    }
+
+    [Fact]
+    public void The_inbox_service_shares_only_the_http_contract_with_the_product()
+    {
+        // It stands for an email provider: it calls the agent's webhook and reads its runs over HTTP,
+        // and no module, common project or screen is part of it.
+        var references = References(Inbox).Where(r => r.StartsWith("HitlSendReply", StringComparison.Ordinal));
+
+        Assert.All(references, r => Assert.Contains(r, new[] { Name(Contract), "HitlSendReply.ServiceDefaults" }));
+    }
+
+    [Theory]
+    [InlineData("Web")]
+    [InlineData("WebClient")]
+    public void The_web_holds_no_database(string project)
+    {
+        // The Web serves the screens and forwards /api and /mailbox: the data belongs to the API and the Inbox service.
+        var references = References(project == "Web" ? Web : WebClient);
+
+        Assert.DoesNotContain(references, r => r.StartsWith("Microsoft.EntityFrameworkCore", StringComparison.Ordinal)
+            || r.StartsWith("Npgsql", StringComparison.Ordinal));
+        Assert.DoesNotContain(references, r => r.StartsWith("HitlSendReply.Inbox", StringComparison.Ordinal));
     }
 
     [Fact]
