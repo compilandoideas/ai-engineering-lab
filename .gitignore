@@ -11,4 +11,6 @@ audit.jsonl
 __pycache__/
 .venv/
 plans/
+# Experiment plans are resumable work (real-work skill): versioned.
+!experiments/*/docs/plans/
 node_modules/
