@@ -3,9 +3,10 @@ using System.Text.Json;
 using HitlSendReply.Modules.Replies.Domain.Publishing;
 using HitlSendReply.Modules.Replies.Domain.Tickets;
 using HitlSendReply.Modules.Replies.Infrastructure.Agent;
-using HitlSendReply.Modules.Replies.Infrastructure.InMemory;
 using HitlSendReply.Modules.Replies.Domain.Abstractions.Services;
 using HitlSendReply.Modules.Replies.Domain.Services;
+using HitlSendReply.Modules.Replies.Infrastructure.Repositories;
+using HitlSendReply.Modules.Replies.Infrastructure.Services;
 
 namespace HitlSendReply.Modules.Replies.Evals;
 

@@ -4,7 +4,7 @@ using HitlSendReply.Modules.Replies.Infrastructure.Llm;
 using HitlSendReply.Modules.Replies.Infrastructure.Scripted;
 using Microsoft.Extensions.DependencyInjection;
 
-namespace HitlSendReply.Modules.Replies.Infrastructure;
+namespace HitlSendReply.Modules.Replies.Infrastructure.Sessions;
 
 /// <summary>
 /// With a model configured the real agent and judge answer. Without one, the designed case for that

@@ -129,11 +129,13 @@ src/backend/modules/Replies/      the Replies module, one project per layer (Hit
                     types it carries: Agent/, Sessions/, Runs/ (IActiveRuns, IInboundEmailLog), Audit/, Approval/;
                     the repositories and the policy's ports are in Domain). Only ports and use cases: no state,
                     no services
-  .Infrastructure/  the adapters: Agent/ (MAF agent, tools, resumable runner, ReplyGate: one decision per call), Judge/ (LLM judges),
-                    Llm/ (model settings), InMemory/ (repositories, active runs, inbound email log, outbox, ledger, audit, sample tickets), Scripted/ (no-key demo),
-                    Pipeline (opens one DI scope per run and wires the agent), RunScope (what is scoped per run),
-                    RunSessionFactory, RepliesModule (AddRepliesModule: the module's
-                    registration)
+  .Infrastructure/  the adapters, in broad technical folders (as in Bkti.Zigu): Repositories/ (everything that
+                    keeps data, in memory: runs, tickets, review history, approval ledger, active runs, inbound
+                    email log, audit log; sample tickets), Services/ (what sends or asks outside: outbox, LLM
+                    judges), Extensions/ (registration: RepliesModule.AddRepliesModule, RunScope.AddRunScope),
+                    Agent/ (MAF agent, tools, resumable runner, ReplyGate: one decision per call), Sessions/
+                    (Pipeline opens one DI scope per run and wires the agent; RunContext; RunSessionFactory),
+                    Llm/ (model settings), Scripted/ (no-key demo)
   .Presentation/    one IEndpoint per use case, in the folder of its aggregate: InboundEmails/ReceiveInboundEmail,
                     Runs/GetRun, Runs/ReviewRun, Tickets/ListTickets; Tags (OpenAPI tags). Handlers of other
                     modules' integration events would go here too

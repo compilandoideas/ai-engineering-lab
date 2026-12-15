@@ -2,7 +2,7 @@ using System.Collections.Concurrent;
 using HitlSendReply.Modules.Replies.Application.Abstractions.Approval;
 using HitlSendReply.Modules.Replies.Domain.Publishing;
 
-namespace HitlSendReply.Modules.Replies.Infrastructure.InMemory;
+namespace HitlSendReply.Modules.Replies.Infrastructure.Repositories;
 
 public sealed class InMemoryApprovalLedger : IApprovalLedger
 {

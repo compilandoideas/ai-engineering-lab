@@ -1,10 +1,11 @@
 using HitlSendReply.Modules.Replies.Domain.Publishing;
 using HitlSendReply.Modules.Replies.Domain.Tickets;
-using HitlSendReply.Modules.Replies.Infrastructure.InMemory;
 using HitlSendReply.Modules.Replies.Infrastructure.Scripted;
 using HitlSendReply.Modules.Replies.UnitTests.Fakes;
 using HitlSendReply.Modules.Replies.Domain.Abstractions.Services;
 using HitlSendReply.Modules.Replies.Domain.Services;
+using HitlSendReply.Modules.Replies.Infrastructure.Repositories;
+using HitlSendReply.Modules.Replies.Infrastructure.Services;
 using Xunit;
 
 namespace HitlSendReply.Modules.Replies.UnitTests.Policy;

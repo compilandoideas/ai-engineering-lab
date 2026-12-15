@@ -5,7 +5,7 @@ using HitlSendReply.Modules.Replies.Domain.Tickets;
 using HitlSendReply.Modules.Replies.Domain.Abstractions.Services;
 using Microsoft.Extensions.AI;
 
-namespace HitlSendReply.Modules.Replies.Infrastructure.Judge;
+namespace HitlSendReply.Modules.Replies.Infrastructure.Services;
 
 /// <summary>
 /// Rubric judge. The model does not answer "escalate yes/no": it checks each category of the

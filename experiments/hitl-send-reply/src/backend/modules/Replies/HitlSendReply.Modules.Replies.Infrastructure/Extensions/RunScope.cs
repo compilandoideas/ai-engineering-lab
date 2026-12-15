@@ -3,30 +3,15 @@ using HitlSendReply.Modules.Replies.Application.Abstractions.Audit;
 using HitlSendReply.Modules.Replies.Domain.Publishing;
 using HitlSendReply.Modules.Replies.Domain.Tickets;
 using HitlSendReply.Modules.Replies.Infrastructure.Agent;
-using HitlSendReply.Modules.Replies.Infrastructure.InMemory;
 using HitlSendReply.Modules.Replies.Domain.Abstractions.Repositories;
 using HitlSendReply.Modules.Replies.Domain.Abstractions.Services;
 using HitlSendReply.Modules.Replies.Domain.Services;
+using HitlSendReply.Modules.Replies.Infrastructure.Repositories;
+using HitlSendReply.Modules.Replies.Infrastructure.Services;
+using HitlSendReply.Modules.Replies.Infrastructure.Sessions;
 using Microsoft.Extensions.DependencyInjection;
 
-namespace HitlSendReply.Modules.Replies.Infrastructure;
-
-/// <summary>
-/// What one run is given when its scope opens: the ticket language, the judge and the clock. Set
-/// by <see cref="Pipeline"/> before anything in the scope is resolved.
-/// </summary>
-public sealed class RunContext
-{
-    public Language Language { get; set; } = Language.En;
-
-    public IReplyJudge? Judge { get; set; }
-
-    public TimeSpan JudgeTimeout { get; set; } = TimeSpan.FromSeconds(20);
-
-    public string? AuditPath { get; set; }
-
-    public TimeProvider Clock { get; set; } = TimeProvider.System;
-}
+namespace HitlSendReply.Modules.Replies.Infrastructure.Extensions;
 
 public static class RunScope
 {

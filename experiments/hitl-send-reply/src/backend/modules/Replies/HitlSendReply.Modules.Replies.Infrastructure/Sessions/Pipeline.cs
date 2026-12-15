@@ -13,11 +13,12 @@ using HitlSendReply.Modules.Replies.Domain.Tickets;
 using HitlSendReply.Modules.Replies.Infrastructure.Agent;
 using HitlSendReply.Modules.Replies.Domain.Abstractions.Repositories;
 using HitlSendReply.Modules.Replies.Domain.Abstractions.Services;
+using HitlSendReply.Modules.Replies.Infrastructure.Extensions;
 using Microsoft.Agents.AI;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
 
-namespace HitlSendReply.Modules.Replies.Infrastructure;
+namespace HitlSendReply.Modules.Replies.Infrastructure.Sessions;
 
 /// <summary>
 /// Wires one isolated instance of the system for one run: a DI scope of its own (in-memory stores,

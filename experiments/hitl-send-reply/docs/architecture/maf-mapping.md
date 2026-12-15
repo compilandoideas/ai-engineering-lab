@@ -18,7 +18,7 @@ Microsoft Agent Framework appears in exactly one of them:
 ```
 HitlSendReply.Api (host) ──► Presentation (endpoints) ──► Application ──► Domain
                        └───► Infrastructure ────────────────┘
-                             Agent/ (MAF), Judge/ (LLM), Llm/, InMemory/, Scripted/
+                             Agent/ (MAF), Services/ (LLM judges, outbox), Repositories/, Extensions/, Sessions/, Llm/, Scripted/
 ```
 
 - Domain and Application decide everything that matters (block, human, auto-send, who authorized
@@ -28,7 +28,7 @@ HitlSendReply.Api (host) ──► Presentation (endpoints) ──► Applicatio
   `EvaluateReplyCommand` once per call), the runner sends `CheckEditQuery` and `ApplyVerdictCommand`
   and turns the answer into `CreateResponse(...)`. Swap the
   framework and only this folder changes.
-- `Infrastructure/Judge` holds the two judges that talk to a model, behind `IReplyJudge`.
+- `Infrastructure/Services` holds the two judges that talk to a model, behind `IReplyJudge`.
 - `LayerTests` in `HitlSendReply.Modules.Replies.ArchitectureTests` (NetArchTest and assembly references) fails if Domain or Application take a
   dependency on a model framework or on an adapter, or if Presentation references Infrastructure.
   A guard test checks the rule is not vacuous.

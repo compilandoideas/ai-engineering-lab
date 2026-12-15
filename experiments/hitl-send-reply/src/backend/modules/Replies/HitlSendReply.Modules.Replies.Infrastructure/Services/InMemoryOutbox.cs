@@ -4,7 +4,7 @@ using HitlSendReply.Modules.Replies.Domain.Runs;
 using HitlSendReply.Modules.Replies.Domain.Tickets;
 using HitlSendReply.Modules.Replies.Domain.Abstractions.Services;
 
-namespace HitlSendReply.Modules.Replies.Infrastructure.InMemory;
+namespace HitlSendReply.Modules.Replies.Infrastructure.Services;
 
 /// <summary>
 /// Stand-in for the email gateway. Idempotent: the same (ticket, text hash) is delivered once.

@@ -1,8 +1,8 @@
 using HitlSendReply.Modules.Replies.Domain.Tickets;
-using HitlSendReply.Modules.Replies.Infrastructure.InMemory;
 using HitlSendReply.Web.Client.Mailbox;
 using HitlSendReply.Web.Mailbox;
 using HitlSendReply.Modules.Replies.Domain.Services;
+using HitlSendReply.Modules.Replies.Infrastructure.Repositories;
 using Xunit;
 
 namespace HitlSendReply.Web.IntegrationTests.Mailbox;

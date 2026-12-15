@@ -3,7 +3,7 @@ using System.Text.Json.Serialization;
 using System.Text.Json;
 using HitlSendReply.Modules.Replies.Application.Abstractions.Audit;
 
-namespace HitlSendReply.Modules.Replies.Infrastructure.InMemory;
+namespace HitlSendReply.Modules.Replies.Infrastructure.Repositories;
 
 /// <summary>In-memory audit log, optionally mirrored to a JSONL file.</summary>
 public sealed class InMemoryAuditLog(TimeProvider clock, string? jsonlPath = null) : IAuditLog

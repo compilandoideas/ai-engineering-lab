@@ -1,7 +1,7 @@
 using HitlSendReply.Modules.Replies.Domain.Publishing;
 using HitlSendReply.Modules.Replies.Domain.Tickets;
-using HitlSendReply.Modules.Replies.Infrastructure.InMemory;
 using HitlSendReply.Modules.Replies.Infrastructure.Scripted;
+using HitlSendReply.Modules.Replies.Infrastructure.Repositories;
 
 
 namespace HitlSendReply.Modules.Replies.IntegrationTests.Support;

@@ -5,7 +5,7 @@ using HitlSendReply.Modules.Replies.Domain.Tickets;
 using HitlSendReply.Modules.Replies.Domain.Abstractions.Services;
 using Microsoft.Extensions.AI;
 
-namespace HitlSendReply.Modules.Replies.Infrastructure.Judge;
+namespace HitlSendReply.Modules.Replies.Infrastructure.Services;
 
 /// <summary>
 /// LLM-backed judge. Its only power is to escalate. If the model fails, returns nothing usable,

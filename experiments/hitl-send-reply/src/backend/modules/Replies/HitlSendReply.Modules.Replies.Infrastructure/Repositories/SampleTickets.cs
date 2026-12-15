@@ -1,6 +1,6 @@
 using HitlSendReply.Modules.Replies.Domain.Tickets;
 
-namespace HitlSendReply.Modules.Replies.Infrastructure.InMemory;
+namespace HitlSendReply.Modules.Replies.Infrastructure.Repositories;
 
 /// <summary>
 /// Fictional data used by the demo, the tests and the evaluation sets. Same orders in both

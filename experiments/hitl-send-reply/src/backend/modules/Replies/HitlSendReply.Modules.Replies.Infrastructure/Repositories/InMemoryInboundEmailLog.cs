@@ -1,7 +1,7 @@
 using HitlSendReply.Contracts.Replies.InboundEmails;
 using HitlSendReply.Modules.Replies.Application.Abstractions.Runs;
 
-namespace HitlSendReply.Modules.Replies.Infrastructure.InMemory;
+namespace HitlSendReply.Modules.Replies.Infrastructure.Repositories;
 
 /// <summary>What each email id produced, kept for the life of the process.</summary>
 public sealed class InMemoryInboundEmailLog : IInboundEmailLog

@@ -73,7 +73,7 @@ no module adapter needs it yet. Common never references a module.
   (`IInboundEmailLog`). Application holds ports and use cases, never state. A run in the repository
   with no active session answers `Runs.NotActive` (409).
 - Every handler registers itself (assembly scan) and gets the decorators, the publishing ones
-  included. A run stays isolated with one DI scope per run (`RunScope.AddRunScope`): its tickets,
+  included. A run stays isolated with one DI scope per run (`Infrastructure/Extensions/RunScope.AddRunScope`): its tickets,
   outbox, ledger, audit, review history and policy are scoped, and `Pipeline` opens the scope, sets the
   run's language and judge (`RunContext`) and resolves the handlers from it. The memo that lets the
   framework ask twice about the same call without a second judge call is an agent concern and lives in

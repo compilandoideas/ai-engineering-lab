@@ -8,6 +8,7 @@ using HitlSendReply.Modules.Replies.Domain.Tickets;
 using HitlSendReply.Modules.Replies.Infrastructure.Llm;
 using HitlSendReply.Modules.Replies.Infrastructure;
 using HitlSendReply.Modules.Replies.IntegrationTests.Support;
+using HitlSendReply.Modules.Replies.Infrastructure.Sessions;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Extensions.DependencyInjection;
 using Xunit;
