@@ -36,7 +36,11 @@ Smoke test through a real browser (with the AppHost running):
 ```bash
 npm install --no-save playwright && npx playwright install chromium   # from this folder
 node tests/e2e/smoke.mjs             # exit 0; screenshots in docs/images/
+MAILPIT_URL=http://localhost:<port> node tests/e2e/smoke.mjs   # also checks the approved email in Mailpit
 ```
+
+The Mailpit URL is the `mailpit` resource's HTTP endpoint in the Aspire dashboard. Without it the
+smoke still waits for the reply to show as delivered, but does not read Mailpit.
 
 **Linux (Ubuntu 24.04)**: `sudo apt-get install -y dotnet-sdk-10.0`, then the same commands.
 **Windows**: `winget install Microsoft.DotNet.SDK.10` and Docker Desktop, then the same commands.

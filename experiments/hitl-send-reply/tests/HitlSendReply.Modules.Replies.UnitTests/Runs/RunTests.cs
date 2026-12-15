@@ -61,4 +61,66 @@ public class RunTests
         Assert.Equal([first.Key.TextHash, ReplyKey.For("T-1002", "Second reply.").TextHash], sent.Select(e => e.TextHash));
         Assert.Equal((RunStatus.Completed, 2), (run.Status, run.Sent.Count));
     }
+
+    [Fact]
+    public void A_sent_reply_is_queued_until_its_channel_reports()
+    {
+        var run = AwaitingReview();
+        var reply = Sent("Your order shipped.");
+        run.Advance(awaitingReview: false, [], "Done.", [reply]);
+
+        Assert.Equal(DeliveryStatus.Queued, Assert.Single(run.Sent).Delivery);
+
+        Assert.True(run.RecordDelivery("T-1002", reply.Key.TextHash, delivered: true).IsSuccess);
+        Assert.Equal(DeliveryStatus.Delivered, Assert.Single(run.Sent).Delivery);
+    }
+
+    [Fact]
+    public void A_failed_delivery_keeps_the_reason()
+    {
+        var run = AwaitingReview();
+        var reply = Sent("Your order shipped.");
+        run.Advance(awaitingReview: false, [], "Done.", [reply]);
+
+        run.RecordDelivery("T-1002", reply.Key.TextHash, delivered: false, "SMTP 550 MailboxUnavailable");
+
+        var sent = Assert.Single(run.Sent);
+        Assert.Equal((DeliveryStatus.Failed, "SMTP 550 MailboxUnavailable"), (sent.Delivery, sent.DeliveryError));
+    }
+
+    [Fact]
+    public void The_first_delivery_report_stands()
+    {
+        var run = AwaitingReview();
+        var reply = Sent("Your order shipped.");
+        run.Advance(awaitingReview: false, [], "Done.", [reply]);
+        run.RecordDelivery("T-1002", reply.Key.TextHash, delivered: true);
+
+        Assert.True(run.RecordDelivery("T-1002", reply.Key.TextHash, delivered: true).IsSuccess);
+        Assert.True(run.RecordDelivery("T-1002", reply.Key.TextHash, delivered: false, "late").IsSuccess);
+
+        Assert.Equal(DeliveryStatus.Delivered, Assert.Single(run.Sent).Delivery);
+    }
+
+    [Fact]
+    public void A_report_for_a_reply_the_run_did_not_send_is_refused()
+    {
+        var run = AwaitingReview();
+
+        Assert.Equal("Runs.ReplyNotSent", run.RecordDelivery("T-1002", "no-such-hash", delivered: true).Error.Code);
+    }
+
+    [Fact]
+    public void Advancing_the_run_keeps_what_the_channel_reported()
+    {
+        var run = AwaitingReview();
+        var first = Sent("First reply.");
+        run.Advance(awaitingReview: true, [Pending], "", [first]);
+        run.RecordDelivery("T-1002", first.Key.TextHash, delivered: true);
+
+        // The gateway lists what left, all as just sent: the run keeps the status it already knows.
+        run.Advance(awaitingReview: false, [], "Done.", [first, Sent("Second reply.")]);
+
+        Assert.Equal([DeliveryStatus.Delivered, DeliveryStatus.Queued], run.Sent.Select(s => s.Delivery));
+    }
 }

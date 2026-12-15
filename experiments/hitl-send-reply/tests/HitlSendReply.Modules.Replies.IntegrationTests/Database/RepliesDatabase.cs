@@ -14,8 +14,9 @@ namespace HitlSendReply.Modules.Replies.IntegrationTests.Database;
 
 /// <summary>
 /// One Postgres container (Testcontainers) for the store tests, migrated the way the API migrates it,
-/// and a host wired like the API on it: the Replies module, Wolverine with its outbox in the
-/// database, and <see cref="RecordReplySent"/> standing in for another module. Image from
+/// and a host wired like the API on it: the Replies module with the handlers of the events it listens
+/// to, Wolverine with its outbox in the database, and <see cref="RecordReplySent"/> standing in for
+/// another module. Image from
 /// TESTCONTAINERS_POSTGRES_IMAGE (default postgres:17), for registries that rate-limit.
 /// </summary>
 public sealed class RepliesDatabase : IAsyncLifetime
@@ -48,7 +49,7 @@ public sealed class RepliesDatabase : IAsyncLifetime
             new Dictionary<string, string?> { [$"ConnectionStrings:{DependencyInjection.DatabaseName}"] = ConnectionString });
         builder.Services.AddSingleton<ReceivedReplies>();
         builder.Services.AddApplication([Application.AssemblyReference.Assembly]);
-        builder.Services.AddInfrastructure([typeof(RepliesDatabase).Assembly], ConnectionString);
+        builder.Services.AddInfrastructure([typeof(RepliesDatabase).Assembly, Presentation.AssemblyReference.Assembly], ConnectionString);
         builder.Services.AddRepliesModule(builder.Configuration);
         _host = builder.Build();
 

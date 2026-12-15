@@ -85,7 +85,30 @@ public sealed class Run : AggregateRoot<string>
         Status = awaitingReview ? RunStatus.AwaitingReview : RunStatus.Completed;
         PendingReviews = [.. pendingReviews];
         FinalText = finalText;
-        Sent = [.. sent];
+
+        // The gateway knows what left; the run knows what its channel reported since: keep that.
+        Sent = [.. sent.Select(s => Sent.FirstOrDefault(known => known.Key == s.Key) ?? s)];
+    }
+
+    /// <summary>
+    /// Records what the channel reported for a sent reply. The first outcome stands: a report that
+    /// arrives again, or late, changes nothing.
+    /// </summary>
+    public Result RecordDelivery(string ticketId, string textHash, bool delivered, string? error = null)
+    {
+        if (Sent.FirstOrDefault(s => s.Key.TicketId == ticketId && s.Key.TextHash == textHash) is not { } reply)
+        {
+            return Result.Failure(RunErrors.ReplyNotSent(Id, ticketId, textHash));
+        }
+
+        if (reply.Delivery != DeliveryStatus.Queued)
+        {
+            return Result.Success();
+        }
+
+        var reported = delivered ? reply.Delivered() : reply.Failed(error ?? "");
+        Sent = [.. Sent.Select(s => s.Key == reply.Key ? reported : s)];
+        return Result.Success();
     }
 
     /// <summary>A review can be taken only once the run has started, and only on a review that is pending.</summary>

@@ -48,7 +48,9 @@ internal static class RunDtoMappings
             sent.Channel.ToString(),
             sent.Text,
             sent.Key.TextHash,
-            sent.SentAt);
+            sent.SentAt,
+            sent.Delivery.ToString(),
+            sent.DeliveryError);
 
     public static AuditEntryDto ToDto(this AuditEntry entry) =>
         new(

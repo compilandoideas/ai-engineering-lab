@@ -135,6 +135,24 @@ public class RunsApiTests(RunsApiTests.ApiFactory factory) : IClassFixture<RunsA
     }
 
     [Fact]
+    public async Task An_approved_email_reply_shows_as_delivered_once_the_mail_server_takes_it()
+    {
+        var run = await StartAsync(2, "en");
+
+        await ReviewAsync(run, run.PendingReviews[0].CallId, approved: true);
+
+        // Without a mail server configured, Notifications delivers in memory and reports back.
+        SentReplyDto? sent = null;
+        for (var i = 0; i < 100 && sent?.DeliveryStatus is null or "Queued"; i++)
+        {
+            await Task.Delay(50);
+            sent = (await _http.GetFromJsonAsync<RunDto>($"/api/runs/{run.RunId}"))!.Sent.SingleOrDefault();
+        }
+
+        Assert.Equal(("Email", "Delivered", null), (sent?.Channel, sent?.DeliveryStatus, sent?.DeliveryError));
+    }
+
+    [Fact]
     public async Task An_edited_reply_with_a_wrong_order_is_refused_and_the_review_stays_open()
     {
         var run = await StartAsync(2, "en");

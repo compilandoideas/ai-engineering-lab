@@ -166,21 +166,30 @@ _(cerrada 2026-12-15)_
 - Verificado: build 0/0; Replies arquitectura 15, unitarios 58, integración 95, Web 22, Evals 12+2 skip; solución 12; Notifications 9, 12, 4. Aspire: schemas `mailbox`, `replies`, `notifications`, `wolverine`; Mailpit con los correos de los demos (ana.perez "Re: Where is my order?", lucia.fernandez) y los del smoke (li.wang aprobado y editado), remitente `support@example.com`; `notifications.deliveries` todas `Delivered` con 1 intento; `wolverine_incoming_envelopes` con los `ReplySent` en `Handled`; dead letters 0. Capturas restauradas.
 
 ## Phase 5: Estado de entrega de vuelta en Replies y en la bandeja
-Status: Not started
+Status: Complete
 
-- [ ] `Run`/`SentReply` gana `DeliveryStatus` (`Queued | Delivered | Failed`), `Queued` al enviar.
-- [ ] Replies.Presentation: `IntegrationEvents/EmailDeliveredIntegrationEventHandler` y `EmailFailedIntegrationEventHandler` (inbox durable) que despachan un command `Runs/MarkDelivery/` en Application.
-- [ ] `SentReplyDto` en Contracts gana `DeliveryStatus` (string); `RunMapper` lo mapea.
-- [ ] Web/Blazor: chip "En cola" / "Entregado" / "Fallido" en la respuesta enviada; la bandeja refresca el run (polling existente o al abrir).
-- [ ] Ajustar el smoke `tests/e2e/smoke.mjs`: esperar "Entregado" y verificar el correo en la API de Mailpit (destinatario y asunto).
+- [x] `Run`/`SentReply` gana `DeliveryStatus` (`Queued | Delivered | Failed`), `Queued` al enviar.
+- [x] Replies.Presentation: `EmailDeliveredIntegrationEventHandler` y `EmailFailedIntegrationEventHandler` (inbox durable) que despachan un command `Runs/MarkDelivery/` en Application. _En `Presentation/Runs/`, no `IntegrationEvents/`: ver resumen._
+- [x] `SentReplyDto` en Contracts gana `DeliveryStatus` (string); `RunMapper` lo mapea.
+- [x] Web/Blazor: chip "En cola" / "Entregado" / "Fallido" en la respuesta enviada; la bandeja refresca el run (polling existente o al abrir).
+- [x] Ajustar el smoke `tests/e2e/smoke.mjs`: esperar "Entregado" y verificar el correo en la API de Mailpit (destinatario y asunto).
 
 ### Verification Plan
 - `dotnet build` → 0/0; todas las suites verdes.
-- Integración: evento `EmailDelivered` cambia `sent_replies.delivery_status` a `Delivered`; evento repetido no falla (idempotente).
+- Integración: evento `EmailDelivered` cambia `sent_replies.delivery_status` a `Delivered`; evento repetido no falla (idempotente). _El estado vive en `replies.runs.sent` (jsonb), no en `sent_replies`: ver resumen._
 - `node tests/e2e/smoke.mjs` con Aspire arriba → `smoke: OK`, captura muestra "Entregado"; restaurar `docs/images` si no se quiere actualizar capturas.
 
 ### Phase Summary
-_(write when phase completes)_
+_(cerrada 2026-12-15)_
+- Domain: `Runs/DeliveryStatus` (`Queued | Delivered | Failed`); `SentReply` gana `Delivery` y `DeliveryError`, `Create` lo deja `Queued`, `Restore` (desde la base), `Delivered()` / `Failed(error)` devuelven una copia. `Run.RecordDelivery(ticketId, textHash, delivered, error)`: idempotente, **el primer resultado se queda** (un reporte repetido o tardío no cambia nada); respuesta desconocida → `RunErrors.ReplyNotSent`. `Run.Advance` conserva el estado ya reportado de las respuestas conocidas (la pasarela las lista todas como recién enviadas).
+- **Dónde vive el estado (desvío del Verification Plan):** en la copia del run (`replies.runs.sent`, jsonb, campos `Delivery` y `DeliveryError`), no en una columna `sent_replies.delivery_status`: el DTO se arma desde el run y el comando trabaja sobre el agregado. Sin migración: el jsonb sin `Delivery` (runs viejos) se lee como `Queued`.
+- Application: `Runs/MarkDelivery/MarkDeliveryCommand(+Handler)`. **Concurrencia:** si el run está activo en este proceso, el handler espera `ActiveRun.Gate` antes de leer y guardar; así una revisión (que lee el run bajo el gate, corre el agente y guarda) no pisa el reporte. Sin guardia entre instancias de API (anotado en `docs/limits.md`).
+- Presentation: `Runs/EmailDeliveredIntegrationEventHandler` y `Runs/EmailFailedIntegrationEventHandler` (carpeta del agregado, como Notifications en la fase 4); fallo del comando → `HitlSendReplyException` → reintentos de Wolverine. Replies.Presentation referencia `Notifications.IntegrationEvents` (la regla de `SolutionTests` ya lo permitía). La API ya pasaba `Replies.Presentation` como ensamblado consumidor.
+- Contracts: `SentReplyDto` gana `DeliveryStatus` (string) y `DeliveryError` (string?). `RunDtoMappings` los mapea (el plan decía `RunMapper`).
+- Web: `Components/DeliveryChip.razor` (estilo `mail-badge`, `data-testid="delivery-status"`, `data-status`, motivo en `title`), solo para respuestas `Email` (chat no tiene módulo de entrega: queda `Queued`). `MailReply.razor` sigue leyendo el run mientras haya un correo `Queued` (1 s, hasta 60), al abrir y después de revisar. Etiquetas `DeliveryQueued/Delivered/Failed` (EN "Queued/Delivered/Failed", ES "En cola/Entregado/Fallido").
+- Smoke: tras aprobar, reabre la fila (al aprobar sale de "To review" y se cierra), espera `Delivered`, cambia a ES y espera "Entregado"; con `MAILPIT_URL` (o 2.º argumento) busca en `/api/v1/search` el correo `Re: <asunto>` y verifica destinatario `li.wang@example.com` y remitente `support@example.com`. La captura `inbox-sent` espera el chip `Delivered`. `openRow` busca los correos demo por el buscador cuando quedan fuera de la primera página (la base acumula correos de smokes anteriores; con ~55 la fila demo ya no aparecía). `docs/guides/run.md` explica `MAILPIT_URL`.
+- Tests nuevos: unitarios 5 (`RunTests`: en cola hasta el reporte, fallo con motivo, primer reporte gana, reporte desconocido, `Advance` conserva el estado); integración 4 (`Api/RunsApiTests` aprobación → `Delivered` en memoria de punta a punta; `Database/DeliveryReportTests` en Postgres: entregado, fallido con motivo, reporte repetido/contradictorio sin cambios ni dead letters); arquitectura 2 (handlers de integración internal sealed y en carpeta de agregado de Application). `RepliesDatabase` incluye `Replies.Presentation` como consumidor.
+- Verificado: build 0/0; Replies arquitectura 17, unitarios 63, integración 99, Web 22, Evals 12+2 skip; solución 12; Notifications 11, 12, 4. Aspire: `replies.runs.sent` con `"Delivery": "Delivered"`, `wolverine_incoming_envelopes` con `EmailDeliveredIntegrationEvent` en `Handled`; Mailpit con `Re: Damaged package …` de `support@example.com` a `li.wang@example.com`; `MAILPIT_URL=… node tests/e2e/smoke.mjs` → `smoke: OK` tres veces, las dos últimas ya con `openRow` (captura `inbox-sent` con el chip "Delivered"). Capturas restauradas; AppHost detenido y huérfanos muertos (hizo falta `pkill -9`: con SIGTERM seguían vivos).
 
 ## Phase 6: Documentación
 Status: Not started

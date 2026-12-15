@@ -28,6 +28,12 @@
   time. The same can happen if one event reaches Notifications twice at the same moment (local
   queues run in parallel): the unique key (run, ticket, text hash) keeps one delivery row, not one
   email. A redelivery after the delivery is saved sends nothing.
+- **Delivery status is kept on the run, guarded in process.** Notifications reports each email back
+  (`EmailDelivered` / `EmailFailed`) and Replies records it on the run's sent reply (Queued, then
+  Delivered or Failed; the first report stands). While the API drives the run, the report waits for
+  the run's gate so a review saving the run cannot overwrite it; across API instances there is no
+  such guard (no optimistic concurrency on `runs`). Chat replies have no delivery module yet: they
+  stay Queued, and the inbox shows the status only for email.
 - **A refused email is tried three times** (pauses of 0.5 s and 2 s), then left `Failed`. Wolverine
   retries any failed handler the same way and, after the last pause, moves the event to its dead
   letters (`wolverine.wolverine_dead_letters`); nothing replays them.

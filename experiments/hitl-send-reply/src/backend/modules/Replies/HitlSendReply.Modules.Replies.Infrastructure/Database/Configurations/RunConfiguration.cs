@@ -87,7 +87,9 @@ internal sealed class RunConfiguration : IEntityTypeConfiguration<Run>
         string Recipient,
         string Channel,
         string Text,
-        DateTimeOffset SentAt)
+        DateTimeOffset SentAt,
+        string? Delivery,
+        string? DeliveryError)
     {
         public static SentReplyJson From(SentReply sent) =>
             new(
@@ -95,9 +97,19 @@ internal sealed class RunConfiguration : IEntityTypeConfiguration<Run>
                 sent.Recipient,
                 sent.Channel.ToString(),
                 sent.Text,
-                sent.SentAt);
+                sent.SentAt,
+                sent.Delivery.ToString(),
+                sent.DeliveryError);
 
+        // Runs saved before delivery was tracked have no status: Queued, as a reply just sent.
         public SentReply ToDomain() =>
-            SentReply.Create(ReplyKey.For(TicketId, Text), Recipient, Enum.Parse<Channel>(Channel), Text, SentAt);
+            SentReply.Restore(
+                ReplyKey.For(TicketId, Text),
+                Recipient,
+                Enum.Parse<Channel>(Channel),
+                Text,
+                SentAt,
+                Delivery is null ? DeliveryStatus.Queued : Enum.Parse<DeliveryStatus>(Delivery),
+                DeliveryError);
     }
 }
