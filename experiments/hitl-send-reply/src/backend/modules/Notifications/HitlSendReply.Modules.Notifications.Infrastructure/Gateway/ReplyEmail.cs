@@ -2,29 +2,38 @@ using System.Collections.Frozen;
 using HitlSendReply.Modules.Notifications.Domain.Deliveries;
 using MimeKit;
 using Scriban;
+using Scriban.Runtime;
 
 namespace HitlSendReply.Modules.Notifications.Infrastructure.Gateway;
 
 /// <summary>
-/// The email a delivery becomes: the reply as plain text and as HTML (multipart/alternative), both
-/// rendered from the Scriban templates embedded in Gateway/Templates, one pair per language
-/// (reply.&lt;language&gt;.txt.sbn and reply.&lt;language&gt;.html.sbn). A language without templates
-/// gets the English ones. The reply's own words are never markup: the HTML template escapes them,
+/// The email a delivery becomes: the reply as plain text and as HTML (multipart/alternative), from
+/// the Scriban templates embedded in Gateway/Templates. Each language has its own template
+/// (reply.&lt;language&gt;.sbn) with the words around the reply; layout.txt.sbn and layout.html.sbn
+/// place them, so the two formats and every language share one design. A language without a
+/// template gets English. The reply's own words are never markup: the HTML layout escapes them,
 /// and blank lines become paragraphs.
 /// </summary>
 internal static class ReplyEmail
 {
-    private static readonly FrozenDictionary<string, (Template Text, Template Html)> Templates = LoadAll();
+    private const string Prefix = "HitlSendReply.Modules.Notifications.Infrastructure.Gateway.Templates.";
+    private const int PreviewLength = 140;
+
+    private static readonly Template TextLayout = Load("layout.txt.sbn");
+    private static readonly Template HtmlLayout = Load("layout.html.sbn");
+    private static readonly FrozenDictionary<string, Template> Languages = LoadLanguages();
 
     public static MimeMessage Compose(Delivery delivery, SmtpOptions smtp)
     {
-        var (text, html) = Templates.TryGetValue(delivery.Language, out var pair) ? pair : Templates[Delivery.DefaultLanguage];
+        var language = Languages.TryGetValue(delivery.Language, out var words) ? words : Languages[Delivery.DefaultLanguage];
         var body = delivery.Body.ReplaceLineEndings("\n").Trim();
+        var paragraphs = body.Split("\n\n", StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
         var model = new
         {
             delivery.Subject,
             Body = body,
-            Paragraphs = body.Split("\n\n", StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries),
+            Paragraphs = paragraphs,
+            Preview = Preview(paragraphs),
             delivery.TicketId,
             smtp.FromName,
             smtp.FromAddress,
@@ -36,37 +45,50 @@ internal static class ReplyEmail
         message.Subject = delivery.Subject;
         message.Body = new BodyBuilder
         {
-            TextBody = text.Render(model),
-            HtmlBody = html.Render(model),
+            TextBody = Render(TextLayout, language, model),
+            HtmlBody = Render(HtmlLayout, language, model),
         }.ToMessageBody();
         return message;
     }
 
-    // Every language with both templates embedded; English must be one of them.
-    private static FrozenDictionary<string, (Template Text, Template Html)> LoadAll()
+    // The language's template only sets its words; the layout, rendered next in the same context, uses them.
+    private static string Render(Template layout, Template language, object model)
     {
-        var prefix = $"{typeof(ReplyEmail).Namespace}.Templates.reply.";
-        var assembly = typeof(ReplyEmail).Assembly;
-        var languages = assembly.GetManifestResourceNames()
-            .Where(name => name.StartsWith(prefix, StringComparison.Ordinal) && name.EndsWith(".txt.sbn", StringComparison.Ordinal))
-            .Select(name => name[prefix.Length..^".txt.sbn".Length]);
-
-        var templates = languages.ToFrozenDictionary(
-            language => language,
-            language => (Load($"{prefix}{language}.txt.sbn"), Load($"{prefix}{language}.html.sbn")));
-        return templates.ContainsKey(Delivery.DefaultLanguage)
-            ? templates
-            : throw new InvalidOperationException($"The {Delivery.DefaultLanguage} email templates are not embedded.");
+        var globals = new ScriptObject();
+        globals.Import(model);
+        var context = new TemplateContext();
+        context.PushGlobal(globals);
+        language.Render(context);
+        return layout.Render(context);
     }
 
-    private static Template Load(string resource)
+    // What the inbox shows next to the subject: the start of the reply.
+    private static string Preview(string[] paragraphs)
     {
-        using var stream = typeof(ReplyEmail).Assembly.GetManifestResourceStream(resource)
-            ?? throw new InvalidOperationException($"Email template '{resource}' is not embedded.");
+        var first = paragraphs.FirstOrDefault()?.ReplaceLineEndings(" ") ?? "";
+        return first.Length <= PreviewLength ? first : first[..PreviewLength].TrimEnd() + "…";
+    }
+
+    // Every language with a template embedded; English must be one of them.
+    private static FrozenDictionary<string, Template> LoadLanguages()
+    {
+        var prefix = Prefix + "reply.";
+        var languages = typeof(ReplyEmail).Assembly.GetManifestResourceNames()
+            .Where(name => name.StartsWith(prefix, StringComparison.Ordinal) && name.EndsWith(".sbn", StringComparison.Ordinal))
+            .ToFrozenDictionary(name => name[prefix.Length..^".sbn".Length], name => Load(name[Prefix.Length..]));
+        return languages.ContainsKey(Delivery.DefaultLanguage)
+            ? languages
+            : throw new InvalidOperationException($"The {Delivery.DefaultLanguage} email template is not embedded.");
+    }
+
+    private static Template Load(string name)
+    {
+        using var stream = typeof(ReplyEmail).Assembly.GetManifestResourceStream(Prefix + name)
+            ?? throw new InvalidOperationException($"Email template '{name}' is not embedded.");
         using var reader = new StreamReader(stream);
-        var template = Template.Parse(reader.ReadToEnd(), resource);
+        var template = Template.Parse(reader.ReadToEnd(), name);
         return template.HasErrors
-            ? throw new InvalidOperationException($"Email template '{resource}' does not parse: {string.Join("; ", template.Messages)}")
+            ? throw new InvalidOperationException($"Email template '{name}' does not parse: {string.Join("; ", template.Messages)}")
             : template;
     }
 }

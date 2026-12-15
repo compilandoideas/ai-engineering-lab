@@ -20,7 +20,8 @@
     <PackageReference Include="Microsoft.EntityFrameworkCore.Design" PrivateAssets="all" />
   </ItemGroup>
   <ItemGroup>
-    <EmbeddedResource Include="Gateway\Templates\*.sbn" />
+    <!-- reply.<language>.sbn is a template, not a resource of that culture: keep it in this assembly. -->
+    <EmbeddedResource Include="Gateway\Templates\*.sbn" WithCulture="false" />
   </ItemGroup>
   <ItemGroup>
     <InternalsVisibleTo Include="HitlSendReply.Modules.Notifications.UnitTests" />

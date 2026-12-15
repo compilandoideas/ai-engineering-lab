@@ -1,5 +1,0 @@
-{{ body }}
-
---
-{{ from_name }} <{{ from_address }}>
-Ticket {{ ticket_id }}. Please keep this reference if you write back.

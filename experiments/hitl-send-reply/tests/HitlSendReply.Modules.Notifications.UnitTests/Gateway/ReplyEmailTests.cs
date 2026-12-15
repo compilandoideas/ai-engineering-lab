@@ -28,9 +28,10 @@ public class ReplyEmailTests
         var message = ReplyEmail.Compose(DeliveryOf("Your order #A-1042 shipped on November 12."), new SmtpOptions());
 
         Assert.Contains("Your order #A-1042 shipped on November 12.", message.TextBody, StringComparison.Ordinal);
-        Assert.Contains("Ticket T-1001. Please keep this reference if you write back.", message.TextBody, StringComparison.Ordinal);
-        Assert.Contains("<p>Your order #A-1042 shipped on November 12.</p>", message.HtmlBody, StringComparison.Ordinal);
-        Assert.Contains("Ticket T-1001. Please keep this reference if you write back.", message.HtmlBody, StringComparison.Ordinal);
+        Assert.Contains("Your ticket: T-1001", message.TextBody, StringComparison.Ordinal);
+        Assert.Contains(">Your order #A-1042 shipped on November 12.</p>", message.HtmlBody, StringComparison.Ordinal);
+        Assert.Contains(">T-1001</p>", message.HtmlBody, StringComparison.Ordinal);
+        Assert.Contains("keep this reference if you write to us again", message.HtmlBody, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -38,9 +39,9 @@ public class ReplyEmailTests
     {
         var message = ReplyEmail.Compose(DeliveryOf("Hello Ana,\n\nYour order shipped.\nIt arrives on November 21.\n\nBest regards."), new SmtpOptions());
 
-        Assert.Contains("<p>Hello Ana,</p>", message.HtmlBody, StringComparison.Ordinal);
-        Assert.Contains("<p>Your order shipped.<br>\nIt arrives on November 21.</p>", message.HtmlBody, StringComparison.Ordinal);
-        Assert.Contains("<p>Best regards.</p>", message.HtmlBody, StringComparison.Ordinal);
+        Assert.Contains(">Hello Ana,</p>", message.HtmlBody, StringComparison.Ordinal);
+        Assert.Contains(">Your order shipped.<br>\nIt arrives on November 21.</p>", message.HtmlBody, StringComparison.Ordinal);
+        Assert.Contains(">Best regards.</p>", message.HtmlBody, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -59,9 +60,10 @@ public class ReplyEmailTests
         var message = ReplyEmail.Compose(DeliveryOf("Su pedido fue despachado el 12 de noviembre.", "es"), new SmtpOptions());
 
         Assert.Contains("Su pedido fue despachado el 12 de noviembre.", message.TextBody, StringComparison.Ordinal);
-        Assert.Contains("Ticket T-1001. Por favor conserve esta referencia si nos vuelve a escribir.", message.TextBody, StringComparison.Ordinal);
+        Assert.Contains("Su ticket: T-1001", message.TextBody, StringComparison.Ordinal);
+        Assert.Contains("Recibe este correo porque escribió a support@example.com.", message.TextBody, StringComparison.Ordinal);
         Assert.Contains("<html lang=\"es\">", message.HtmlBody, StringComparison.Ordinal);
-        Assert.DoesNotContain("Please keep", message.HtmlBody, StringComparison.Ordinal);
+        Assert.DoesNotContain("Your ticket", message.HtmlBody, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -73,8 +75,16 @@ public class ReplyEmailTests
     {
         var message = ReplyEmail.Compose(DeliveryOf("Bonjour.", "fr"), new SmtpOptions());
 
-        Assert.Contains("Please keep this reference", message.TextBody, StringComparison.Ordinal);
+        Assert.Contains("Your ticket: T-1001", message.TextBody, StringComparison.Ordinal);
         Assert.Contains("<html lang=\"en\">", message.HtmlBody, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void The_inbox_preview_is_the_start_of_the_reply()
+    {
+        var message = ReplyEmail.Compose(DeliveryOf("Your order shipped.\n\nBest regards."), new SmtpOptions());
+
+        Assert.Contains("mso-hide:all;font-size:1px;line-height:1px;color:#E9EEF2;\">Your order shipped.</div>", message.HtmlBody, StringComparison.Ordinal);
     }
 
     [Fact]

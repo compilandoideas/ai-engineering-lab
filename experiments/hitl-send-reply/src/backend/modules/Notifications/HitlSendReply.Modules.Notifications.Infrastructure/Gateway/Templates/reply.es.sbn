@@ -1,0 +1,6 @@
+{{~
+lang = "es"
+ticket_label = "Su ticket"
+ticket_help = "Responda a este correo para continuar la conversación y conserve esta referencia si nos vuelve a escribir."
+footer = "Recibe este correo porque escribió a " + from_address + "."
+~}}
