@@ -96,6 +96,7 @@ Notifications module has the same five projects. Where the data lives and how ev
   is published by the `ReplySent` domain event handler. `Common.Infrastructure` holds the event bus
   (Wolverine, with its outbox and inbox in Postgres) and registers the handlers of every module (they
   go in the consuming module's Presentation, on `IIntegrationEventHandler<T>`, never on Wolverine).
+- Where a class goes between Presentation and Infrastructure is explained in the section below.
 - Tests sit in a flat `tests/` folder, one project per module and kind, named
   `HitlSendReply.Modules.<Module>.<Kind>` (the layout of dotnet/eShop): `UnitTests` (no host),
   `IntegrationTests` (the API host, the agent pipeline with a scripted model, events),
@@ -121,6 +122,72 @@ Notifications module has the same five projects. Where the data lives and how ev
   with namespaces renamed and three technical changes: `ILogger` scopes instead of Serilog, a module
   tag that does not assume a namespace depth, RFC 9110 links. `ErrorType.Unprocessable` (422) was
   added for the refused edit.
+
+## Presentation or Infrastructure: what decides
+
+This is the dependency rule of Clean Architecture and of ports and adapters (hexagonal), applied
+to where each adapter goes: driving adapters (the ones that call into the application) in
+Presentation, driven adapters (the ones the application calls through an interface) in
+Infrastructure. The names Presentation and Infrastructure come from Jason Taylor's and Milan
+Jovanović's templates; the rule underneath is the standard one.
+
+The layer depends on what the class does, not on how the call arrives (synchronous or
+asynchronous, HTTP or a message). Two questions settle it:
+
+1. Does the class touch a concrete technology: a `DbContext`, Wolverine, SMTP, the model, the file
+   system? Then it goes in Infrastructure.
+2. Does it implement an interface defined somewhere else (a port of Application or Domain, or
+   another module's contract)? Then it goes in Infrastructure too: it is an adapter, like a
+   repository.
+
+If both answers are no, and all the class does is take something that came from outside the module
+and turn it into a command or a query of the module, it is an entry point and it goes in
+Presentation. An entry point decides nothing and stores nothing: it translates and dispatches.
+
+In this repository:
+
+| Class | What it does | Layer |
+| --- | --- | --- |
+| `Runs/RunsEndpoints` | Maps an HTTP request to `ReviewRunCommand` (and the other use cases) | Presentation |
+| `Runs/EmailDeliveredIntegrationEventHandler` | Maps Notifications' event to `MarkDeliveryCommand` | Presentation |
+| `Deliveries/ReplySentIntegrationEventHandler` | Maps Replies' event to `QueueDeliveryCommand`, then `SendDeliveryCommand` | Presentation |
+| `EventBus/IntegrationEventMessageHandler<T>` | The one class Wolverine knows: takes the message from the durable queue and calls the module's handler | Common.Infrastructure |
+| `Repositories/RunRepository` | Implements `IRunRepository` with EF Core and the outbox | Infrastructure |
+| `Gateway/SmtpEmailSender` | Implements `IEmailSender` with MailKit | Infrastructure |
+
+So an integration event arrives in two parts, one per layer: the transport, which knows Wolverine,
+and the translation, which knows only the module's commands. An HTTP request arrives the same way:
+ASP.NET Core is the transport, the endpoint is the translation. Replacing Wolverine with another
+bus changes the first part and leaves every module's handlers as they are.
+
+### Why the references seem to disagree
+
+The three codebases this layout looks at place similar-sounding classes in different layers. They
+apply the same two questions to classes that do different things:
+
+- Evently: `IntegrationEventConsumer` receives from MassTransit and writes the inbox, so it is in
+  Infrastructure; `UserRegisteredIntegrationEventHandler` receives the event already read and sends
+  a command, so it is in Presentation. Same split as here.
+- Normo (the author's codebase): the handlers in `Infrastructure/Consumers` are Wolverine handlers
+  (Wolverine finds them by convention) and write the `DbContext` themselves, without a command.
+  They touch technology, so Infrastructure is right for them.
+- The modular monolith course (RunTrackr, `after/`): `UsersApi` implements `IUsersApi`, the
+  contract other modules call synchronously, and reads `UsersDbContext` directly. It implements an
+  interface and touches the database, so it is in `Users.Infrastructure`.
+
+None of them puts a class in Infrastructure because the call is asynchronous, or in Presentation
+because it is synchronous.
+
+### If a module ever needs a synchronous answer from another
+
+Today none does: Replies learns how a delivery went from Notifications' events. If one ever needs
+to ask (for example, the attempts of a delivery, on screen, at that moment), the asked module
+publishes a project of its own with the interface and its DTOs (`<Module>.PublicApi`, with
+`I<Module>Api`) and implements it in its Infrastructure (`PublicApi/<Module>Api`), reading its own
+`DbContext` with a projection or dispatching one of its queries. The asking module references only
+that project, as it references only `IntegrationEvents` today, and `SolutionTests` must allow
+exactly that. A synchronous call couples the two modules at runtime (the asked one must be up and
+answer in time), so events remain the default and the API is for reads that cannot wait.
 
 ## Alternatives discarded and why
 
