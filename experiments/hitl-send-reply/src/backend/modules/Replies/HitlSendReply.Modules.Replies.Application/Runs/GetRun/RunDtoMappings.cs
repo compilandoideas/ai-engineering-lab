@@ -1,9 +1,8 @@
 using HitlSendReply.Contracts.Replies.Runs;
 using HitlSendReply.Modules.Replies.Application.Abstractions.Audit;
-using HitlSendReply.Modules.Replies.Application.Abstractions.Sessions;
-using HitlSendReply.Modules.Replies.Application.Services;
 using HitlSendReply.Modules.Replies.Domain.Publishing;
 using HitlSendReply.Modules.Replies.Domain.Runs;
+using ContractRunMode = HitlSendReply.Contracts.Replies.Runs.RunMode;
 using RunStatus = HitlSendReply.Contracts.Replies.Runs.RunStatus;
 
 namespace HitlSendReply.Modules.Replies.Application.Runs.GetRun;
@@ -16,11 +15,11 @@ namespace HitlSendReply.Modules.Replies.Application.Runs.GetRun;
 /// </summary>
 internal static class RunDtoMappings
 {
-    public static RunDto ToDto(this Run run, ActiveRun active, IReadOnlyList<AuditEntry> audit) =>
+    public static RunDto ToDto(this Run run, IReadOnlyList<AuditEntry> audit) =>
         new(
             run.Id,
-            ToContract(active.Session.Mode),
-            active.Session.Scenario,
+            ToContract(run.Mode),
+            run.Scenario,
             run.TicketId,
             run.CustomerMessage,
             ToContract(run.Status),
@@ -65,10 +64,10 @@ internal static class RunDtoMappings
             entry.Reason,
             entry.Actor);
 
-    private static RunMode ToContract(RunSessionMode mode) => mode switch
+    private static ContractRunMode ToContract(Domain.Runs.RunMode mode) => mode switch
     {
-        RunSessionMode.Live => RunMode.Live,
-        _ => RunMode.Scenario,
+        Domain.Runs.RunMode.Live => ContractRunMode.Live,
+        _ => ContractRunMode.Scenario,
     };
 
     private static RunStatus ToContract(Domain.Runs.RunStatus status) => status switch

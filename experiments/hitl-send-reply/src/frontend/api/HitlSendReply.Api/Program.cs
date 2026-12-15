@@ -21,10 +21,14 @@ builder.Services.AddEndpoints(HitlSendReply.Modules.Replies.Presentation.Assembl
 // The event bus between modules; each module's Presentation holds the handlers of other modules' events.
 builder.Services.AddInfrastructure([HitlSendReply.Modules.Replies.Presentation.AssemblyReference.Assembly]);
 
-// Modules.
-builder.Services.AddRepliesModule();
+// Modules. With the "hitl" connection string (from the AppHost) their stores are Postgres; without it, in memory.
+builder.Services.AddRepliesModule(builder.Configuration);
 
 var app = builder.Build();
+
+// Each module migrates its own schema on start (a larger app would run migrations as their own step)
+// and closes what an earlier process left open.
+await app.Services.PrepareRepliesDatabaseAsync();
 
 app.UseExceptionHandler();
 app.MapDefaultEndpoints();
@@ -37,4 +41,4 @@ if (app.Environment.IsDevelopment())
     app.MapScalarApiReference();
 }
 
-app.Run();
+await app.RunAsync();

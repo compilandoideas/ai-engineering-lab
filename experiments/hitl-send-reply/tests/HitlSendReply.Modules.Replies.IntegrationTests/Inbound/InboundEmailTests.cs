@@ -1,3 +1,5 @@
+using HitlSendReply.Modules.Replies.Infrastructure.Audit;
+using RunMode = HitlSendReply.Modules.Replies.Domain.Runs.RunMode;
 using HitlSendReply.Modules.Replies.Application.Services;
 using System.Net.Http.Json;
 using System.Net;
@@ -49,7 +51,7 @@ public class InboundEmailTests
 
     // The run as GET /api/runs shows it.
     private async Task<RunDto> ReadAsync(string runId) =>
-        (await new GetRunQueryHandler(_runs, _active).Handle(new GetRunQuery(runId), CancellationToken.None)).Value;
+        (await new GetRunQueryHandler(_runs, _active, new InMemoryAuditTrail()).Handle(new GetRunQuery(runId), CancellationToken.None)).Value;
 
     private async Task<(DomainRun Run, ActiveRun Active)> StartedRunAsync(InboundEmailResult result)
     {
@@ -123,7 +125,7 @@ public class InboundEmailTests
     {
         var model = new ControlledChatClient(new ScriptedChatClient("T-1002", ["We're so sorry, this was our mistake. We will refund your order."]));
         var handler = Handler(new DelegateSessionFactory(_ =>
-            Pipeline.Create(model, ScriptedJudge.AlwaysEscalate(JudgeCategory.Commitment, "Promises a refund."), null).Session(RunSessionMode.Live)));
+            Pipeline.Create(model, ScriptedJudge.AlwaysEscalate(JudgeCategory.Commitment, "Promises a refund."), null).Session(RunMode.Live)));
 
         var result = Receive(handler, Email("li.wang@example.com"));
         var starting = await ReadAsync(result.RunId!);
@@ -140,7 +142,7 @@ public class InboundEmailTests
     public async Task A_run_that_cannot_start_is_failed_with_the_reason_and_sends_nothing()
     {
         var model = new ControlledChatClient(new ScriptedChatClient("T-1002", ["unused"]));
-        var handler = Handler(new DelegateSessionFactory(_ => Pipeline.Create(model, ScriptedJudge.AlwaysClear(), null).Session(RunSessionMode.Live)));
+        var handler = Handler(new DelegateSessionFactory(_ => Pipeline.Create(model, ScriptedJudge.AlwaysClear(), null).Session(RunMode.Live)));
 
         var result = Receive(handler, Email("li.wang@example.com"));
         model.Fail(new HttpRequestException("model endpoint unavailable"));
@@ -179,8 +181,8 @@ public class InboundEmailTests
         using var factory = new RunsApiTests.ApiFactory();
         var http = factory.CreateClient();
         var model = new ControlledChatClient(new ScriptedChatClient("T-1002", ["unused"]));
-        var run = DomainRun.Start("starting-run", "T-1002", "hi");
-        var entry = new ActiveRun(Pipeline.Create(model, ScriptedJudge.AlwaysClear(), null).Session(RunSessionMode.Live));
+        var run = DomainRun.Start("starting-run", "T-1002", "hi", RunMode.Scenario);
+        var entry = new ActiveRun(Pipeline.Create(model, ScriptedJudge.AlwaysClear(), null).Session(RunMode.Live));
         await factory.Services.GetRequiredService<IRunRepository>().AddAsync(run);
         factory.Services.GetRequiredService<IActiveRuns>().Add(run.Id, entry);
         entry.StartInBackground(run, () => entry.Session.Agent.StartAsync("T-1002", "hi", CancellationToken.None), _ => { }, _ => Task.CompletedTask);

@@ -5,6 +5,7 @@ using HitlSendReply.Modules.Replies.Application.Abstractions.Sessions;
 using HitlSendReply.Modules.Replies.Domain.Abstractions.Repositories;
 using HitlSendReply.Modules.Replies.Domain.Abstractions.Services;
 using HitlSendReply.Modules.Replies.Domain.Services;
+using HitlSendReply.Modules.Replies.Domain.Runs;
 using HitlSendReply.Modules.Replies.Domain.Tickets;
 using HitlSendReply.Modules.Replies.Infrastructure.Agent;
 using HitlSendReply.Modules.Replies.Infrastructure.Approval;
@@ -16,8 +17,12 @@ using HitlSendReply.Modules.Replies.Infrastructure.Runs;
 using HitlSendReply.Modules.Replies.Infrastructure.Sessions;
 using HitlSendReply.Modules.Replies.Domain.Abstractions.Gateway;
 using HitlSendReply.Modules.Replies.Domain.Abstractions.Judge;
+using HitlSendReply.Modules.Replies.Infrastructure.Database;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Migrations;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Options;
 
 namespace HitlSendReply.Modules.Replies.Infrastructure;
@@ -25,19 +30,29 @@ namespace HitlSendReply.Modules.Replies.Infrastructure;
 /// <summary>The Replies module's registration: what lives for the process and what lives for one run.</summary>
 public static class DependencyInjection
 {
+    /// <summary>The connection string the AppHost gives the API: the shared database, this module's schema.</summary>
+    public const string DatabaseName = "hitl";
+
     /// <summary>
-    /// Everything the Replies module needs besides its handlers (AddApplication scans those): the state
-    /// its use cases share for the life of the process, and the adapters behind its ports.
+    /// Everything the Replies module needs besides its handlers (AddApplication scans those). With the
+    /// "hitl" connection string the stores are Postgres; without it (tests, evals) they are in memory.
     /// </summary>
-    public static IServiceCollection AddRepliesModule(this IServiceCollection services)
+    public static IServiceCollection AddRepliesModule(this IServiceCollection services, IConfiguration configuration)
     {
-        // Runs are in memory: the repository, the runs this process drives, the inbound email log, the matcher.
-        services.AddSingleton<IRunRepository, InMemoryRunRepository>();
+        if (configuration.GetConnectionString(DatabaseName) is { Length: > 0 } connectionString)
+        {
+            services.AddRepliesDatabase(connectionString);
+        }
+
+        // The runs this process drives stay in memory: an agent session cannot be saved.
         services.AddSingleton<IActiveRuns, InMemoryActiveRuns>();
-        services.AddSingleton<IInboundEmailLog, InMemoryInboundEmailLog>();
+        services.TryAddSingleton<IRunRepository, InMemoryRunRepository>();
+        services.TryAddSingleton<IInboundEmailLog, InMemoryInboundEmailLog>();
+        services.TryAddSingleton<ITicketDirectory, SampleTicketDirectory>();
+        services.TryAddSingleton<IAuditTrail, InMemoryAuditTrail>();
         services.AddSingleton<ITicketMatcher, TicketMatcher>();
 
-        // Models from the "Llm" configuration section (OPENAI_API_KEY as fallback), sample tickets, MAF runs.
+        // Models from the "Llm" configuration section (OPENAI_API_KEY as fallback), MAF runs.
         services.AddOptions<LlmOptions>()
             .BindConfiguration(LlmOptions.SectionName)
             .Validate(
@@ -47,7 +62,6 @@ public static class DependencyInjection
         services.AddSingleton(sp => new LiveModels(LlmSettings.From(
             sp.GetRequiredService<IOptions<LlmOptions>>().Value,
             sp.GetRequiredService<IConfiguration>()["OPENAI_API_KEY"])));
-        services.AddSingleton<ITicketDirectory, SampleTicketDirectory>();
         services.AddSingleton<IRunSessionFactory, RunSessionFactory>();
 
         // Each run gets its own scope: tickets, reply gateway, ledger, audit, review history and policy.
@@ -56,18 +70,49 @@ public static class DependencyInjection
         return services;
     }
 
+    /// <summary>The reason a run left unfinished by an earlier process is closed with.</summary>
+    public const string InterruptedReason = "The Agent API restarted while this run was open: its agent session was lost.";
+
+    /// <summary>
+    /// Prepares this module's database on start: applies its migrations (its schema and the seeded
+    /// tickets), then fails the runs an earlier process left open. Their agent sessions died with it,
+    /// so nobody could resume them; failed, they show why instead of a review that can never be taken.
+    /// One API instance is assumed. Nothing to do without a database.
+    /// </summary>
+    public static async Task PrepareRepliesDatabaseAsync(this IServiceProvider services, CancellationToken cancellationToken = default)
+    {
+        if (services.GetService<IDbContextFactory<RepliesDbContext>>() is not { } contexts)
+        {
+            return;
+        }
+
+        await using var db = await contexts.CreateDbContextAsync(cancellationToken);
+        await db.Database.MigrateAsync(cancellationToken);
+
+        var open = await db.Runs
+            .Where(r => r.Status == RunStatus.Starting || r.Status == RunStatus.AwaitingReview)
+            .ToListAsync(cancellationToken);
+        foreach (var run in open)
+        {
+            run.Fail(InterruptedReason);
+        }
+
+        await db.SaveChangesAsync(cancellationToken);
+    }
+
     /// <summary>
     /// Each run is isolated: one DI scope per run, so its tickets, reply gateway, ledger, audit and review
-    /// history are its own, and the publishing handlers resolve them like any other use case.
+    /// history are its own (in Postgres, its rows carry its run id), and the publishing handlers resolve
+    /// them like any other use case. A store registered before (Postgres) wins over the in-memory one.
     /// </summary>
     public static IServiceCollection AddRunScope(this IServiceCollection services)
     {
         services.AddScoped<RunContext>();
-        services.AddScoped<ITicketRepository>(sp => SampleTickets.Store(Context(sp).Language));
-        services.AddScoped<IReplyGateway>(sp => new InMemoryReplyGateway(Context(sp).Clock));
-        services.AddScoped<IApprovalLedger, InMemoryApprovalLedger>();
-        services.AddScoped<IAuditLog>(sp => new InMemoryAuditLog(Context(sp).Clock, Context(sp).AuditPath));
-        services.AddScoped<IReviewHistory, InMemoryReviewHistory>();
+        services.TryAddScoped<ITicketRepository>(sp => SampleTickets.Store(Context(sp).Language));
+        services.TryAddScoped<IReplyGateway>(sp => new InMemoryReplyGateway(Context(sp).Clock));
+        services.TryAddScoped<IApprovalLedger, InMemoryApprovalLedger>();
+        services.TryAddScoped<IAuditLog>(sp => new InMemoryAuditLog(Context(sp).Clock, Context(sp).AuditPath));
+        services.TryAddScoped<IReviewHistory, InMemoryReviewHistory>();
         services.AddScoped<IReplyJudge>(sp => Context(sp).Judge
             ?? throw new InvalidOperationException("The run's judge was not set: open runs through Pipeline."));
         services.AddScoped<IPublishPolicy>(sp => new PublishPolicy(
@@ -81,5 +126,32 @@ public static class DependencyInjection
         return services;
     }
 
+    // The Postgres stores. Each opens a short context of its own from the factory, so the agent's
+    // parallel tool calls never share one; the per-run ones keep their rows under the run's id.
+    private static void AddRepliesDatabase(this IServiceCollection services, string connectionString)
+    {
+        services.AddDbContextFactory<RepliesDbContext>(options => Configure(options, connectionString));
+
+        services.AddSingleton<IRunRepository, RunRepository>();
+        services.AddSingleton<IInboundEmailLog, InboundEmailLog>();
+        services.AddSingleton<ITicketDirectory, TicketDirectory>();
+        services.AddSingleton<IAuditTrail, AuditTrail>();
+
+        services.AddScoped<ITicketRepository>(sp => new TicketRepository(Contexts(sp), Context(sp).Language));
+        services.AddScoped<IReplyGateway>(sp => new ReplyGateway(Contexts(sp), Context(sp).RunId, Context(sp).Clock));
+        services.AddScoped<IApprovalLedger>(sp => new ApprovalLedger(Contexts(sp), Context(sp).RunId));
+        services.AddScoped<IAuditLog>(sp => new AuditLog(Contexts(sp), Context(sp).RunId, Context(sp).Clock));
+        services.AddScoped<IReviewHistory>(sp => new ReviewHistory(Contexts(sp), Context(sp).RunId));
+    }
+
+    /// <summary>Npgsql in snake_case, with the migration history inside the module's schema.</summary>
+    internal static DbContextOptionsBuilder Configure(DbContextOptionsBuilder options, string connectionString) =>
+        options
+            .UseNpgsql(connectionString, npgsql => npgsql.MigrationsHistoryTable(HistoryRepository.DefaultTableName, RepliesDbContext.Schema))
+            .UseSnakeCaseNamingConvention();
+
     private static RunContext Context(IServiceProvider sp) => sp.GetRequiredService<RunContext>();
+
+    private static IDbContextFactory<RepliesDbContext> Contexts(IServiceProvider sp) =>
+        sp.GetRequiredService<IDbContextFactory<RepliesDbContext>>();
 }

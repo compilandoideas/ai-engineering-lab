@@ -1,3 +1,4 @@
+using HitlSendReply.Modules.Replies.Domain.Runs;
 using HitlSendReply.Modules.Replies.Application.Abstractions.Sessions;
 using HitlSendReply.Modules.Replies.Domain.Tickets;
 
@@ -21,6 +22,6 @@ public sealed class ScenarioSessionFactory : IRunSessionFactory
     {
         var scenario = Next ?? throw new InvalidOperationException("Set Next before sending the email.");
         var (pipeline, _) = ScenarioHarness.Build(scenario, approver: null);
-        return pipeline.Session(RunSessionMode.Scenario, scenario.Number);
+        return pipeline.Session(RunMode.Scenario, scenario.Number);
     }
 }

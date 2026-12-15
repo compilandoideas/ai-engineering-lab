@@ -83,8 +83,8 @@ the agent's reply. When the policy sends it to a person, the reply is kept in em
   decision, so the first one is the one kept. A background service (`PendingReplyTracker`) reads
   the runs in progress every 2 seconds, so a reply is stored even when nobody has the inbox open.
 - **Rows follow the run.** While a row is in progress the page reloads every 2 seconds (no
-  SignalR needed). The API keeps runs in memory: after it restarts, older rows keep their last
-  status and say why.
+  SignalR needed). The API saves runs in Postgres but keeps agent sessions in memory: after it
+  restarts, a run that was still open is closed as failed with the reason, and its row shows it.
 
 Because the webhook answers at once, the Web server gives it 5 seconds and one retry: when the
 API is down the email shows `NotifyFailed` after about 11 seconds. The background start lives in
@@ -115,8 +115,8 @@ src/backend/modules/Replies/      the Replies module, one project per layer (Hit
                     IPublishPolicy, ITicketMatcher), Services/ (the domain services: PublishPolicy, which applies the rules and
                     asks the judge; PublishRules and FactChecker, the deterministic rules, pure; TicketMatcher),
                     and one folder per aggregate with only the model (DomainModelTests checks it):
-                    Runs/ (Run aggregate root: status, pending reviews, sent replies; RunErrors; events
-                    ReplySent, ReplyApproved, ReplyRejected), Tickets/ (Ticket aggregate root, Order entity,
+                    Runs/ (Run aggregate root: status, pending reviews, sent replies; RunErrors; event
+                    ReplySent), Tickets/ (Ticket aggregate root, Order entity,
                     AgentPermissions), Publishing/ (value objects: proposed reply, idempotency key, policy
                     decisions, judge signal, human verdict, fact check result)
   .Application/     no framework or model. One folder per aggregate and, inside, one folder per use case with
@@ -126,7 +126,7 @@ src/backend/modules/Replies/      the Replies module, one project per layer (Hit
                     each event handler with the use case that raises it (SendReply/ publishes
                     ReplySentIntegrationEvent),
                     Tickets/ (ListTickets/), Publishing/ (the use cases the agent adapter sends: EvaluateReply/,
-                    SendReply/, CheckEdit/, ApplyVerdict/), Abstractions/ (the ports, one folder per port with the
+                    SendReply/, ApplyVerdict/), Abstractions/ (the ports, one folder per port with the
                     types it carries: Agent/, Sessions/, Runs/ (IActiveRuns, IInboundEmailLog), Audit/, Approval/;
                     the repositories and the policy's ports are in Domain), and Services/ (ActiveRun:
                     what the process holds while it drives a run, and its error). Nothing loose; an

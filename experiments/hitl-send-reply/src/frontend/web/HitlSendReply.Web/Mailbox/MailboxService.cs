@@ -13,8 +13,8 @@ public sealed partial class MailboxService(
 {
     private static readonly EmailStatus[] InProgress = [EmailStatus.Notified, EmailStatus.AwaitingReview];
 
-    /// <summary>The Agent API keeps runs in memory: after it restarts, older runs are gone.</summary>
-    public const string RunGone = "The Agent API no longer has this run (it keeps runs in memory and was restarted).";
+    /// <summary>Without a database the Agent API keeps runs in memory: after it restarts, older runs are gone.</summary>
+    public const string RunGone = "The Agent API no longer has this run (without a database it keeps runs in memory, and it was restarted).";
 
     public async Task<EmailRowDto> SubmitAsync(ComposeEmailRequest request, CancellationToken cancellationToken)
     {
@@ -111,7 +111,7 @@ public sealed partial class MailboxService(
         return emails.Select(e => e.ToDto() with { Reply = latest.GetValueOrDefault(e.Id)?.ToDto() }).ToList();
     }
 
-    // A run the agent lost (it keeps runs in memory) can no longer be reviewed or finish: it counts as failed.
+    // A run the agent lost (without a database it keeps runs in memory) can no longer be reviewed or finish: it counts as failed.
     private static MailFolder FolderOf(EmailStatus status, bool lost) => (status, lost) switch
     {
         (EmailStatus.AwaitingReview or EmailStatus.Notified, true) => MailFolder.Failed,
@@ -173,7 +173,7 @@ public sealed partial class MailboxService(
     }
 
     // Rows whose run is still going are read back from the Agent API. If the API is down or no
-    // longer knows the run (it keeps runs in memory), the row keeps its last known status.
+    // longer knows the run (without a database it keeps runs in memory), the row keeps its last known status.
     private async Task RefreshAsync(IEnumerable<InboundEmail> emails, CancellationToken cancellationToken)
     {
         var changed = false;

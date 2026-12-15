@@ -13,8 +13,9 @@
   no model reads it: the reviewer answers for it.
 - **The judge can be wrong both ways.** A false negative only ships if every verifiable check also
   passed.
-- In-memory stores and reply gateway (nothing is really sent); runs live in the API's memory and are lost on restart (the inbox
-  in Postgres survives and marks those rows). No auth
+- Runs, approvals, rejections, audit and sent replies are saved in Postgres (schema `replies`), but
+  nothing reaches a customer yet (Notifications comes next). Agent sessions live in the API's memory:
+  a run still open when the API restarts is closed as failed, and one API instance is assumed. No auth
   (see decision 11). Not production code.
 
 ## Next step: reading the draft

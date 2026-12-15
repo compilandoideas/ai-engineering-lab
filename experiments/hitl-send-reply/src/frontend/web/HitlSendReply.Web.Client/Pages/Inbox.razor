@@ -284,7 +284,7 @@
         }
     }
 
-    // The Agent API keeps runs in memory: after a restart the email's run is gone and cannot be reviewed.
+    // Without a database the Agent API keeps runs in memory: after a restart the email's run is gone and cannot be reviewed.
     private static bool Lost(EmailRowDto e) => e.Status is EmailStatus.Notified or EmailStatus.AwaitingReview && e.Detail is not null;
 
     private static bool InProgress(EmailRowDto e) =>

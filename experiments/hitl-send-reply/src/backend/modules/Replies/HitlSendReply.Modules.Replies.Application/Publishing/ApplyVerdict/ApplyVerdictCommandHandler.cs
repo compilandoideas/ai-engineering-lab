@@ -5,30 +5,50 @@ using HitlSendReply.Modules.Replies.Application.Abstractions.Audit;
 using HitlSendReply.Modules.Replies.Application.Publishing.SendReply;
 using HitlSendReply.Modules.Replies.Domain.Publishing;
 using HitlSendReply.Modules.Replies.Domain.Abstractions.Repositories;
+using HitlSendReply.Modules.Replies.Domain.Abstractions.Services;
+using HitlSendReply.Modules.Replies.Domain.Runs;
 
 namespace HitlSendReply.Modules.Replies.Application.Publishing.ApplyVerdict;
 
 /// <summary>
 /// Applies a person's verdict: records the decision, authorizes the exact text a person approved and,
-/// for an edit, sends the person's version through the one send path. The agent adapter only relays
-/// the returned <see cref="AgentAnswer"/> to the agent.
+/// for an edit, sends the person's version through the one send path. An edit that changes nothing
+/// counts as an approval; an edit that breaks a deterministic rule fails with
+/// <see cref="RunErrors.EditRefused"/> before anything is recorded, so the review stays pending. The
+/// agent adapter only relays the returned <see cref="ApplyVerdictResponse"/> to the agent.
 /// </summary>
 internal sealed class ApplyVerdictCommandHandler(
     IApprovalLedger ledger,
     IReviewHistory reviews,
     IAuditLog audit,
+    IPublishPolicy policy,
     ICommandHandler<SendReplyCommand, string> sender)
-    : ICommandHandler<ApplyVerdictCommand, AgentAnswer>
+    : ICommandHandler<ApplyVerdictCommand, ApplyVerdictResponse>
 {
-    public async Task<Result<AgentAnswer>> Handle(ApplyVerdictCommand command, CancellationToken cancellationToken) =>
-        await ApplyAsync(command.Prompt, command.Verdict, cancellationToken);
+    public async Task<Result<ApplyVerdictResponse>> Handle(ApplyVerdictCommand command, CancellationToken cancellationToken)
+    {
+        var (prompt, verdict) = (command.Prompt, command.Verdict);
+        if (verdict.EditedText is { } edited)
+        {
+            if (edited == prompt.Text)
+            {
+                verdict = HumanVerdict.Approve(verdict.Reviewer);
+            }
+            else if (await policy.CheckHumanEditAsync(ProposedReply.Create(prompt.TicketId, edited), cancellationToken) is { } refused)
+            {
+                return Result.Failure<ApplyVerdictResponse>(RunErrors.EditRefused(refused));
+            }
+        }
 
-    private async Task<AgentAnswer> ApplyAsync(ApprovalPrompt prompt, HumanVerdict verdict, CancellationToken cancellationToken)
+        return await ApplyAsync(prompt, verdict, cancellationToken);
+    }
+
+    private async Task<ApplyVerdictResponse> ApplyAsync(ApprovalPrompt prompt, HumanVerdict verdict, CancellationToken cancellationToken)
     {
         var reply = ProposedReply.Create(prompt.TicketId, prompt.Text);
         if (verdict.EditedText is { } text)
         {
-            return new AgentAnswer(false, await SendEditAsync(prompt, reply, verdict, text, cancellationToken));
+            return new ApplyVerdictResponse(false, await SendEditAsync(prompt, reply, verdict, text, cancellationToken));
         }
 
         await audit.RecordAsync(verdict.Approved ? "human-approved" : "human-rejected", prompt.CallId, reply.TicketId, reply.Key.TextHash,
@@ -44,7 +64,7 @@ internal sealed class ApplyVerdictCommandHandler(
             await reviews.RecordRejectionAsync(reply.Key, verdict.Reason, cancellationToken);
         }
 
-        return new AgentAnswer(verdict.Approved, verdict.Reason);
+        return new ApplyVerdictResponse(verdict.Approved, verdict.Reason);
     }
 
     // The agent framework replays the agent's own call on approval, never edited arguments, so the

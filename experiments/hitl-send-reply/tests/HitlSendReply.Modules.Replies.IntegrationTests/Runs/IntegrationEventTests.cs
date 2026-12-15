@@ -29,7 +29,7 @@ public class IntegrationEventTests
         services.AddInfrastructure([typeof(IntegrationEventTests).Assembly]);
         await using var provider = services.BuildServiceProvider();
 
-        var run = Run.Start("run-1", "T-1002", "hi");
+        var run = Run.Start("run-1", "T-1002", "hi", RunMode.Scenario);
         var key = ReplyKey.For("T-1002", "Your order shipped on November 12.");
         run.Advance(awaitingReview: false, [], "Done.",
             [SentReply.Create(key, "li.wang@example.com", Channel.Email, "Your order shipped on November 12.", DateTimeOffset.UtcNow)]);

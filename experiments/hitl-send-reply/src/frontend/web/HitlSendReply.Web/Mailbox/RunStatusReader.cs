@@ -7,7 +7,7 @@ namespace HitlSendReply.Web.Mailbox;
 
 public interface IRunStatusReader
 {
-    /// <summary>What the run did so far, or null when the API does not know the run (it keeps runs in memory).</summary>
+    /// <summary>What the run did so far, or null when the API does not know the run (without a database it keeps runs in memory).</summary>
     Task<RunState?> ReadAsync(string runId, CancellationToken cancellationToken);
 }
 

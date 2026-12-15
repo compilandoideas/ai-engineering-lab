@@ -9,24 +9,23 @@ using Xunit;
 namespace HitlSendReply.Modules.Replies.IntegrationTests.Runs;
 
 /// <summary>
-/// The host finds the ReplySent handler (it publishes the integration event). Approval and rejection
-/// are raised with no handler: the audit already records them, and dispatching them must not fail.
+/// The host finds the ReplySent handler (it publishes the integration event), and dispatching a run
+/// hands its events over and clears them.
 /// </summary>
 public class DomainEventRegistrationTests
 {
     [Fact]
-    public async Task The_host_handles_ReplySent_and_an_event_with_no_handler_is_still_dispatched()
+    public async Task The_host_handles_ReplySent_and_dispatching_clears_the_events()
     {
         using var factory = new RunsApiTests.ApiFactory();
         using var scope = factory.Services.CreateScope();
 
         Assert.Single(scope.ServiceProvider.GetServices<IDomainEventHandler<ReplySentDomainEvent>>());
 
-        var run = Run.Start("run-1", "T-1002", "hi");
-        run.Advance(awaitingReview: true, [ApprovalPrompt.Create("call-1", "T-1002", "li.wang@example.com", Channel.Email, "Draft.",
-            PolicyDecision.Human(PolicyStage.Judge, "Commitment."))], "", []);
-        run.RecordVerdict("call-1", HumanVerdict.Reject("luis", "Wrong tone."));
-        Assert.Single(run.DomainEvents);
+        var run = Run.Start("run-1", "T-1002", "hi", RunMode.Scenario);
+        var sent = SentReply.Create(ReplyKey.For("T-1002", "Reply."), "li.wang@example.com", Channel.Email, "Reply.", DateTimeOffset.UtcNow);
+        run.Advance(awaitingReview: false, [], "Done.", [sent]);
+        Assert.IsType<ReplySentDomainEvent>(Assert.Single(run.DomainEvents));
 
         await factory.Services.GetRequiredService<IDomainEventDispatcher>().DispatchAsync(run);
         Assert.Empty(run.DomainEvents);

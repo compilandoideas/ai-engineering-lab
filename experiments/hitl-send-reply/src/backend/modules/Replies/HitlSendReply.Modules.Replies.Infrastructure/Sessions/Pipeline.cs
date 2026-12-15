@@ -1,3 +1,4 @@
+using HitlSendReply.Modules.Replies.Domain.Runs;
 using HitlSendReply.Common.Application;
 using HitlSendReply.Common.Application.Messaging;
 using HitlSendReply.Modules.Replies.Application;
@@ -5,7 +6,6 @@ using HitlSendReply.Modules.Replies.Application.Abstractions.Approval;
 using HitlSendReply.Modules.Replies.Application.Abstractions.Audit;
 using HitlSendReply.Modules.Replies.Application.Abstractions.Sessions;
 using HitlSendReply.Modules.Replies.Application.Publishing.ApplyVerdict;
-using HitlSendReply.Modules.Replies.Application.Publishing.CheckEdit;
 using HitlSendReply.Modules.Replies.Application.Publishing.EvaluateReply;
 using HitlSendReply.Modules.Replies.Application.Publishing.SendReply;
 using HitlSendReply.Modules.Replies.Domain.Publishing;
@@ -26,6 +26,8 @@ namespace HitlSendReply.Modules.Replies.Infrastructure.Sessions;
 /// </summary>
 public sealed class Pipeline
 {
+    public required string RunId { get; init; }
+
     public required ITicketRepository Tickets { get; init; }
     public required IReplyGateway Gateway { get; init; }
     public required IAuditLog Audit { get; init; }
@@ -33,7 +35,7 @@ public sealed class Pipeline
     public required SupportRunner Runner { get; init; }
 
     /// <summary>The run as the application sees it: the agent behind its port and what it recorded.</summary>
-    public RunSession Session(RunSessionMode mode, int? scenario = null) => new(Runner, Gateway, Audit, mode, scenario);
+    public RunSession Session(RunMode mode, int? scenario = null) => new(RunId, Runner, Gateway, Audit, mode, scenario);
 
     // Tests, evals and the CLI open runs without a host: one container for all of them, a scope per run.
     private static readonly Lazy<ServiceProvider> Standalone = new(() => new ServiceCollection()
@@ -67,14 +69,14 @@ public sealed class Pipeline
         var gate = new ReplyGate(run.GetRequiredService<ICommandHandler<EvaluateReplyCommand, PolicyDecision>>());
         var tools = new SupportTools(tickets, run.GetRequiredService<ICommandHandler<SendReplyCommand, string>>());
         var agent = SupportAgent.Create(agentModel, tools, gate, disableApprovalResponseBinding);
-        var checkEdit = run.GetRequiredService<IQueryHandler<CheckEditQuery, HumanVerdict>>();
-        var applyVerdict = run.GetRequiredService<ICommandHandler<ApplyVerdictCommand, AgentAnswer>>();
+        var applyVerdict = run.GetRequiredService<ICommandHandler<ApplyVerdictCommand, ApplyVerdictResponse>>();
         var runner = createResponse is null
-            ? new SupportRunner(agent, gate, checkEdit, applyVerdict, tickets, human)
-            : new SupportRunner(agent, gate, checkEdit, applyVerdict, tickets, human) { CreateResponse = createResponse };
+            ? new SupportRunner(agent, gate, applyVerdict, tickets, human)
+            : new SupportRunner(agent, gate, applyVerdict, tickets, human) { CreateResponse = createResponse };
 
         return new Pipeline
         {
+            RunId = context.RunId,
             Tickets = tickets,
             Gateway = run.GetRequiredService<IReplyGateway>(),
             Audit = run.GetRequiredService<IAuditLog>(),

@@ -1,3 +1,4 @@
+using HitlSendReply.Modules.Replies.Domain.Runs;
 using HitlSendReply.Modules.Replies.Application.Abstractions.Sessions;
 using HitlSendReply.Modules.Replies.Domain.Tickets;
 using HitlSendReply.Modules.Replies.Infrastructure.Llm;
@@ -16,11 +17,11 @@ public sealed class RunSessionFactory(LiveModels live, IServiceScopeFactory? sco
     {
         if (live.IsConfigured)
         {
-            return Pipeline.Create(live.Agent, live.CreateJudge(), human: null, ticket.Language, scopes: scopes).Session(RunSessionMode.Live);
+            return Pipeline.Create(live.Agent, live.CreateJudge(), human: null, ticket.Language, scopes: scopes).Session(RunMode.Live);
         }
 
         var demo = DemoReplies.For(ticket);
         return Pipeline.Create(new ScriptedChatClient(ticket.Id, demo.Drafts), demo.Judge(), human: null, ticket.Language, scopes: scopes)
-            .Session(RunSessionMode.Scenario, demo.Case);
+            .Session(RunMode.Scenario, demo.Case);
     }
 }

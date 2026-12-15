@@ -9,6 +9,9 @@ namespace HitlSendReply.Modules.Replies.Infrastructure.Sessions;
 /// </summary>
 public sealed class RunContext
 {
+    /// <summary>The run's id: the stores keep this run's rows under it.</summary>
+    public string RunId { get; set; } = Guid.NewGuid().ToString("n");
+
     public Language Language { get; set; } = Language.En;
 
     public IReplyJudge? Judge { get; set; }

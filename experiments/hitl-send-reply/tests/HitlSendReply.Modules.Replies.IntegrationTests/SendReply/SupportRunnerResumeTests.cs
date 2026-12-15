@@ -83,6 +83,21 @@ public class SupportRunnerResumeTests
     }
 
     [Fact]
+    public async Task An_edit_that_changes_nothing_counts_as_an_approval()
+    {
+        var pipeline = Build("T-1002", Risky);
+        var run = await pipeline.Runner.StartAsync("T-1002", "Damaged package.");
+
+        await pipeline.Runner.ResumeAsync(run, run.PendingReviews[0].CallId, HumanVerdict.Edit("reviewer@test", Risky));
+
+        Assert.Equal(ReplyRunStatus.Completed, run.Status);
+        Assert.Equal(Risky, Assert.Single(await pipeline.Gateway.SentAsync()).Text);
+        var audit = await pipeline.Audit.EntriesAsync();
+        Assert.Contains(audit, e => e.Event == "human-approved" && e.Actor == "reviewer@test");
+        Assert.DoesNotContain(audit, e => e.Event == "human-edited");
+    }
+
+    [Fact]
     public async Task An_edit_that_breaks_the_order_facts_is_refused_and_the_review_stays_pending()
     {
         var pipeline = Build("T-1002", Risky);

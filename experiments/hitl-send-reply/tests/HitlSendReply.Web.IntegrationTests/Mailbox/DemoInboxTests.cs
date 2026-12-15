@@ -24,7 +24,7 @@ public sealed class DemoInboxTests
 
         var tickets = matched.Select(t => t?.Id).ToList();
 
-        Assert.Equal(emails.Count, emails.Select(e => e.Id).Distinct().Count());
+        Assert.Equal(emails.Count, emails.Select(e => (e.From, e.Subject)).Distinct().Count());
         Assert.All(emails, e => Assert.DoesNotMatch(@"\d{2}:\d{2}|\d{10,}", e.Subject));
         Assert.Equal(2, tickets.Count(t => t is null));
         Assert.Equal(["T-1001", "T-1002", "T-1003", "T-1005"], tickets.OfType<string>().Distinct().Order());

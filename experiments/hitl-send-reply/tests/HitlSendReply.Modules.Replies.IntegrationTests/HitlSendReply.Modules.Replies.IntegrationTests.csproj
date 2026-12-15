@@ -1,7 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <!-- The Replies module wired: through the API host (WebApplicationFactory), the inbound email
-       flow, the seven designed scenarios on the real agent pipeline with a scripted model, and the
-       domain and integration events. -->
+       flow, the seven designed scenarios on the real agent pipeline with a scripted model, the
+       domain and integration events, and the Postgres stores (Testcontainers, needs Docker). -->
   <PropertyGroup>
     <IsPackable>false</IsPackable>
   </PropertyGroup>
@@ -10,6 +10,7 @@
     <PackageReference Include="xunit" />
     <PackageReference Include="xunit.runner.visualstudio" />
     <PackageReference Include="Microsoft.AspNetCore.Mvc.Testing" />
+    <PackageReference Include="Testcontainers.PostgreSql" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\..\src\frontend\api\HitlSendReply.Api\HitlSendReply.Api.csproj" />

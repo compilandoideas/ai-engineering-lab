@@ -10,16 +10,20 @@ namespace HitlSendReply.Modules.Replies.Domain.Runs;
 /// </summary>
 public sealed class Run : AggregateRoot<string>
 {
-    private Run(string id, string ticketId, string customerMessage)
-        : base(id)
+    // For EF Core: a run is created through Start and rebuilt from the database.
+    private Run()
     {
-        TicketId = ticketId;
-        CustomerMessage = customerMessage;
     }
 
-    public string TicketId { get; }
+    public string TicketId { get; private set; } = "";
 
-    public string CustomerMessage { get; }
+    public string CustomerMessage { get; private set; } = "";
+
+    /// <summary>Whether a real model drafts (Live) or a designed case plays the agent (Scenario).</summary>
+    public RunMode Mode { get; private set; }
+
+    /// <summary>The designed case that plays the agent, when Mode is Scenario.</summary>
+    public int? Scenario { get; private set; }
 
     public RunStatus Status { get; private set; } = RunStatus.Starting;
 
@@ -35,11 +39,19 @@ public sealed class Run : AggregateRoot<string>
     /// <summary>The agent's last message to the operator (not the reply to the customer).</summary>
     public string FinalText { get; private set; } = "";
 
-    public static Run Start(string id, string ticketId, string customerMessage)
+    public static Run Start(string id, string ticketId, string customerMessage, RunMode mode, int? scenario = null)
     {
+        ArgumentException.ThrowIfNullOrWhiteSpace(id);
         ArgumentException.ThrowIfNullOrWhiteSpace(ticketId);
 
-        return new Run(id, ticketId, customerMessage ?? "");
+        return new Run
+        {
+            Id = id,
+            TicketId = ticketId,
+            CustomerMessage = customerMessage ?? "",
+            Mode = mode,
+            Scenario = scenario,
+        };
     }
 
     public void Fail(string error)
@@ -73,22 +85,5 @@ public sealed class Run : AggregateRoot<string>
         return PendingReviews.Any(p => p.CallId == callId)
             ? Result.Success()
             : Result.Failure(RunErrors.NoPendingReview(callId));
-    }
-
-    /// <summary>Records a person's verdict on a pending review. Call it before <see cref="Advance"/> takes the review away.</summary>
-    public void RecordVerdict(string callId, HumanVerdict verdict)
-    {
-        var prompt = PendingReviews.FirstOrDefault(p => p.CallId == callId)
-            ?? throw new InvalidOperationException($"No pending review '{callId}' on run '{Id}'.");
-
-        if (verdict.Approved)
-        {
-            var edited = verdict.EditedText is { } text && text != prompt.Text;
-            RaiseDomainEvent(new ReplyApprovedDomainEvent(Id, callId, prompt.TicketId, verdict.Reviewer, edited));
-        }
-        else
-        {
-            RaiseDomainEvent(new ReplyRejectedDomainEvent(Id, callId, prompt.TicketId, verdict.Reviewer, verdict.Reason));
-        }
     }
 }

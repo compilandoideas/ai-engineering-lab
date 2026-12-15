@@ -32,8 +32,8 @@ no module adapter needs it yet. Common never references a module.
 - Application holds only `Abstractions/` (the ports) and use cases, as in the reference templates
   (Milan Jovanović's Clean Architecture template and its modular monolith course). The use cases:
   `ReceiveInboundEmailCommand`, `ReviewRunCommand`, `GetRunQuery`, `ListTicketsQuery`, and the ones the
-  agent adapter sends: `EvaluateReplyCommand`, `SendReplyCommand`, `CheckEditQuery`,
-  `ApplyVerdictCommand`. Each sits in its own folder under its aggregate (`Runs/ReviewRun/`,
+  agent adapter sends: `EvaluateReplyCommand`, `SendReplyCommand` and
+  `ApplyVerdictCommand` (which also refuses an edit that breaks a rule). Each sits in its own folder under its aggregate (`Runs/ReviewRun/`,
   `Publishing/SendReply/`, `Tickets/ListTickets/`) with the command or query, validator and handler in
   separate files. Grouped by aggregate, not by
   `Commands/` and `Queries/`: what changes together stays together.
@@ -56,11 +56,12 @@ no module adapter needs it yet. Common never references a module.
   (`Runs/ReviewRun`). The common projects stay one per layer because more modules will be added.
 - A run is the `Run` aggregate (`Domain/Runs`): its status, the reviews waiting for a person,
   the replies sent and the verdicts. It decides whether a review can be taken (`CanReview`) and
-  raises `ReplySent`, `ReplyApproved` and `ReplyRejected`, which are classes on `DomainEvent`, one
-  per file next to the aggregate, as in the reference codebase. The agent still drafts and pauses
+  raises `ReplySent`, a class on `DomainEvent` in its own file next to the aggregate, as in the
+  reference codebase. Its only handler translates it into `ReplySentIntegrationEvent`; approvals and
+  rejections raise no event while nothing in the module reacts to them (the audit records them). The agent still drafts and pauses
   (Microsoft Agent Framework, behind `IReplyRun`); after each start or resume the use case copies
-  where it stopped onto the run (`Advance`), records the verdict, and dispatches the events in
-  process (`IDomainEventDispatcher`). Their handlers log today; a notification would go there. The
+  where it stopped onto the run (`Advance`) and dispatches the events in process
+  (`IDomainEventDispatcher`). The
   audit log stays as it is: it also records policy decisions and refusals, which change no state.
 - Domain declares its interfaces in `Domain/Abstractions`, like Application does: `Repositories/`
   (`IRunRepository`, `ITicketRepository`, `ITicketDirectory`, `IReviewHistory`), `Gateway/` (`IReplyGateway`),

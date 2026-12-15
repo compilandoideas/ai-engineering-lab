@@ -3,7 +3,6 @@ using HitlSendReply.Modules.Replies.Application.Abstractions.Approval;
 using HitlSendReply.Modules.Replies.Domain.Tickets;
 using HitlSendReply.Common.Application.Messaging;
 using HitlSendReply.Modules.Replies.Application.Publishing.ApplyVerdict;
-using HitlSendReply.Modules.Replies.Application.Publishing.CheckEdit;
 using HitlSendReply.Modules.Replies.Domain.Publishing;
 using HitlSendReply.Modules.Replies.Domain.Abstractions.Repositories;
 using Microsoft.Agents.AI;
@@ -23,8 +22,7 @@ public sealed record RunResult(
 public sealed class SupportRunner(
     AIAgent agent,
     ReplyGate gate,
-    IQueryHandler<CheckEditQuery, HumanVerdict> checkEdit,
-    ICommandHandler<ApplyVerdictCommand, AgentAnswer> applyVerdict,
+    ICommandHandler<ApplyVerdictCommand, ApplyVerdictResponse> applyVerdict,
     ITicketRepository tickets,
     IHumanApprover? human = null,
     int maxApprovalRounds = 4) : IReplyAgent
@@ -76,16 +74,15 @@ public sealed class SupportRunner(
     {
         var pending = run.PendingReviews.FirstOrDefault(p => p.CallId == callId)
             ?? throw new InvalidOperationException($"No pending review '{callId}' on this run.");
-        // A refused edit throws here and leaves the review pending.
-        var check = await checkEdit.Handle(new CheckEditQuery(pending, verdict), cancellationToken);
-        verdict = check.IsSuccess ? check.Value : throw new EditRefusedException(check.Error);
+        // Applied before the review is taken: a refused edit throws here and leaves the review pending.
+        var applied = await applyVerdict.Handle(new ApplyVerdictCommand(pending, verdict), cancellationToken);
+        var answer = applied.IsSuccess ? applied.Value : throw new EditRefusedException(applied.Error);
 
-        if (!run.TryTakeAwaiting(callId, out var request, out var prompt))
+        if (!run.TryTakeAwaiting(callId, out var request, out _))
         {
             throw new InvalidOperationException($"No pending review '{callId}' on this run.");
         }
 
-        var answer = (await applyVerdict.Handle(new ApplyVerdictCommand(prompt, verdict), cancellationToken)).Value;
         run.Answer(CreateResponse(request, answer.Approved, answer.Reason));
         return await ContinueAsync(run, cancellationToken);
     }

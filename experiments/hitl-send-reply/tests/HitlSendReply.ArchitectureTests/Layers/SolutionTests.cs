@@ -76,14 +76,23 @@ public class SolutionTests
     }
 
     [Fact]
-    public void The_agent_api_knows_nothing_about_the_mailbox_storage_or_the_ui()
+    public void The_agent_api_knows_nothing_about_the_mailbox_or_the_ui()
     {
         var assemblies = Modules.SelectMany(m => Layers.Select(l => ModuleLayer(m, l))).Append(Api);
         foreach (var assembly in assemblies)
         {
+            Assert.DoesNotContain(References(assembly), r => r.StartsWith("HitlSendReply.Web", StringComparison.Ordinal) || r == "MudBlazor");
+        }
+    }
+
+    [Fact]
+    public void Only_a_module_infrastructure_knows_the_database()
+    {
+        var assemblies = Modules.SelectMany(m => Layers.Where(l => l != "Infrastructure").Select(l => ModuleLayer(m, l))).Append(Api);
+        foreach (var assembly in assemblies)
+        {
             Assert.DoesNotContain(References(assembly), r => r.StartsWith("Microsoft.EntityFrameworkCore", StringComparison.Ordinal)
-                || r.StartsWith("Npgsql", StringComparison.Ordinal) || r.StartsWith("HitlSendReply.Web", StringComparison.Ordinal)
-                || r == "MudBlazor");
+                || r.StartsWith("Npgsql", StringComparison.Ordinal));
         }
     }
 

@@ -8,6 +8,11 @@ namespace HitlSendReply.Modules.Replies.Domain.Tickets;
 /// </summary>
 public sealed class Ticket : AggregateRoot<string>
 {
+    // For EF Core: rebuilt from the database.
+    private Ticket()
+    {
+    }
+
     private Ticket(string id, string customerAddress, Channel channel, bool isClosed, Order order, Language language)
         : base(id)
     {
@@ -18,15 +23,15 @@ public sealed class Ticket : AggregateRoot<string>
         Language = language;
     }
 
-    public string CustomerAddress { get; }
+    public string CustomerAddress { get; private set; } = "";
 
-    public Channel Channel { get; }
+    public Channel Channel { get; private set; }
 
-    public bool IsClosed { get; }
+    public bool IsClosed { get; private set; }
 
-    public Order Order { get; }
+    public Order Order { get; private set; } = null!;
 
-    public Language Language { get; }
+    public Language Language { get; private set; }
 
     public static Ticket Create(string id, string customerAddress, Channel channel, bool isClosed, Order order, Language language = Language.En)
     {

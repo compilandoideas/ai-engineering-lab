@@ -1,6 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <!-- Infrastructure: the adapters. Microsoft Agent Framework (the agent and its approval loop),
-       the LLM judges, the OpenAI-compatible client, the in-memory stores and the scripted demo. -->
+       the LLM judges, the OpenAI-compatible client, the stores (Postgres with EF Core, or in memory
+       for tests and evals) and the scripted demo. -->
   <ItemGroup>
     <ProjectReference Include="..\HitlSendReply.Modules.Replies.Application\HitlSendReply.Modules.Replies.Application.csproj" />
   </ItemGroup>
@@ -10,6 +11,11 @@
     <PackageReference Include="Microsoft.Extensions.DependencyInjection" />
     <PackageReference Include="Microsoft.Extensions.Logging" />
     <PackageReference Include="Microsoft.Extensions.Options.ConfigurationExtensions" />
+    <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" />
+    <!-- Npgsql pulls an older EF Core; the design package (and the Web app) use this one. -->
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Relational" />
+    <PackageReference Include="EFCore.NamingConventions" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Design" PrivateAssets="all" />
   </ItemGroup>
   <ItemGroup>
     <InternalsVisibleTo Include="HitlSendReply.Modules.Replies.UnitTests" />
