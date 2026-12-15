@@ -9,8 +9,9 @@ second module emails it and the inbox shows whether it was delivered.
 In Visual Studio, Rider or VS Code open `HitlSendReply.slnx` and run `HitlSendReply.AppHost` (F5). From a terminal:
 
 ```bash
-dotnet run --project HitlSendReply.AppHost   # Aspire: Postgres, Mailpit, Agent API :5080, Web :5090. Needs Docker
-open http://localhost:5090                   # no API key needed: scripted agent and judge
+dotnet dev-certs https --trust              # once: HTTPS is the default profile
+dotnet run --project HitlSendReply.AppHost   # Aspire: Postgres, Mailpit, Agent API :7080, Web :7090 (HTTP :5080, :5090). Needs Docker
+open https://localhost:7090                  # no API key needed: scripted agent and judge
 ```
 
 With a real model: store the key once in the AppHost's user secrets (outside the repo) and run it the same way.

@@ -11,16 +11,23 @@ dotnet --version                      # 10.x
 git clone <this repo> && cd ai-engineering-lab/experiments/hitl-send-reply
 dotnet test                           # the database tests start Postgres with Testcontainers (Docker)
 dotnet test tests/HitlSendReply.Modules.Replies.UnitTests   # one project: unit, integration or architecture
+dotnet dev-certs https --trust        # once: trust the ASP.NET Core development certificate
 dotnet run --project HitlSendReply.AppHost   # dashboard URL with its login token is printed here
 ```
 
-The Aspire dashboard shows postgres (database `hitl`, one schema per owner), mailpit, api and web; the inbox is at `http://localhost:5090`. New email from `li.wang@example.com` (English) or
+The default launch profile is `https`: the dashboard at `https://localhost:17080`, the Agent API at
+`https://localhost:7080` and the Web at `https://localhost:7090`, with the development certificate.
+Each app also listens on HTTP (`5080`, `5090`), so the smoke test and plain `curl` keep working.
+Without a trusted certificate (CI, a Linux browser that does not take it), run the `http` profile:
+`dotnet run --project HitlSendReply.AppHost --launch-profile http` (dashboard at `http://localhost:15080`).
+
+The Aspire dashboard shows postgres (database `hitl`, one schema per owner), mailpit, api and web; the inbox is at `https://localhost:7090`. New email from `li.wang@example.com` (English) or
 `mateo.rojas@example.com` (Spanish) → the agent's reply waits under the email → Approve, Edit or
 Reject; the list shows where each reply stands. EN/ES and light/dark are in the top bar. The API contract is at
-`http://localhost:5080/openapi/v1.json`, generated from the endpoints;
-in Development, Scalar shows it as interactive documentation at `http://localhost:5080/scalar`.
+`https://localhost:7080/openapi/v1.json`, generated from the endpoints;
+in Development, Scalar shows it as interactive documentation at `https://localhost:7080/scalar`.
 
-In Rider: run the `http` profile of `HitlSendReply.AppHost`; with Rider's Aspire plugin, debugging
+In Rider: run the `https` profile of `HitlSendReply.AppHost` (or `http` without a trusted certificate); with Rider's Aspire plugin, debugging
 it also debugs Api and Web.
 
 If Docker Hub rate-limits image pulls, take Postgres from a mirror:
