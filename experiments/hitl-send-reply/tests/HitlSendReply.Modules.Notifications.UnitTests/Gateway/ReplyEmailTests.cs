@@ -35,6 +35,16 @@ public class ReplyEmailTests
     }
 
     [Fact]
+    public void The_text_and_the_html_are_rendered_apart()
+    {
+        var message = ReplyEmail.Compose(DeliveryOf("Your order shipped."), new SmtpOptions());
+
+        Assert.StartsWith("<!DOCTYPE html>", message.HtmlBody, StringComparison.Ordinal);
+        Assert.StartsWith("Your order shipped.", message.TextBody, StringComparison.Ordinal);
+        Assert.DoesNotContain("<html", message.TextBody, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void Blank_lines_become_paragraphs_and_line_breaks_stay()
     {
         var message = ReplyEmail.Compose(DeliveryOf("Hello Ana,\n\nYour order shipped.\nIt arrives on November 21.\n\nBest regards."), new SmtpOptions());
@@ -88,11 +98,23 @@ public class ReplyEmailTests
     }
 
     [Fact]
-    public void The_sender_name_comes_from_the_options()
+    public void The_sender_is_named_in_the_language_of_the_reply()
     {
-        var message = ReplyEmail.Compose(DeliveryOf("Hi."), new SmtpOptions { FromName = "Soporte ACME", FromAddress = "soporte@example.com" });
+        var english = ReplyEmail.Compose(DeliveryOf("Hi."), new SmtpOptions());
+        var spanish = ReplyEmail.Compose(DeliveryOf("Hola.", "es"), new SmtpOptions());
 
-        Assert.Contains("Soporte ACME", message.TextBody, StringComparison.Ordinal);
-        Assert.Equal("soporte@example.com", message.From.Mailboxes.Single().Address);
+        Assert.Equal("Support", english.From.Mailboxes.Single().Name);
+        Assert.Equal("Soporte", spanish.From.Mailboxes.Single().Name);
+        Assert.Contains("Soporte <support@example.com>", spanish.TextBody, StringComparison.Ordinal);
+        Assert.Contains(">Soporte</td>", spanish.HtmlBody, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void The_sender_address_comes_from_the_options()
+    {
+        var message = ReplyEmail.Compose(DeliveryOf("Hi."), new SmtpOptions { FromAddress = "help@example.com" });
+
+        Assert.Equal("help@example.com", message.From.Mailboxes.Single().Address);
+        Assert.Contains("because you wrote to help@example.com.", message.TextBody, StringComparison.Ordinal);
     }
 }

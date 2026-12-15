@@ -3,7 +3,8 @@ using MailKit.Security;
 namespace HitlSendReply.Modules.Notifications.Infrastructure.Gateway;
 
 /// <summary>
-/// Where replies are delivered and who signs them. The "mailpit" connection string from the AppHost
+/// Where replies are delivered and from which address. The sender's name is in each language's
+/// template (Templates/reply.&lt;language&gt;.sbn). The "mailpit" connection string from the AppHost
 /// (Endpoint=smtp://host:port) sets the host and port; the "Smtp" section can set the rest.
 /// </summary>
 public sealed class SmtpOptions
@@ -15,8 +16,6 @@ public sealed class SmtpOptions
     public int Port { get; set; } = 25;
 
     public string FromAddress { get; set; } = "support@example.com";
-
-    public string FromName { get; set; } = "Support";
 
     /// <summary>
     /// TLS by default: the connection must be upgraded with STARTTLS. Only the Aspire mail server

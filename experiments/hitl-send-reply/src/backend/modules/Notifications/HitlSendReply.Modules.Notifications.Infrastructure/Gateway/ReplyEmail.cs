@@ -35,31 +35,27 @@ internal static class ReplyEmail
             Paragraphs = paragraphs,
             Preview = Preview(paragraphs),
             delivery.TicketId,
-            smtp.FromName,
             smtp.FromAddress,
         };
 
-        var message = new MimeMessage();
-        message.From.Add(new MailboxAddress(smtp.FromName, smtp.FromAddress));
-        message.To.Add(MailboxAddress.Parse(delivery.Recipient));
-        message.Subject = delivery.Subject;
-        message.Body = new BodyBuilder
-        {
-            TextBody = Render(TextLayout, language, model),
-            HtmlBody = Render(HtmlLayout, language, model),
-        }.ToMessageBody();
-        return message;
-    }
-
-    // The language's template only sets its words; the layout, rendered next in the same context, uses them.
-    private static string Render(Template layout, Template language, object model)
-    {
+        // The language's template only sets its words (the sender's name among them); the layouts,
+        // rendered next in the same context, use them.
         var globals = new ScriptObject();
         globals.Import(model);
         var context = new TemplateContext();
         context.PushGlobal(globals);
         language.Render(context);
-        return layout.Render(context);
+
+        var message = new MimeMessage();
+        message.From.Add(new MailboxAddress(globals["from_name"] as string, smtp.FromAddress));
+        message.To.Add(MailboxAddress.Parse(delivery.Recipient));
+        message.Subject = delivery.Subject;
+        message.Body = new BodyBuilder
+        {
+            TextBody = TextLayout.Render(context),
+            HtmlBody = HtmlLayout.Render(context),
+        }.ToMessageBody();
+        return message;
     }
 
     // What the inbox shows next to the subject: the start of the reply.
