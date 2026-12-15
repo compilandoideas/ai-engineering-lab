@@ -1,14 +1,16 @@
 using System.Text.RegularExpressions;
 using HitlSendReply.Modules.Replies.Domain.Abstractions.Repositories;
+using HitlSendReply.Modules.Replies.Domain.Abstractions.Services;
+using HitlSendReply.Modules.Replies.Domain.Tickets;
 
-namespace HitlSendReply.Modules.Replies.Domain.Tickets;
+namespace HitlSendReply.Modules.Replies.Domain.Services;
 
 /// <summary>
 /// Finds the ticket an email belongs to: by the sender's address, else by a ticket id in the
 /// subject ("Re: T-1002"). Matching only picks the ticket. The reply always goes to the ticket's
 /// address, so a forged From with a ticket id in the subject cannot redirect anything.
 /// </summary>
-public sealed partial class TicketMatcher(ITicketDirectory directory)
+public sealed partial class TicketMatcher(ITicketDirectory directory) : ITicketMatcher
 {
     public Ticket? Match(string from, string subject)
     {

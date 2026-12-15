@@ -4,6 +4,7 @@ using HitlSendReply.Modules.Replies.Infrastructure.InMemory;
 using HitlSendReply.Modules.Replies.Infrastructure.Scripted;
 using HitlSendReply.Modules.Replies.Infrastructure;
 using HitlSendReply.Modules.Replies.IntegrationTests.Fakes;
+using HitlSendReply.Modules.Replies.Domain.Services;
 using Xunit;
 
 namespace HitlSendReply.Modules.Replies.IntegrationTests.SendReply;

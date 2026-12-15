@@ -1,7 +1,8 @@
 using System.Text.RegularExpressions;
 using HitlSendReply.Modules.Replies.Domain.Tickets;
+using HitlSendReply.Modules.Replies.Domain.Publishing;
 
-namespace HitlSendReply.Modules.Replies.Domain.Publishing;
+namespace HitlSendReply.Modules.Replies.Domain.Services;
 
 /// <summary>
 /// Extracts the claims a reply makes about the order (order id, dates, amounts, status, time

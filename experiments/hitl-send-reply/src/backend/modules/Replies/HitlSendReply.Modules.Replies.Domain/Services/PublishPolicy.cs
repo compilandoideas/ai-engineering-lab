@@ -1,8 +1,9 @@
 using HitlSendReply.Modules.Replies.Domain.Tickets;
 using HitlSendReply.Modules.Replies.Domain.Abstractions.Repositories;
 using HitlSendReply.Modules.Replies.Domain.Abstractions.Services;
+using HitlSendReply.Modules.Replies.Domain.Publishing;
 
-namespace HitlSendReply.Modules.Replies.Domain.Publishing;
+namespace HitlSendReply.Modules.Replies.Domain.Services;
 
 /// <summary>
 /// Runs the publishing rules on a send_reply call: loads the ticket and the reply history through the

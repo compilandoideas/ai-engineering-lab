@@ -38,7 +38,7 @@ no module adapter needs it yet. Common never references a module.
   separate files. Grouped by aggregate, not by
   `Commands/` and `Queries/`: what changes together stays together.
 - Each piece sits in the layer of what it is. The deterministic publishing rules (ticket,
-  permissions, duplicate, prior rejection, facts) are pure domain (`Domain/Publishing/PublishRules`);
+  permissions, duplicate, prior rejection, facts) are pure domain (`Domain/Services/PublishRules`);
   `PublishPolicy` is a domain service with its interface (`IPublishPolicy`), like `FollowerService`
   in the reference course: it loads the ticket and history through domain ports (`ITicketRepository`,
   `IOutbox`, `IReviewHistory`, `IReplyJudge`), applies the rules and asks the judge, and has no
@@ -77,8 +77,12 @@ no module adapter needs it yet. Common never references a module.
   outbox, ledger, audit, review history and policy are scoped, and `Pipeline` opens the scope, sets the
   run's language and judge (`RunContext`) and resolves the handlers from it. The memo that lets the
   framework ask twice about the same call without a second judge call is an agent concern and lives in
-  `Infrastructure/Agent/ReplyGate`. Pure logic over a domain port, such as `TicketMatcher`, is a domain
-  service in `Domain/Tickets`.
+  `Infrastructure/Agent/ReplyGate`.
+- Domain is split by what each type is. The aggregate folders (`Publishing/`, `Runs/`, `Tickets/`)
+  hold only the model: entities, value objects, domain events, enums and error catalogs
+  (`DomainModelTests` fails otherwise). Domain services (`PublishPolicy`, `TicketMatcher`, and the
+  pure rules `PublishRules` and `FactChecker`) live in `Domain/Services`; the interfaces, in
+  `Domain/Abstractions`.
 - Modules talk to each other only through integration events. Each module has an
   `IntegrationEvents` project, the only one another module may reference; `ReplySentIntegrationEvent`
   is published by the `ReplySent` domain event handler. `Common.Infrastructure` holds the event bus,

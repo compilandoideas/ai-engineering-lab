@@ -111,12 +111,14 @@ src/backend/common/               what every module shares, one project per laye
 src/backend/modules/Replies/      the Replies module, one project per layer (HitlSendReply.Modules.Replies.<Layer>)
   .Domain/          no packages: aggregates, entities, value objects and domain events on Common.Domain.
                     Abstractions/ (the domain's interfaces: Repositories/ IRunRepository, ITicketRepository,
-                    ITicketDirectory, IReviewHistory; Services/ IPublishPolicy, IOutbox, IReplyJudge),
+                    ITicketDirectory, IReviewHistory; Services/ IPublishPolicy, ITicketMatcher, IOutbox,
+                    IReplyJudge), Services/ (the domain services: PublishPolicy, which applies the rules and
+                    asks the judge; PublishRules and FactChecker, the deterministic rules, pure; TicketMatcher),
+                    and one folder per aggregate with only the model (DomainModelTests checks it):
                     Runs/ (Run aggregate root: status, pending reviews, sent replies; RunErrors; events
                     ReplySent, ReplyApproved, ReplyRejected), Tickets/ (Ticket aggregate root, Order entity,
-                    permissions; TicketMatcher), Publishing/ (PublishRules: the deterministic rules, pure; value
-                    objects: proposed reply, idempotency key, policy decisions, judge signal, human verdict;
-                    FactChecker; PublishPolicy, the domain service that applies them and asks the judge)
+                    AgentPermissions), Publishing/ (value objects: proposed reply, idempotency key, policy
+                    decisions, judge signal, human verdict, fact check result)
   .Application/     no framework or model. One folder per aggregate and, inside, one folder per use case with
                     its command or query, validator and handler in separate files: Runs/ (ReceiveInboundEmail/,
                     ReviewRun/, GetRun/, and what they share: ActiveRun (what the process holds while it

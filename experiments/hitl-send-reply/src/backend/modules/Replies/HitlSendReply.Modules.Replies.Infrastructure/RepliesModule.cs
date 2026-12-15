@@ -5,6 +5,8 @@ using HitlSendReply.Modules.Replies.Domain.Runs;
 using HitlSendReply.Modules.Replies.Infrastructure.InMemory;
 using HitlSendReply.Modules.Replies.Infrastructure.Llm;
 using HitlSendReply.Modules.Replies.Domain.Abstractions.Repositories;
+using HitlSendReply.Modules.Replies.Domain.Services;
+using HitlSendReply.Modules.Replies.Domain.Abstractions.Services;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
@@ -23,7 +25,7 @@ public static class RepliesModule
         services.AddSingleton<IRunRepository, InMemoryRunRepository>();
         services.AddSingleton<IActiveRuns, InMemoryActiveRuns>();
         services.AddSingleton<IInboundEmailLog, InMemoryInboundEmailLog>();
-        services.AddSingleton<TicketMatcher>();
+        services.AddSingleton<ITicketMatcher, TicketMatcher>();
 
         // Models from the "Llm" configuration section (OPENAI_API_KEY as fallback), sample tickets, MAF runs.
         services.AddOptions<LlmOptions>()

@@ -1,6 +1,7 @@
 using HitlSendReply.Modules.Replies.Domain.Tickets;
+using HitlSendReply.Modules.Replies.Domain.Publishing;
 
-namespace HitlSendReply.Modules.Replies.Domain.Publishing;
+namespace HitlSendReply.Modules.Replies.Domain.Services;
 
 /// <summary>
 /// The deterministic publishing rules. Order: ticket → permissions → duplicate → prior rejection → facts.
