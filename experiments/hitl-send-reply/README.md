@@ -49,10 +49,10 @@ Details: [docs/evaluation/judge.md](docs/evaluation/judge.md).
 
 Built with C# / .NET 10, **Microsoft Agent Framework 1.28.0** (`Microsoft.Agents.AI`), an ASP.NET
 Core minimal API, a Blazor Web App (WebAssembly, MudBlazor) behind a YARP forwarder, Postgres
-through Aspire (one schema per module), Wolverine between the modules, MailKit and Mailpit for the
+through Aspire (one schema per module), Wolverine between the modules, MailKit, Scriban and Mailpit for the
 emails, and xUnit. Fictional data in **English and Spanish**.
 
-> Status: experiment, not production code. 252 tests pass, 2 skipped: the live judge gate, which needs a key ([last run](tests/last-run.txt)).
+> Status: experiment, not production code. 264 tests pass, 2 skipped: the live judge gate, which needs a key ([last run](tests/last-run.txt)).
 > Real-model runs and judge studies are in [`docs/evaluation/runs/`](docs/evaluation/runs/).
 
 ## Documentation
