@@ -1,8 +1,8 @@
-using HitlSendReply.Web.Client.Mailbox;
-using HitlSendReply.Web.Mailbox;
+using HitlSendReply.Contracts.Mailbox;
+using HitlSendReply.Inbox.Mailbox;
 using Xunit;
 
-namespace HitlSendReply.Web.IntegrationTests.Mailbox;
+namespace HitlSendReply.Inbox.IntegrationTests.Mailbox;
 
 /// <summary>
 /// The reply entity on its own. Kept apart from <see cref="MailboxServiceTests"/>: that class builds a

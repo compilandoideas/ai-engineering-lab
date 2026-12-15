@@ -1,8 +1,8 @@
 using HitlSendReply.Contracts.Replies.InboundEmails;
-using HitlSendReply.Web.Client.Mailbox;
+using HitlSendReply.Contracts.Mailbox;
 using Microsoft.EntityFrameworkCore;
 
-namespace HitlSendReply.Web.Mailbox;
+namespace HitlSendReply.Inbox.Mailbox;
 
 /// <summary>
 /// The simulated inbox: save the email first, then hand it to the agent. If the agent cannot be

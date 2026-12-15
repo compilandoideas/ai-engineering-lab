@@ -1,4 +1,4 @@
-namespace HitlSendReply.Web.Mailbox;
+namespace HitlSendReply.Inbox.Mailbox;
 
 /// <summary>
 /// Every two seconds, reads back the runs still in progress. Without it a reply waiting for a

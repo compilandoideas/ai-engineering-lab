@@ -1,10 +1,10 @@
 using Microsoft.EntityFrameworkCore;
 
-namespace HitlSendReply.Web.Mailbox;
+namespace HitlSendReply.Inbox.Mailbox;
 
 public sealed class MailboxDbContext(DbContextOptions<MailboxDbContext> options) : DbContext(options)
 {
-    /// <summary>The Web app owns this schema in the shared "hitl" database; the modules own theirs.</summary>
+    /// <summary>The mailbox tables, in the Inbox service's own database "inbox": no part of the product shares it.</summary>
     public const string Schema = "mailbox";
 
     public DbSet<InboundEmail> Emails => Set<InboundEmail>();

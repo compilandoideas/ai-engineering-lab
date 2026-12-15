@@ -1,13 +1,14 @@
 using HitlSendReply.Modules.Replies.Domain.Tickets;
-using HitlSendReply.Web.Client.Mailbox;
-using HitlSendReply.Web.Mailbox;
+using HitlSendReply.Contracts.Mailbox;
+using HitlSendReply.Inbox.Mailbox;
+using HitlSendReply.Inbox.Seeding;
 using HitlSendReply.Modules.Replies.Domain.Services;
 using HitlSendReply.Modules.Replies.Infrastructure.Repositories;
 using Xunit;
 
-namespace HitlSendReply.Web.IntegrationTests.Mailbox;
+namespace HitlSendReply.Inbox.IntegrationTests.Mailbox;
 
-/// <summary>The demo inbox and how a sender is shown in the list.</summary>
+/// <summary>The demo inbox: the emails the seeder hands to the agent.</summary>
 public sealed class DemoInboxTests
 {
     private static readonly TicketMatcher Matcher = new(new SampleTicketDirectory());
@@ -30,22 +31,5 @@ public sealed class DemoInboxTests
         Assert.Equal(["T-1001", "T-1002", "T-1003", "T-1005"], tickets.OfType<string>().Distinct().Order());
         Assert.Contains(matched, t => t is { Language: Language.Es });
         Assert.Contains(matched, t => t is { Language: Language.En });
-    }
-
-    [Theory]
-    [InlineData("ana.perez@example.com", "Ana Perez")]
-    [InlineData("li.wang@example.com", "Li Wang")]
-    [InlineData("billing@northwind.example", "Northwind Billing")]
-    [InlineData("chat-session-88", "chat-session-88")]
-    public void A_sender_is_shown_by_a_name_from_the_address(string address, string name)
-    {
-        Assert.Equal(name, Senders.DisplayName(address));
-    }
-
-    [Fact]
-    public void A_sender_keeps_the_same_color()
-    {
-        Assert.Equal(Senders.Tint("Ana.Perez@example.com"), Senders.Tint("ana.perez@example.com"));
-        Assert.StartsWith("tint-", Senders.Tint("li.wang@example.com"));
     }
 }

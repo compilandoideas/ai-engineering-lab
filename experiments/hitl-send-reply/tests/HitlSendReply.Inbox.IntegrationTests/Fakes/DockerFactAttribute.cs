@@ -1,7 +1,7 @@
 using System.Net.Sockets;
 using Xunit;
 
-namespace HitlSendReply.Web.IntegrationTests.Fakes;
+namespace HitlSendReply.Inbox.IntegrationTests.Fakes;
 
 /// <summary>
 /// A test that needs Docker (Testcontainers). Without a Docker daemon that answers, it is reported

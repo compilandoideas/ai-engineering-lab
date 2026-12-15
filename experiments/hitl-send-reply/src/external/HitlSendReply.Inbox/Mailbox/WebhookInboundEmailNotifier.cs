@@ -1,7 +1,7 @@
 using System.Net.Http.Json;
 using HitlSendReply.Contracts.Replies.InboundEmails;
 
-namespace HitlSendReply.Web.Mailbox;
+namespace HitlSendReply.Inbox.Mailbox;
 
 /// <summary>
 /// POST /api/inbound-emails, like an email provider's inbound-parse webhook. Retries from the

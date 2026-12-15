@@ -1,13 +1,13 @@
-using HitlSendReply.Web.Client.Mailbox;
+using HitlSendReply.Contracts.Mailbox;
 
-namespace HitlSendReply.Web.Mailbox;
+namespace HitlSendReply.Inbox.Mailbox;
 
 /// <summary>One simulated inbound email. Its Id is the EmailId the webhook is idempotent on.</summary>
 public sealed class InboundEmail
 {
     public Guid Id { get; init; } = Guid.NewGuid();
     public required string From { get; init; }
-    public string To { get; init; } = Client.Mailbox.Mailbox.SupportAddress;
+    public string To { get; init; } = SupportMailbox.Address;
     public required string Subject { get; init; }
     public required string Body { get; init; }
     public DateTimeOffset ReceivedAt { get; init; }

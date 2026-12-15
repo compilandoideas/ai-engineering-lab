@@ -1,3 +1,4 @@
+using HitlSendReply.Contracts.Mailbox;
 using System.Globalization;
 
 namespace HitlSendReply.Web.Client.Mailbox;

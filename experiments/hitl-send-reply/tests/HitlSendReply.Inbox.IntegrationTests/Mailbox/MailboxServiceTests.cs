@@ -2,13 +2,13 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Migrations;
 using Microsoft.Extensions.Logging.Abstractions;
 using HitlSendReply.Contracts.Replies.InboundEmails;
-using HitlSendReply.Web.IntegrationTests.Fakes;
-using HitlSendReply.Web.Client.Mailbox;
-using HitlSendReply.Web.Mailbox;
+using HitlSendReply.Inbox.IntegrationTests.Fakes;
+using HitlSendReply.Contracts.Mailbox;
+using HitlSendReply.Inbox.Mailbox;
 using Testcontainers.PostgreSql;
 using Xunit;
 
-namespace HitlSendReply.Web.IntegrationTests.Mailbox;
+namespace HitlSendReply.Inbox.IntegrationTests.Mailbox;
 
 /// <summary>
 /// The simulated inbox against a real Postgres (Testcontainers), with the agent faked. Image from
@@ -73,7 +73,7 @@ public sealed class MailboxServiceTests : IAsyncLifetime
 
         Assert.Equal(EmailStatus.AwaitingReview, row.Status);
         Assert.Equal("run-1", row.RunId);
-        Assert.Equal(Web.Client.Mailbox.Mailbox.SupportAddress, row.To);
+        Assert.Equal(SupportMailbox.Address, row.To);
         Assert.Equal(row.Id.ToString("n"), Assert.Single(_notifier.Received).EmailId);
         await using var check = NewDb();
         Assert.Equal(EmailStatus.AwaitingReview, (await check.Emails.SingleAsync()).Status);

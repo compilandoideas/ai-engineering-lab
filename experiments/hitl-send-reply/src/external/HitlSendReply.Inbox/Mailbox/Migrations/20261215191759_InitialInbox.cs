@@ -3,10 +3,10 @@ using Microsoft.EntityFrameworkCore.Migrations;
 
 #nullable disable
 
-namespace HitlSendReply.Web.Mailbox.Migrations
+namespace HitlSendReply.Inbox.Mailbox.Migrations
 {
     /// <inheritdoc />
-    public partial class InitialMailbox : Migration
+    public partial class InitialInbox : Migration
     {
         /// <inheritdoc />
         protected override void Up(MigrationBuilder migrationBuilder)

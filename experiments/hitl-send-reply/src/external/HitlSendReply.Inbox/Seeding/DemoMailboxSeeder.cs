@@ -1,7 +1,9 @@
-using HitlSendReply.Web.Client.Mailbox;
+using HitlSendReply.Contracts.Mailbox;
 using Microsoft.EntityFrameworkCore;
 
-namespace HitlSendReply.Web.Mailbox;
+using HitlSendReply.Inbox.Mailbox;
+
+namespace HitlSendReply.Inbox.Seeding;
 
 /// <summary>
 /// Fills the inbox with a handful of customer emails, in English and Spanish, so the screen opens

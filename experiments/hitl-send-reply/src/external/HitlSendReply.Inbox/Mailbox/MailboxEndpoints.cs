@@ -1,10 +1,10 @@
-using HitlSendReply.Web.Client.Mailbox;
+using HitlSendReply.Contracts.Mailbox;
 
-namespace HitlSendReply.Web.Mailbox;
+namespace HitlSendReply.Inbox.Mailbox;
 
 /// <summary>
-/// The screen's mailbox API, on the Web server (not forwarded to the Agent API): the inbox is
-/// this app's data, the agent only receives the webhook.
+/// The mailbox API of the Inbox service, which the Web forwards /mailbox to: the inbox is the email
+/// provider's data, the agent only receives the webhook.
 /// </summary>
 public static class MailboxEndpoints
 {

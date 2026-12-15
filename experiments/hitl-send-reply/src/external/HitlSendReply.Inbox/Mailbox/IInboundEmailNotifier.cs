@@ -1,6 +1,6 @@
 using HitlSendReply.Contracts.Replies.InboundEmails;
 
-namespace HitlSendReply.Web.Mailbox;
+namespace HitlSendReply.Inbox.Mailbox;
 
 /// <summary>
 /// Hands a saved email to the agent. Today an HTTP webhook; later a queue publisher whose

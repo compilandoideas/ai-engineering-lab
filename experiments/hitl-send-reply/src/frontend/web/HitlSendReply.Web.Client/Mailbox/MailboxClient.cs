@@ -1,3 +1,4 @@
+using HitlSendReply.Contracts.Mailbox;
 using System.Net.Http.Json;
 
 namespace HitlSendReply.Web.Client.Mailbox;

@@ -1,6 +1,6 @@
-using HitlSendReply.Web.Client.Mailbox;
+using HitlSendReply.Contracts.Mailbox;
 
-namespace HitlSendReply.Web.Mailbox;
+namespace HitlSendReply.Inbox.Mailbox;
 
 /// <summary>
 /// A reply waiting for a person, kept in Postgres while the run waits. One row per review the

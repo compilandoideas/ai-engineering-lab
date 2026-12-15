@@ -1,0 +1,144 @@
+# Servicio Inbox: correo entrante por Mailpit y polling
+
+Sacar el simulador de correo de la Web a un servicio propio, `HitlSendReply.Inbox`, que hace de
+sistema de correo de afuera: la Web compone como cliente y manda SMTP a Mailpit; Inbox consulta
+Mailpit cada pocos segundos (Polling Consumer), descarta repetidos por `Message-ID` (Idempotent
+Receiver), guarda en su propia base `inbox`, entrega al API por `POST api/inbound-emails` (Channel
+Adapter) y mantiene la vista de la bandeja. La Web queda sin base de datos. Todo en
+`experiments/hitl-send-reply`.
+
+## For Future Agents
+As work proceeds: mark checkboxes `- [x]` as items complete; when a phase is done,
+set its status to `Complete` and write its **Phase Summary** (what was done, key
+decisions, anything needed to continue with zero context); run the phase's
+**Verification Plan** and record the result before moving on. When all phases are
+done, fill in **Final Recap** and **Deployment Plan**.
+
+Commit al cerrar cada fase (mensaje en español, `refactor|feat|docs(hitl-send-reply): ...`), sin
+push: el push y el PR solo cuando el usuario lo pida. Rama: `compilandoideas/hitl-send-reply-email-template`.
+
+### Decisiones tomadas con el usuario (no reabrir)
+- La Web sigue ofreciendo "enviar como cliente", ahora por **SMTP a Mailpit**.
+- Ingreso por **polling** a Mailpit (no webhook de Mailpit). El webhook queda como posible aviso futuro.
+- **Toda la bandeja va a Inbox**: ingreso, registro, seguimiento del estado del run (hoy
+  `PendingReplyTracker`) y los endpoints `/mailbox/*`. El API (producto) no se toca.
+- Inbox tiene **base propia `inbox`** en el mismo servidor Postgres de Aspire (no un esquema en
+  `hitl`): es otro sistema, como lo sería Gmail; el esquema por módulo (ADR 0015) es para las partes
+  del producto.
+
+### Decisiones de diseño (propuestas por el agente, aceptadas en bloque)
+- Proyecto `src/external/HitlSendReply.Inbox` (ASP.NET Core): un solo proyecto con carpetas
+  (`Mailbox/`, `Ingestion/`, `Seeding/`), sin capas: es un simulador.
+- Puerto `IMailboxSource` + adaptador `MailpitMailboxSource` (API REST de Mailpit: buscar no leídos
+  a `support@example.com`, leer el mensaje, marcarlo leído). Se marca leído **después** de guardar.
+  Índice único por `message_id`. Intervalo `Inbox:PollInterval` (2 s).
+- Las respuestas del agente al cliente también caen en Mailpit; el poller las ignora (no van a `support@`).
+- Componer: la Web manda SMTP con MailKit y responde **202 con el `Message-ID`**; la pantalla
+  selecciona el correo cuando aparece (Inbox expone búsqueda por `Message-ID`).
+- El seeder de demo pasa a Inbox y manda por SMTP, con el encabezado `Date` atrasado.
+- DTO del buzón (`EmailRowDto`, `ComposeEmailRequest`, …) de `Web.Client/Mailbox` a
+  `HitlSendReply.Contracts/Mailbox`.
+- Se incluye el cambio ya hecho (sin commit) de `AddScoped(new HttpClient)` a `AddHttpClient<T>` en `Web.Client`.
+- Fuera de alcance: vista de la bandeja desde el API, webhook de Mailpit, IMAP/Gmail real,
+  reentrega automática de `NotifyFailed` (sigue el botón Reintentar).
+
+## Phase 1: Mover el buzón a Inbox sin cambiar el comportamiento
+Status: Complete
+
+- [x] Crear `src/external/HitlSendReply.Inbox` (Web SDK, ServiceDefaults) y agregarlo a `HitlSendReply.slnx`
+- [x] Mover los contratos del buzón de `Web.Client/Mailbox/MailboxContracts.cs` a `HitlSendReply.Contracts/Mailbox/` (namespace `HitlSendReply.Contracts.Mailbox`); `Web.Client` los usa desde ahí
+- [x] Mover `Web/Mailbox/*` (DbContext, entidades, `MailboxService`, `PendingReplyTracker`, `RunStatusReader`, notificador del webhook, `DemoMailboxSeeder`, `MailboxEndpoints`) a `Inbox/Mailbox/` y `Inbox/Seeding/`
+- [x] `MailboxDbContext` contra la base `inbox`, migraciones regeneradas (una inicial); migrar al arrancar Inbox
+- [x] `Inbox/Program.cs`: registrar lo movido (DbContext, clientes tipados al API con la misma resiliencia del webhook, hosted services) y mapear `/mailbox/*`
+- [x] Web: quitar EF, Npgsql, migraciones y hosted services; agregar forwarder `/mailbox/{**catch-all}` a Inbox
+- [x] AppHost: `postgres.AddDatabase("inbox")`; recurso `inbox` con referencias a `inbox`, `api` (y `Mailbox:DemoSeed` como hoy); la Web referencia a `inbox` y `api`, ya no a la base
+- [x] Tests: `tests/HitlSendReply.Web.IntegrationTests/Mailbox/*` pasan a `tests/HitlSendReply.Inbox.IntegrationTests` (Testcontainers Postgres); el proyecto de la Web queda con lo que siga siendo de la Web o se elimina si queda vacío
+- [x] Commit `refactor(hitl-send-reply): el buzón simulado sale de la Web a un servicio Inbox`
+
+### Verification Plan
+- `dotnet build HitlSendReply.slnx` → 0 errores, 0 warnings
+- `dotnet test HitlSendReply.slnx` → todo verde; mismo número de tests (los del buzón, ahora en `Inbox.IntegrationTests`)
+- `grep -rn "EntityFrameworkCore\|Npgsql" src/frontend/web/HitlSendReply.Web/*.csproj` → sin resultados
+- AppHost arriba: `curl -s http://localhost:5090/mailbox/emails` → 200 con la página de correos (vía forwarder a Inbox); componer un correo por `POST /mailbox/emails` llega a `Sent` como antes
+
+### Phase Summary
+- `src/external/HitlSendReply.Inbox` (Web SDK; refs Contracts y ServiceDefaults; EF + Npgsql): `Mailbox/`
+  (lo que era `Web/Mailbox`, namespace `HitlSendReply.Inbox.Mailbox`) y `Seeding/DemoMailboxSeeder`.
+  Migración nueva `InitialInbox` (esquema `mailbox` dentro de la base `inbox`). Puertos locales 7100/5100.
+- AppHost: el recurso de la base se llama `inbox-db` (`AddDatabase("inbox-db", databaseName: "inbox")`)
+  porque Aspire no permite dos recursos `inbox`; Inbox usa la cadena `inbox-db`. `Mailbox__DemoSeed` va a Inbox.
+- Contratos del buzón en `HitlSendReply.Contracts/Mailbox` (namespace `HitlSendReply.Contracts.Mailbox`);
+  la clase estática `Mailbox` pasó a `SupportMailbox.Address` (evita el choque con el namespace).
+- Web: sin EF/Npgsql/hosted services; `MapForwarder("/mailbox/{**catch-all}", "https+http://inbox")`
+  (`Inbox:BaseUrl` en appsettings). Incluye `AddHttpClient<AgentApiClient>`/`<MailboxClient>` en `Web.Client`
+  (paquete `Microsoft.Extensions.Http`).
+- Tests: `Web.IntegrationTests` pasó a `tests/HitlSendReply.Inbox.IntegrationTests`; los tests de
+  `Senders` (lógica de la pantalla) a un proyecto nuevo `tests/HitlSendReply.Web.UnitTests`.
+- Verificado: build 0/0; 282 tests (280 pasan, 2 omitidos), igual que antes; EF/Npgsql fuera del csproj
+  de la Web; en vivo `GET /mailbox/emails` por la Web → 200 y un correo compuesto llegó a `Sent`, guardado
+  en la base `inbox`.
+- Pendiente fuera del código: en volúmenes de antes queda el esquema `mailbox` viejo en `hitl` (sin dueño).
+  Se borra con `docker volume rm hitl-send-reply-postgres` o `DROP SCHEMA mailbox CASCADE` en `hitl`;
+  documentarlo en la fase 4.
+
+## Phase 2: Ingreso por Mailpit (polling), componer por SMTP y seeder por SMTP
+Status: Not started
+
+- [ ] `Inbox/Ingestion/IMailboxSource` (listar no leídos a `support@`, leer, marcar leído) y `MailpitMailboxSource` (cliente tipado a la API REST de Mailpit, URL por referencia de Aspire)
+- [ ] `InboundEmail` gana `MessageId` (índice único) y su migración
+- [ ] `MailboxPoller` (BackgroundService, `PeriodicTimer` con `Inbox:PollInterval`): por mensaje, si el `Message-ID` ya existe lo marca leído y sigue; si no, guarda y luego marca leído; después entrega al API (lo que hoy hace `SubmitAsync`)
+- [ ] `GET /mailbox/emails/by-message-id/{messageId}` en Inbox
+- [ ] Web: `POST /mailbox/emails` deja de reenviarse a Inbox; lo atiende la Web: SMTP a Mailpit con MailKit (`From` el cliente, `To` `support@example.com`, `Message-ID` generado), responde 202 con el `Message-ID`
+- [ ] `Inbox.razor` / `MailboxClient`: tras componer, esperar la fila por `Message-ID` (consultando cada 1 s, hasta 15 s) y seleccionarla
+- [ ] `DemoMailboxSeeder` manda por SMTP con `Date` atrasado; sigue reemplazando los demo anteriores
+- [ ] AppHost: `inbox` y `web` referencian a `mailpit`
+- [ ] Tests: poller con `IMailboxSource` falso (deduplica, ignora lo que no va a `support@`, no marca leído si el guardado falla, entrega al API); adaptador contra contenedor Mailpit (`axllent/mailpit`, `[DockerFact]`); componer en la Web contra Mailpit
+- [ ] Commit `feat(hitl-send-reply): el correo entra por Mailpit y un poller lo entrega al agente`
+
+### Verification Plan
+- `dotnet test HitlSendReply.slnx` → verde, con los tests nuevos del poller y del adaptador
+- AppHost arriba sin key: los correos demo aparecen en Mailpit (`/api/v1/search?query=to:support@example.com`) y en `GET /mailbox/emails`
+- `POST /mailbox/emails` en la Web → 202 con `messageId`; en ≤ 5 s `GET /mailbox/emails/by-message-id/{id}` → 200 y el correo avanza a `Sent`/`AwaitingReview`
+- Reiniciar Inbox no duplica correos (mismo conteo en `GET /mailbox/emails`)
+
+### Phase Summary
+_(write when phase completes)_
+
+## Phase 3: Reglas de arquitectura, smoke y prueba en vivo
+Status: Not started
+
+- [ ] `SolutionTests`: la Web no referencia EF Core ni Npgsql; ningún proyecto de `src/backend` referencia a Inbox; Inbox referencia solo `Contracts` y `ServiceDefaults` del repo
+- [ ] `tests/e2e/smoke.mjs`: componer por la Web, esperar por `Message-ID`, seguir el run hasta el correo de respuesta en Mailpit
+- [ ] Prueba en vivo con el modelo real (user secrets): correo EN y ES de clientes con ticket, uno sin ticket (Unmatched), uno con inyección (Blocked/humano)
+- [ ] Commit si hubo cambios `test(hitl-send-reply): ...`
+
+### Verification Plan
+- `dotnet test tests/HitlSendReply.ArchitectureTests` → verde
+- `MAILPIT_URL=<url> node tests/e2e/smoke.mjs` → `smoke: OK`
+- En vivo: cada correo termina en el estado esperado y la respuesta llega a Mailpit firmada en su idioma
+
+### Phase Summary
+_(write when phase completes)_
+
+## Phase 4: Documentación
+Status: Not started
+
+- [ ] ADR 0017: correo entrante por Polling Consumer + Idempotent Receiver + Channel Adapter; por qué polling y no webhook; por qué base propia; cómo se cambia Mailpit por IMAP/Gmail (otro `IMailboxSource`)
+- [ ] ADR 0015: el esquema `mailbox` sale de `hitl`; Inbox con base `inbox`
+- [ ] `docs/adr/README.md`, `docs/architecture/overview.md` (diagrama de procesos y layout), `README.md`, `docs/guides/run.md`, `docs/limits.md`
+- [ ] Regenerar `tests/last-run.txt` y conteos del README / `hitl-flow.md`
+- [ ] Completar Final Recap y Deployment Plan; commit `docs(hitl-send-reply): ...`
+
+### Verification Plan
+- `grep -rn "schema mailbox\|mailbox (Web)\|Web/Mailbox" README.md docs --include='*.md' | grep -v plans/` → solo menciones históricas
+- Todos los links relativos de los docs tocados resuelven
+- `dotnet build HitlSendReply.slnx` → 0/0
+
+### Phase Summary
+_(write when phase completes)_
+
+## Final Recap
+_(write when all phases complete: summary of the entire piece of work)_
+
+## Deployment Plan
+_(write when all phases complete: step-by-step deployment instructions)_

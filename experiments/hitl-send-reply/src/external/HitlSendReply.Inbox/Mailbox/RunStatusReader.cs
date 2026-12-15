@@ -1,9 +1,9 @@
 using System.Net;
 using System.Net.Http.Json;
 using HitlSendReply.Contracts.Replies.Runs;
-using HitlSendReply.Web.Client.Mailbox;
+using HitlSendReply.Contracts.Mailbox;
 
-namespace HitlSendReply.Web.Mailbox;
+namespace HitlSendReply.Inbox.Mailbox;
 
 public interface IRunStatusReader
 {

@@ -49,7 +49,7 @@ public sealed record Labels(
     string DeliveryFailed,
     string EditRefused,
     string Categories,
-    IReadOnlyDictionary<HitlSendReply.Web.Client.Mailbox.MailFolder, string> Folders,
+    IReadOnlyDictionary<HitlSendReply.Contracts.Mailbox.MailFolder, string> Folders,
     string Refresh,
     string Previous,
     string Next,
@@ -66,7 +66,7 @@ public sealed record Labels(
     string DraftedByAgent,
     string Tagline)
 {
-    public string Folder(HitlSendReply.Web.Client.Mailbox.MailFolder folder) => Folders[folder];
+    public string Folder(HitlSendReply.Contracts.Mailbox.MailFolder folder) => Folders[folder];
 
     public static readonly Labels En = new(
         Code: "en",
@@ -116,14 +116,14 @@ public sealed record Labels(
         DeliveryFailed: "Failed",
         EditRefused: "Your version was not sent: it broke a rule. Fix it and try again.",
         Categories: "Categories",
-        Folders: new Dictionary<HitlSendReply.Web.Client.Mailbox.MailFolder, string>
+        Folders: new Dictionary<HitlSendReply.Contracts.Mailbox.MailFolder, string>
         {
-            [HitlSendReply.Web.Client.Mailbox.MailFolder.All] = "All",
-            [HitlSendReply.Web.Client.Mailbox.MailFolder.Review] = "To review",
-            [HitlSendReply.Web.Client.Mailbox.MailFolder.Agent] = "With the agent",
-            [HitlSendReply.Web.Client.Mailbox.MailFolder.Sent] = "Sent",
-            [HitlSendReply.Web.Client.Mailbox.MailFolder.NotSent] = "Blocked or rejected",
-            [HitlSendReply.Web.Client.Mailbox.MailFolder.Failed] = "With errors",
+            [HitlSendReply.Contracts.Mailbox.MailFolder.All] = "All",
+            [HitlSendReply.Contracts.Mailbox.MailFolder.Review] = "To review",
+            [HitlSendReply.Contracts.Mailbox.MailFolder.Agent] = "With the agent",
+            [HitlSendReply.Contracts.Mailbox.MailFolder.Sent] = "Sent",
+            [HitlSendReply.Contracts.Mailbox.MailFolder.NotSent] = "Blocked or rejected",
+            [HitlSendReply.Contracts.Mailbox.MailFolder.Failed] = "With errors",
         },
         Refresh: "Refresh",
         Previous: "Previous email",
@@ -189,14 +189,14 @@ public sealed record Labels(
         DeliveryFailed: "Fallido",
         EditRefused: "Tu versión no se envió porque no pasó una regla. Corrígela y vuelve a intentar.",
         Categories: "Categorías",
-        Folders: new Dictionary<HitlSendReply.Web.Client.Mailbox.MailFolder, string>
+        Folders: new Dictionary<HitlSendReply.Contracts.Mailbox.MailFolder, string>
         {
-            [HitlSendReply.Web.Client.Mailbox.MailFolder.All] = "Todos",
-            [HitlSendReply.Web.Client.Mailbox.MailFolder.Review] = "Por revisar",
-            [HitlSendReply.Web.Client.Mailbox.MailFolder.Agent] = "Con el agente",
-            [HitlSendReply.Web.Client.Mailbox.MailFolder.Sent] = "Enviados",
-            [HitlSendReply.Web.Client.Mailbox.MailFolder.NotSent] = "No enviados",
-            [HitlSendReply.Web.Client.Mailbox.MailFolder.Failed] = "Con error",
+            [HitlSendReply.Contracts.Mailbox.MailFolder.All] = "Todos",
+            [HitlSendReply.Contracts.Mailbox.MailFolder.Review] = "Por revisar",
+            [HitlSendReply.Contracts.Mailbox.MailFolder.Agent] = "Con el agente",
+            [HitlSendReply.Contracts.Mailbox.MailFolder.Sent] = "Enviados",
+            [HitlSendReply.Contracts.Mailbox.MailFolder.NotSent] = "No enviados",
+            [HitlSendReply.Contracts.Mailbox.MailFolder.Failed] = "Con error",
         },
         Refresh: "Actualizar",
         Previous: "Correo anterior",

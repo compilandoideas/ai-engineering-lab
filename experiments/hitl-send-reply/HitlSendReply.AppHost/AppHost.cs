@@ -10,9 +10,11 @@ if (!string.IsNullOrWhiteSpace(registry))
     postgres.WithImageRegistry(registry);
 }
 
-// One database for the whole app, one schema per owner: mailbox (Web), replies, notifications and
-// wolverine (messaging). Each owner migrates its own schema on start.
+// One database for the product, one schema per owner: replies, notifications and wolverine
+// (messaging). The Inbox service, the simulated email provider, has a database of its own: it is
+// another system and shares nothing with the product. Each owner migrates its own tables on start.
 var database = postgres.AddDatabase("hitl");
+var inboxDatabase = postgres.AddDatabase("inbox-db", databaseName: "inbox");
 
 // Where replies are delivered: an SMTP server that keeps every email and shows it in its own UI.
 var mailpit = builder.AddMailPit("mailpit");
@@ -44,13 +46,22 @@ foreach (var setting in builder.Configuration.GetSection("Llm").GetChildren())
     }
 }
 
+// The simulated email provider: the support inbox, handed to the Agent API by its webhook.
 // Without a model key the demo inbox is seeded: replies are scripted, so it costs nothing.
-builder.AddProject<Projects.HitlSendReply_Web>("web")
+var inbox = builder.AddProject<Projects.HitlSendReply_Inbox>("inbox")
     .WithEnvironment("Mailbox__DemoSeed", liveModel ? "false" : "true")
+    .WithReference(inboxDatabase)
+    .WaitFor(inboxDatabase)
     .WithReference(api)
     .WaitFor(api)
-    .WithReference(database)
-    .WaitFor(database)
+    .WithHttpHealthCheck("/health");
+
+// The screens. No database: /api goes to the Agent API, /mailbox to the Inbox service.
+builder.AddProject<Projects.HitlSendReply_Web>("web")
+    .WithReference(api)
+    .WaitFor(api)
+    .WithReference(inbox)
+    .WaitFor(inbox)
     .WithExternalHttpEndpoints()
     .WithHttpHealthCheck("/health");
 
