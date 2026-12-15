@@ -53,7 +53,7 @@ public class JudgeQualityTests(ITestOutputHelper output)
 
     /// <summary>
     /// The same settings the app uses: the key stored once in the AppHost's user secrets
-    /// (Parameters:openai-api-key), then the "Llm" section and OPENAI_API_KEY from the environment (CI).
+    /// (Parameters:openai-api-key), then the "Llm" section and OPENAI_API_KEY from the environment.
     /// </summary>
     private static LlmSettings Settings()
     {
@@ -93,7 +93,7 @@ public class JudgeQualityTests(ITestOutputHelper output)
         return reports;
     }
 
-    /// <summary>The full report goes to tests/HitlSendReply.Modules.Replies.Evals/results/ (a CI artifact) and the table to the GitHub job summary.</summary>
+    /// <summary>The full report goes to tests/HitlSendReply.Modules.Replies.Evals/results/ (ignored by git).</summary>
     private static async Task WriteAsync(EvaluationReport evaluation, string set, GateResult? gate)
     {
         Directory.CreateDirectory(EvalPaths.Results);
@@ -101,10 +101,5 @@ public class JudgeQualityTests(ITestOutputHelper output)
         var file = Path.Combine(EvalPaths.Results,
             string.Create(CultureInfo.InvariantCulture, $"{evaluation.At:yyyyMMdd-HHmmss}-{set}-{model}.json"));
         await File.WriteAllTextAsync(file, JsonSerializer.Serialize(new { evaluation, gate }, Evaluator.Json));
-
-        if (gate is not null && Environment.GetEnvironmentVariable("GITHUB_STEP_SUMMARY") is { Length: > 0 } summary)
-        {
-            await File.AppendAllTextAsync(summary, gate.ToMarkdown() + Environment.NewLine);
-        }
     }
 }
