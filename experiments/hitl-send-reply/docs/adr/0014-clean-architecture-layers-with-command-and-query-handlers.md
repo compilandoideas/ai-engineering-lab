@@ -11,7 +11,7 @@ HitlSendReply.Api  host: composition only (Program.cs), OpenAPI at runtime
   ├─► HitlSendReply.Common.Infrastructure            the event bus between modules
   ├─► HitlSendReply.Modules.Replies.Presentation    minimal API endpoints, one IEndpoint per use case
   │     └─► HitlSendReply.Modules.Replies.Application
-  └─► HitlSendReply.Modules.Replies.Infrastructure  MAF agent and runner, LLM judges, model client, in-memory stores, scripted demo
+  └─► HitlSendReply.Modules.Replies.Infrastructure  MAF agent and runner, LLM judges, model client, EF Core stores (in-memory without a database), scripted demo
         └─► HitlSendReply.Modules.Replies.Application  one folder per use case, policy orchestration, review, ports
               ├─► HitlSendReply.Modules.Replies.IntegrationEvents  what the module tells other modules; plain data
               └─► HitlSendReply.Modules.Replies.Domain  the Run and Ticket aggregates, value objects, domain
@@ -22,7 +22,9 @@ Each module layer references the common layer of the same name (HitlSendReply.Co
 .Application, .Presentation): the DDD base types and Result/Error; the handler interfaces, the
 decorators, the domain event dispatcher and the event bus contracts; IEndpoint and Result →
 ProblemDetails. The host references HitlSendReply.Common.Infrastructure, the event bus on Wolverine;
-a module's Infrastructure uses its outbox when it saves. Common never references a module.
+a module's Infrastructure uses its outbox when it saves. Common never references a module. The
+Notifications module has the same five projects. Where the data lives and how events travel:
+[0015](0015-postgres-schema-per-module.md) and [0016](0016-wolverine-for-module-messaging.md).
 
 - Each use case is a command or a query with its handler (`ICommand`/`ICommandHandler`,
   `IQuery`/`IQueryHandler`) and returns `Result`/`Result<T>` with a typed `Error`. Expected refusals
@@ -42,8 +44,8 @@ a module's Infrastructure uses its outbox when it saves. Common never references
   `PublishPolicy` is a domain service with its interface (`IPublishPolicy`), like `FollowerService`
   in the reference course: it loads the ticket and history through domain ports (`ITicketRepository`,
   `IReplyGateway`, `IReviewHistory`, `IReplyJudge`), applies the rules and asks the judge, and has no
-  effects. The handlers do the effects (audit, ledger, send). The approval ledger is a store: a port (`IApprovalLedger`) with an
-  in-memory adapter.
+  effects. The handlers do the effects (audit, ledger, send). The approval ledger is a store: a port (`IApprovalLedger`) with a
+  Postgres adapter and an in-memory one for tests.
 - The domain holds aggregates, entities and value objects, on the base types in
   `Common.Domain` (`AggregateRoot<TId>`, `Entity<TId>`, `ValueObject`, domain events), as in the
   reference codebase. `Ticket` is the aggregate root and `Order` its entity; the policy's inputs and
@@ -73,8 +75,8 @@ a module's Infrastructure uses its outbox when it saves. Common never references
   runs, audit, approvals) stay in `Application/Abstractions`. What a process holds
   while it drives a run (the agent session, the paused agent run, the gate that serializes start and
   resume) is not part of the aggregate: Application reads it through `IActiveRuns`, keyed by run id,
-  and Infrastructure keeps it in memory (`InMemoryActiveRuns`); the inbound email log works the same way
-  (`IInboundEmailLog`). Application holds ports and use cases, never state. A run in the repository
+  and Infrastructure keeps it in memory (`InMemoryActiveRuns`). The inbound email log is also a port
+  only Application uses (`IInboundEmailLog`), kept in Postgres. Application holds ports and use cases, never state. A run in the repository
   with no active session answers `Runs.NotActive` (409).
 - Every handler registers itself (assembly scan) and gets the decorators, the publishing ones
   included. A run stays isolated with one DI scope per run (`DependencyInjection.AddRunScope`): its tickets,
@@ -134,7 +136,7 @@ no adapter, no ASP.NET Core and no model framework; Presentation references Appl
 adapter; Infrastructure references no endpoint and no host; IntegrationEvents references only the common
 application. `SolutionTests` checks the rules between projects. A guard test checks the rule is not
 vacuous (the agent adapter does depend on MAF). `RunTests` covers the run aggregate (which reviews it
-takes, one ReplySent per delivery, the verdict events) and `DomainEventRegistrationTests` that the host
+takes, one ReplySent per delivery, the delivery status each report leaves) and `DomainEventRegistrationTests` that the host
 finds a handler for each event; `IntegrationEventTests` that a delivery reaches a handler in another
 assembly as `ReplySentIntegrationEvent`, and `InactiveRunTests` the 409 for a run without its session.
 The full suite and the browser smoke pass on the

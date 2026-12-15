@@ -9,7 +9,7 @@ because the AppHost starts Postgres in a container. Node.js only for the smoke t
 brew install --cask dotnet-sdk        # or the installer from https://dotnet.microsoft.com/download
 dotnet --version                      # 10.x
 git clone <this repo> && cd ai-engineering-lab/experiments/hitl-send-reply
-dotnet test                           # the Mailbox tests start Postgres with Testcontainers (Docker)
+dotnet test                           # the database tests start Postgres with Testcontainers (Docker)
 dotnet test tests/HitlSendReply.Modules.Replies.UnitTests   # one project: unit, integration or architecture
 dotnet run --project HitlSendReply.AppHost   # dashboard URL with its login token is printed here
 ```
@@ -26,8 +26,8 @@ it also debugs Api and Web.
 If Docker Hub rate-limits image pulls, take Postgres from a mirror:
 `Postgres__Registry=mirror.gcr.io dotnet run --project HitlSendReply.AppHost`.
 
-Mailpit is the SMTP server replies will be delivered to; open its UI from the `mailpit` resource in
-the dashboard. Before the shared `hitl` database the inbox lived in a database of its own (`mailbox`):
+Mailpit is the SMTP server email replies are delivered to (it keeps them and delivers nothing); open
+its UI from the `mailpit` resource in the dashboard. Before the shared `hitl` database the inbox lived in a database of its own (`mailbox`):
 an old volume still holds it, unused. To start clean, stop the AppHost and run
 `docker volume rm hitl-send-reply-postgres`.
 

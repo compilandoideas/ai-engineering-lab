@@ -1,6 +1,6 @@
 # Architecture overview
 
-Three processes plus Postgres, started by Aspire (`HitlSendReply.AppHost`), one direction of dependency:
+Three processes plus Postgres and Mailpit, started by Aspire (`HitlSendReply.AppHost`), one direction of dependency:
 
 ```
 Browser (Blazor WebAssembly)            knows only the HTTP contract (Contracts)
@@ -12,8 +12,17 @@ Web server (HitlSendReply.Web)          serves the client; YARP forwards /api to
 Agent API (HitlSendReply.Api)  runs, reviews, catalog; OpenAPI at /openapi/v1.json
    │  in process
    ▼
-The system (HitlSendReply)              agent (MAF), publish policy, judge
+Replies module                          agent (MAF), publish policy, judge, runs
+   │  integration events (Wolverine: outbox and inbox in Postgres)
+   ▼  ▲
+Notifications module                    one delivery per sent email ── SMTP ──► Mailpit (keeps it, delivers nothing)
+
+Postgres, database "hitl": schema mailbox (Web), replies, notifications, wolverine (the event bus)
 ```
+
+Both modules run in the Agent API process and talk only through integration events. Storage:
+[ADR 0015](../adr/0015-postgres-schema-per-module.md); messaging:
+[ADR 0016](../adr/0016-wolverine-for-module-messaging.md).
 
 Inside one run (detail in [hitl-flow.md](hitl-flow.md)):
 
@@ -93,6 +102,39 @@ the API process; a queue is the next step when runs must survive a restart, and 
 
 ![Inbox with an email waiting for review](../images/inbox-awaiting-1440-light.png)
 
+## How a sent reply reaches the customer
+
+When `send_reply` goes through, the reply leaves the Replies module as an event and comes back as
+a delivery status:
+
+```
+Replies     Run.Advance records the sent reply (Queued) and raises ReplySentDomainEvent
+              │  RunRepository: one DbContext enrolled in Wolverine's outbox; dispatches the domain
+              │  events in that scope; ReplySentDomainEventHandler publishes ReplySentIntegrationEvent
+              │  (IEventBus); run and message commit together (SaveChangesAndFlushMessagesAsync)
+              ▼
+Wolverine   inbox, durable local queue; a handler that throws is retried after 0.5 s, 2 s, 5 s
+              ▼
+Notifications  ReplySentIntegrationEventHandler (Presentation/Deliveries), email channel only:
+              QueueDelivery: Delivery Queued, unique (run, ticket, text hash): a repeat finds it
+              SendDelivery:  SMTP (MailKit, STARTTLS unless it is Mailpit), from support@example.com,
+                             subject "Re: <subject of the email>"
+                             ok ──► Delivered            refused ──► attempt counted; the third ──► Failed
+              DeliveryRepository commits the delivery with EmailDelivered / EmailFailedIntegrationEvent
+              ▼
+Replies     Email{Delivered,Failed}IntegrationEventHandler (Presentation/Runs) ──► MarkDeliveryCommand:
+              waits for the run's gate if this process still drives it, then Run.RecordDelivery
+              (the first report stands) and saves; the run's sent replies live in replies.runs.sent (jsonb)
+              ▼
+Inbox       the sent reply shows a chip: Queued, Delivered or Failed (with the reason); MailReply reads
+            the run every second while an email is still Queued
+```
+
+The integration events are the only contact between the modules: Notifications references
+`Replies.IntegrationEvents`, and Replies references `Notifications.IntegrationEvents`. What can still
+go wrong (an email sent twice, a reply recorded before it is published) is in
+[limits.md](../limits.md).
+
 ## Layout
 
 ```
@@ -122,7 +164,7 @@ src/backend/modules/Replies/      the Replies module, one project per layer (Hit
                     decisions, judge signal, human verdict, fact check result)
   .Application/     no framework or model. One folder per aggregate and, inside, one folder per use case with
                     its command or query, validator and handler in separate files: Runs/ (ReceiveInboundEmail/,
-                    ReviewRun/, GetRun/ with RunDtoMappings, the hand-written
+                    ReviewRun/, MarkDelivery/ (records what Notifications reported), GetRun/ with RunDtoMappings, the hand-written
                     ToDto extensions as in Bkti; commands answer with no body),
                     each event handler with the use case that raises it (SendReply/ publishes
                     ReplySentIntegrationEvent),
@@ -135,17 +177,31 @@ src/backend/modules/Replies/      the Replies module, one project per layer (Hit
   .Infrastructure/  the adapters, one folder per concern as in Milan Jovanović's templates, each named like
                     the folder of the interface it implements (Application/Abstractions or Domain/Abstractions):
                     Agent/ (MAF agent, tools, resumable runner, ReplyGate: one decision per call), Approval/
-                    (ledger), Audit/, Judge/ (LLM judges), Gateway/ (reply gateway), Repositories/ (in-memory runs, tickets,
-                    review history; sample tickets), Runs/ (active runs, inbound email log), Sessions/ (Pipeline
+                    (ledger), Audit/, Judge/ (LLM judges), Gateway/ (reply gateway), Repositories/ (runs, tickets,
+                    review history; sample tickets; RunRepository saves through Wolverine's outbox), Database/
+                    (RepliesDbContext, schema "replies", one configuration per table, migrations; tickets seeded),
+                    Runs/ (active runs in memory, inbound email log), Sessions/ (Pipeline
                     opens one DI scope per run and wires the agent; RunContext; RunSessionFactory), Llm/ (model
                     settings), Scripted/ (no-key demo), and DependencyInjection.cs at the root
-                    (AddRepliesModule, AddRunScope)
+                    (AddRepliesModule: EF Core stores with the "hitl" database, in-memory ones without it;
+                    AddRunScope; PrepareRepliesDatabaseAsync). Each store has an in-memory twin for tests
   .Presentation/    one internal sealed IEndpoint per use case, in the same folder as in Application (as in
                     Evently; PresentationTests checks it): Runs/ReceiveInboundEmail, Runs/GetRun, Runs/ReviewRun,
                     Tickets/ListTickets; Tags, one per aggregate (Runs, Tickets). Handlers of other modules'
-                    integration events would go here too
+                    integration events, in the folder of the aggregate they act on: Runs/EmailDelivered- and
+                    EmailFailedIntegrationEventHandler (send MarkDelivery)
   .IntegrationEvents/ what the module tells other modules (ReplySentIntegrationEvent); plain data, the only
                     project of the module another module may reference
+src/backend/modules/Notifications/ the Notifications module, the same five projects (HitlSendReply.Modules.Notifications.<Layer>)
+  .Domain/          Deliveries/ (Delivery aggregate root: Queued, Delivered or Failed, attempts, last error; its
+                    events and errors), Abstractions/ (Repositories/ IDeliveryRepository, Gateway/ IEmailSender)
+  .Application/     Deliveries/ QueueDelivery/ (idempotent by run, ticket and text hash), SendDelivery/ (one attempt;
+                    the domain event handlers that publish EmailDelivered / EmailFailedIntegrationEvent)
+  .Infrastructure/  Database/ (NotificationsDbContext, schema "notifications", table deliveries, migrations),
+                    Repositories/ (DeliveryRepository through the outbox), Gateway/ (SmtpEmailSender on MailKit,
+                    SmtpOptions: STARTTLS by default, plain text only for Mailpit), DependencyInjection.cs
+  .Presentation/    Deliveries/ReplySentIntegrationEventHandler: queues the delivery, then sends it
+  .IntegrationEvents/ EmailDeliveredIntegrationEvent, EmailFailedIntegrationEvent
 src/shared/HitlSendReply.Contracts/  request and response records shared by the API and the UI, one folder per module
                                      (Replies/InboundEmails, Runs, Tickets), one type per file; references nothing
 src/frontend/web/HitlSendReply.Web/        serves the client, forwards /api with YARP (future BFF)
@@ -158,6 +214,11 @@ tests/HitlSendReply.Modules.Replies.IntegrationTests/  wired: the API through We
                                                        designed scenarios (Support/, EN and ES) on the agent pipeline with a
                                                        scripted model, domain and integration events
 tests/HitlSendReply.Modules.Replies.ArchitectureTests/ the dependency rule between the module's layers
+  (Replies.IntegrationTests/Database/)                 the stores, the outbox and the delivery reports against Postgres
+                                                       in Testcontainers
+tests/HitlSendReply.Modules.Notifications.{UnitTests,IntegrationTests,ArchitectureTests}/  the Delivery aggregate and its
+                                                       use cases; delivery end to end (Postgres, Wolverine, a fake mail
+                                                       server); the module's layers
 tests/HitlSendReply.Modules.Replies.Evals/             the judge through the full policy on its datasets/: deterministic tests
                                                        (scripted judge) and the quality gate (real model, blind set vs its
                                                        baseline.json, only with LAB_EVAL=1)
@@ -167,8 +228,8 @@ tests/HitlSendReply.ArchitectureTests/                 the rules between project
                                                        common never knows a module, the UI only through the contract
 tests/HitlSendReply.Web.IntegrationTests/              the simulated inbox against Postgres in Testcontainers (skipped, with
                                                        the reason, without Docker)
-HitlSendReply.AppHost/            Aspire: postgres (database "hitl": schema mailbox for web; replies,
-                                  notifications and wolverine to come), mailpit (SMTP + UI), api, web
+HitlSendReply.AppHost/            Aspire: postgres (database "hitl": schemas mailbox for web; replies,
+                                  notifications and wolverine for the api), mailpit (SMTP + UI), api, web
 HitlSendReply.ServiceDefaults/    telemetry, /health and /alive, service discovery, resilience
 tests/e2e/smoke.mjs               browser smoke test (Playwright), saves docs/images/
 tests/last-run.txt                the last full test run

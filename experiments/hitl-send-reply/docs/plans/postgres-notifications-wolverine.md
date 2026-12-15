@@ -192,24 +192,47 @@ _(cerrada 2026-12-15)_
 - Verificado: build 0/0; Replies arquitectura 17, unitarios 63, integración 99, Web 22, Evals 12+2 skip; solución 12; Notifications 11, 12, 4. Aspire: `replies.runs.sent` con `"Delivery": "Delivered"`, `wolverine_incoming_envelopes` con `EmailDeliveredIntegrationEvent` en `Handled`; Mailpit con `Re: Damaged package …` de `support@example.com` a `li.wang@example.com`; `MAILPIT_URL=… node tests/e2e/smoke.mjs` → `smoke: OK` tres veces, las dos últimas ya con `openRow` (captura `inbox-sent` con el chip "Delivered"). Capturas restauradas; AppHost detenido y huérfanos muertos (hizo falta `pkill -9`: con SIGTERM seguían vivos).
 
 ## Phase 6: Documentación
-Status: Not started
+Status: Complete
 
-- [ ] ADR nueva `docs/adr/0015-postgres-schema-per-module.md` (una base, schemas, migraciones por módulo, tickets sembrados, alcance por run).
-- [ ] ADR nueva `docs/adr/0016-wolverine-for-module-messaging.md` (por qué Wolverine y no MassTransit v9, outbox propio, Hangfire o workflows; qué reemplaza).
-- [ ] `docs/architecture/overview.md`: diagrama con Notifications, Mailpit, flujo ReplySent → Delivery → EmailDelivered.
-- [ ] `docs/limits.md`: quitar "in-memory stores", agregar lo que sigue en memoria (runs activos) y que el alcance es por run.
-- [ ] README del experimento: cómo ver los correos en Mailpit, cómo resetear la base.
-- [ ] ADR 0014: actualizar mención a "no hay outbox ni inbox".
+- [x] ADR nueva `docs/adr/0015-postgres-schema-per-module.md` (una base, schemas, migraciones por módulo, tickets sembrados, alcance por run).
+- [x] ADR nueva `docs/adr/0016-wolverine-for-module-messaging.md` (por qué Wolverine y no MassTransit v9, outbox propio, Hangfire o workflows; qué reemplaza).
+- [x] `docs/architecture/overview.md`: diagrama con Notifications, Mailpit, flujo ReplySent → Delivery → EmailDelivered.
+- [x] `docs/limits.md`: quitar "in-memory stores", agregar lo que sigue en memoria (runs activos) y que el alcance es por run.
+- [x] README del experimento: cómo ver los correos en Mailpit, cómo resetear la base.
+- [x] ADR 0014: actualizar mención a "no hay outbox ni inbox".
 
 ### Verification Plan
 - `grep -rn "InProcessEventBus\|In-memory stores" docs README.md` → sin resultados obsoletos.
 - Links relativos de los docs nuevos resuelven (`ls` de cada ruta citada).
 
 ### Phase Summary
-_(write when phase completes)_
+_(cerrada 2026-12-15)_
+- ADR nuevas en inglés, con el formato de las existentes (Status, Decision, Alternatives discarded and why, Evidence) y en la tabla de `docs/adr/README.md`:
+  - `0015-postgres-schema-per-module.md`: base `hitl`, tabla de schemas (`mailbox`, `replies`, `notifications`, `wolverine`) con sus tablas reales (en `replies`: `runs`, `sent_replies`, `approvals`, `rejections`, `audit_entries`, `tickets` con `Order` owned, `inbound_emails`), cada dueño migra su schema y guarda su historial ahí; Wolverine crea el suyo al arrancar; `IDbContextFactory` por operación sin `IUnitOfWork`; tickets sembrados con clave (language, id); alcance por run; `runs.sent` en jsonb con el estado de entrega; sesiones MAF en memoria y runs huérfanos `Failed` al arrancar; adapters en memoria sin connection string.
+  - `0016-wolverine-for-module-messaging.md`: Wolverine 7.1.1 oculto tras `IEventBus` / `IIntegrationEventHandler<T>` (`WolverineEventBus` + `IntegrationEventMessageHandler<T>` + `AddInfrastructure`), handlers en la carpeta del agregado en Presentation, repositorios que despachan dentro del outbox, un solo salto (traducción a evento de integración antes del outbox, contraste con Evently y `PublishDomainEventsFromEntityFrameworkCore`), flujo ReplySent → Delivery → EmailDelivered/EmailFailed → MarkDelivery con el gate, reintentos genéricos 0,5/2/5 s y `Failed` al tercer intento, STARTTLS por defecto. Alternativas: MassTransit v9, outbox propio + Quartz, Hangfire, motor de workflows, `InProcessEventBus`, Wolverine como mediador.
+- `docs/architecture/overview.md`: diagrama de procesos con Replies ↔ Notifications (Wolverine), Mailpit y los schemas de `hitl`; sección nueva "How a sent reply reaches the customer" con el flujo completo hasta el chip de la bandeja; Layout con `MarkDelivery/`, `Database/`, los handlers de integración en `Runs/`, el módulo Notifications, sus tests y la AppHost sin "to come".
+- `docs/limits.md`: la viñeta de almacenamiento ahora en negrita ("What is saved and what is not"), enlaza ADR 0015 y nombra lo que sigue en memoria (sesión del agente, run pausado, gate); viñeta nueva "Everything counts per run". "In-memory stores" ya no estaba (se quitó en la fase 2).
+- README: intro con la entrega por correo, párrafo de Mailpit (UI desde el dashboard, `MAILPIT_URL` del smoke, enlace a run.md), cómo resetear la base (`docker volume rm hitl-send-reply-postgres`), stack con Wolverine/MailKit/Mailpit, 16 ADR, carpetas y tests de Notifications. `docs/guides/run.md` ya cubría `MAILPIT_URL` y el volumen: solo se corrigió "will be delivered" y el comentario de `dotnet test`.
+- ADR 0014: ya no decía "no hay outbox ni inbox" (se corrigió en la fase 3); se ajustó lo que quedaba viejo: diagrama ("EF Core stores (in-memory without a database)"), ledger con adaptador Postgres, el log de emails entrantes en Postgres, la Evidence sin "the verdict events" (borrados en la fase 2) y un enlace a 0015/0016 con la mención de Notifications.
+- `docs/architecture/hitl-flow.md`: los demos se recrean con ids nuevos porque las sesiones no sobreviven, no porque "the Agent API keeps runs in memory".
+- Verificado: `grep -rn "InProcessEventBus\|In-memory stores" docs README.md` solo encuentra las menciones históricas de las ADR 0015/0016 (qué reemplazaron y por qué se descartó), ninguna obsoleta; todos los links relativos de README, run.md, limits, overview, hitl-flow y ADR 0014–0016 resuelven (`[ -e ]` por cada uno); `dotnet build HitlSendReply.slnx` → 0 warnings, 0 errores. No se tocó código.
+- Pendiente (fuera de esta fase): el README dice "196 tests pass" y `tests/last-run.txt` es del 2026-12-13; según la fase 5 hoy son 254 (252 + 2 skip). Regenerar `last-run.txt` con `dotnet test` (Docker) y actualizar el conteo.
 
 ## Final Recap
-_(write when all phases complete: summary of the entire piece of work)_
+El experimento pasó de guardar todo en memoria a una app modular persistida y con entrega real:
+- **Fase 1:** Aspire con una base `hitl` y Mailpit; la Web en el schema `mailbox`.
+- **Fase 2:** Replies en Postgres (schema `replies`, EF Core, `IDbContextFactory` por operación, tickets sembrados, alcance por run, ports async); `GET /api/runs/{id}` sobrevive a reinicios; runs huérfanos `Failed` al arrancar; limpieza de `CheckEdit` y de eventos de dominio sin handler.
+- **Fase 3:** Wolverine 7.1.1 como bus entre módulos, oculto tras `IEventBus` / `IIntegrationEventHandler<T>`; outbox e inbox en el schema `wolverine`; el repositorio despacha los eventos de dominio dentro del outbox y el evento de integración se guarda en la misma transacción que el run (un salto).
+- **Fase 4:** módulo Notifications: agregado `Delivery`, entrega SMTP con MailKit (STARTTLS por defecto, texto plano solo para Mailpit), idempotente por (run, ticket, hash), 3 intentos con reintentos genéricos y dead letters.
+- **Fase 5:** el estado de entrega vuelve a Replies (`EmailDelivered` / `EmailFailed` → `MarkDelivery`, guardado en `replies.runs.sent`, el primer reporte gana, espera el gate del run activo) y la bandeja muestra En cola / Entregado / Fallido; el smoke lo verifica, también en Mailpit.
+- **Fase 6:** ADR 0015 y 0016, overview con el flujo de entrega, limits, README y ADR 0014 alineados con lo construido.
+Límites conocidos (en `docs/limits.md`): hueco entre `sent_replies` y el outbox, un correo puede salir dos veces, una sola instancia de API, dead letters sin replay, compilación de handlers en runtime.
 
 ## Deployment Plan
-_(write when all phases complete: step-by-step deployment instructions)_
+Es un experimento local (Aspire), sin ambiente desplegado. Para llevar una máquina con una versión anterior a esta:
+1. `git pull` y `dotnet build HitlSendReply.slnx` → 0/0.
+2. Con el AppHost detenido, `docker volume rm hitl-send-reply-postgres` si el volumen viene de antes de la fase 1 (la base `mailbox` antigua queda sin uso) o si se quiere partir limpio. Matar procesos huérfanos: `pkill -f "experiments/hitl-send-reply/src/frontend"`.
+3. `dotnet run --project HitlSendReply.AppHost` (Docker). Al arrancar, la Web migra `mailbox`, la API migra `replies` y `notifications` y Wolverine crea `wolverine`; no hay pasos manuales de migración.
+4. Comprobar: `/health` 200 en API y Web; abrir Mailpit desde el dashboard; aprobar una respuesta y ver el chip "Delivered".
+5. Smoke: `MAILPIT_URL=http://localhost:<puerto mailpit> node tests/e2e/smoke.mjs` → `smoke: OK`; restaurar capturas con `git checkout -- docs/images` si no se quieren actualizar.
+Si algún día se despliega fuera de Aspire: configurar la sección `Smtp` (host, puerto, remitente; STARTTLS queda por defecto) en vez de la connection string `mailpit`, generar los handlers de Wolverine con `codegen write` y cargarlos estáticos, y mantener una sola instancia de la API (ver `docs/limits.md`).

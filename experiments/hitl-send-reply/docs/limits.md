@@ -13,11 +13,16 @@
   no model reads it: the reviewer answers for it.
 - **The judge can be wrong both ways.** A false negative only ships if every verifiable check also
   passed.
-- Runs, approvals, rejections, audit and sent replies are saved in Postgres (schema `replies`). The
-  Notifications module emails each sent reply over SMTP (Mailpit in Aspire, which keeps every email
-  and delivers none) and keeps its deliveries in schema `notifications`. Agent sessions live in the API's memory:
-  a run still open when the API restarts is closed as failed, and one API instance is assumed. No auth
-  (see decision 11). Not production code.
+- **What is saved and what is not.** Runs, approvals, rejections, audit and sent replies are saved
+  in Postgres (schema `replies`); the Notifications module emails each sent reply over SMTP (Mailpit
+  in Aspire, which keeps every email and delivers none) and keeps its deliveries in schema
+  `notifications` ([ADR 0015](adr/0015-postgres-schema-per-module.md)). What a process holds while it
+  drives a run (the agent session, the paused agent run, the run's gate) stays in the API's memory:
+  a run still open when the API restarts is closed as failed, and one API instance is assumed. No
+  auth (see decision 11). Not production code.
+- **Everything counts per run.** Idempotency is (run, ticket, text hash): the same text is sent once
+  per run, and a duplicate or a prior rejection is looked up within the run. Two runs on the same
+  ticket do not see each other's replies; counting per ticket across runs is not done.
 - **A reply is recorded before it is published.** The reply gateway writes `sent_replies` when the
   agent's send goes through; `ReplySentIntegrationEvent` leaves with the run, through Wolverine's
   outbox, when the run is saved at the end of that agent turn. If the API dies in between, the reply
