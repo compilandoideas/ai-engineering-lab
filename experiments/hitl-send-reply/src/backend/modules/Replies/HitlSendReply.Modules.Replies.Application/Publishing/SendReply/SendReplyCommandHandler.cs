@@ -5,7 +5,7 @@ using HitlSendReply.Modules.Replies.Application.Abstractions.Audit;
 using HitlSendReply.Modules.Replies.Domain.Publishing;
 using HitlSendReply.Modules.Replies.Domain.Tickets;
 using HitlSendReply.Modules.Replies.Domain.Abstractions.Repositories;
-using HitlSendReply.Modules.Replies.Domain.Abstractions.Services;
+using HitlSendReply.Modules.Replies.Domain.Abstractions.Outbox;
 
 namespace HitlSendReply.Modules.Replies.Application.Publishing.SendReply;
 

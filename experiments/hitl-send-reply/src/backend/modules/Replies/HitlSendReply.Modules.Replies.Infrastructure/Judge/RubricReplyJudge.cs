@@ -2,10 +2,10 @@ using System.ComponentModel;
 using System.Globalization;
 using HitlSendReply.Modules.Replies.Domain.Publishing;
 using HitlSendReply.Modules.Replies.Domain.Tickets;
-using HitlSendReply.Modules.Replies.Domain.Abstractions.Services;
+using HitlSendReply.Modules.Replies.Domain.Abstractions.Judge;
 using Microsoft.Extensions.AI;
 
-namespace HitlSendReply.Modules.Replies.Infrastructure.Services;
+namespace HitlSendReply.Modules.Replies.Infrastructure.Judge;
 
 /// <summary>
 /// Rubric judge. The model does not answer "escalate yes/no": it checks each category of the

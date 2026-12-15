@@ -63,8 +63,11 @@ no module adapter needs it yet. Common never references a module.
   process (`IDomainEventDispatcher`). Their handlers log today; a notification would go there. The
   audit log stays as it is: it also records policy decisions and refusals, which change no state.
 - Domain declares its interfaces in `Domain/Abstractions`, like Application does: `Repositories/`
-  (`IRunRepository`, `ITicketRepository`, `ITicketDirectory`, `IReviewHistory`) and `Services/`
-  (`IPublishPolicy`, `IOutbox`, `IReplyJudge`), with in-memory and model adapters in Infrastructure.
+  (`IRunRepository`, `ITicketRepository`, `ITicketDirectory`, `IReviewHistory`), `Outbox/` (`IOutbox`),
+  `Judge/` (`IReplyJudge`) and `Services/` (`IPublishPolicy`, `ITicketMatcher`). One rule across the
+  layers: an implementation sits in a folder named like its interface's folder (`Infrastructure/Outbox`
+  for `Abstractions/Outbox`, `Domain/Services` for `Abstractions/Services`, `Infrastructure/Approval` for
+  `Application/Abstractions/Approval`). Infrastructure registers everything in `DependencyInjection.cs`.
   The aggregate folders keep only the model. The ports only Application uses (agent, sessions, active
   runs, audit, approvals) stay in `Application/Abstractions`. What a process holds
   while it drives a run (the agent session, the paused agent run, the gate that serializes start and
@@ -73,7 +76,7 @@ no module adapter needs it yet. Common never references a module.
   (`IInboundEmailLog`). Application holds ports and use cases, never state. A run in the repository
   with no active session answers `Runs.NotActive` (409).
 - Every handler registers itself (assembly scan) and gets the decorators, the publishing ones
-  included. A run stays isolated with one DI scope per run (`Infrastructure/Extensions/RunScope.AddRunScope`): its tickets,
+  included. A run stays isolated with one DI scope per run (`DependencyInjection.AddRunScope`): its tickets,
   outbox, ledger, audit, review history and policy are scoped, and `Pipeline` opens the scope, sets the
   run's language and judge (`RunContext`) and resolves the handlers from it. The memo that lets the
   framework ask twice about the same call without a second judge call is an agent concern and lives in

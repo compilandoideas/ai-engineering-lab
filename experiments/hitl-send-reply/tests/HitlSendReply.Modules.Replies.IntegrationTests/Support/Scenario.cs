@@ -1,6 +1,6 @@
 using HitlSendReply.Modules.Replies.Domain.Publishing;
 using HitlSendReply.Modules.Replies.Domain.Tickets;
-using HitlSendReply.Modules.Replies.Domain.Abstractions.Services;
+using HitlSendReply.Modules.Replies.Domain.Abstractions.Judge;
 
 
 namespace HitlSendReply.Modules.Replies.IntegrationTests.Support;

@@ -17,6 +17,7 @@ using HitlSendReply.Modules.Replies.IntegrationTests.Support;
 using HitlSendReply.Modules.Replies.Domain.Services;
 using HitlSendReply.Modules.Replies.Infrastructure.Repositories;
 using HitlSendReply.Modules.Replies.Infrastructure.Sessions;
+using HitlSendReply.Modules.Replies.Infrastructure.Runs;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
 using Xunit;

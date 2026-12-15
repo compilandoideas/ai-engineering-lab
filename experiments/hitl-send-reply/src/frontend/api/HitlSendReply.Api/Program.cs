@@ -3,7 +3,6 @@ using HitlSendReply.Common.Infrastructure;
 using HitlSendReply.Common.Presentation.Endpoints;
 using HitlSendReply.Common.Presentation.Exceptions;
 using HitlSendReply.Modules.Replies.Infrastructure;
-using HitlSendReply.Modules.Replies.Infrastructure.Extensions;
 using Scalar.AspNetCore;
 
 // Composition only: the common CQRS pipeline and event bus, then each module's use cases, adapters and endpoints.

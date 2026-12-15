@@ -2,9 +2,9 @@ using System.Collections.Concurrent;
 using HitlSendReply.Modules.Replies.Domain.Publishing;
 using HitlSendReply.Modules.Replies.Domain.Runs;
 using HitlSendReply.Modules.Replies.Domain.Tickets;
-using HitlSendReply.Modules.Replies.Domain.Abstractions.Services;
+using HitlSendReply.Modules.Replies.Domain.Abstractions.Outbox;
 
-namespace HitlSendReply.Modules.Replies.Infrastructure.Services;
+namespace HitlSendReply.Modules.Replies.Infrastructure.Outbox;
 
 /// <summary>
 /// Stand-in for the email gateway. Idempotent: the same (ticket, text hash) is delivered once.

@@ -111,8 +111,8 @@ src/backend/common/               what every module shares, one project per laye
 src/backend/modules/Replies/      the Replies module, one project per layer (HitlSendReply.Modules.Replies.<Layer>)
   .Domain/          no packages: aggregates, entities, value objects and domain events on Common.Domain.
                     Abstractions/ (the domain's interfaces: Repositories/ IRunRepository, ITicketRepository,
-                    ITicketDirectory, IReviewHistory; Services/ IPublishPolicy, ITicketMatcher, IOutbox,
-                    IReplyJudge), Services/ (the domain services: PublishPolicy, which applies the rules and
+                    ITicketDirectory, IReviewHistory; Outbox/ IOutbox; Judge/ IReplyJudge; Services/
+                    IPublishPolicy, ITicketMatcher), Services/ (the domain services: PublishPolicy, which applies the rules and
                     asks the judge; PublishRules and FactChecker, the deterministic rules, pure; TicketMatcher),
                     and one folder per aggregate with only the model (DomainModelTests checks it):
                     Runs/ (Run aggregate root: status, pending reviews, sent replies; RunErrors; events
@@ -129,13 +129,14 @@ src/backend/modules/Replies/      the Replies module, one project per layer (Hit
                     types it carries: Agent/, Sessions/, Runs/ (IActiveRuns, IInboundEmailLog), Audit/, Approval/;
                     the repositories and the policy's ports are in Domain). Only ports and use cases: no state,
                     no services
-  .Infrastructure/  the adapters, in broad technical folders (as in Bkti.Zigu): Repositories/ (everything that
-                    keeps data, in memory: runs, tickets, review history, approval ledger, active runs, inbound
-                    email log, audit log; sample tickets), Services/ (what sends or asks outside: outbox, LLM
-                    judges), Extensions/ (registration: RepliesModule.AddRepliesModule, RunScope.AddRunScope),
-                    Agent/ (MAF agent, tools, resumable runner, ReplyGate: one decision per call), Sessions/
-                    (Pipeline opens one DI scope per run and wires the agent; RunContext; RunSessionFactory),
-                    Llm/ (model settings), Scripted/ (no-key demo)
+  .Infrastructure/  the adapters, one folder per concern as in Milan Jovanović's templates, each named like
+                    the folder of the interface it implements (Application/Abstractions or Domain/Abstractions):
+                    Agent/ (MAF agent, tools, resumable runner, ReplyGate: one decision per call), Approval/
+                    (ledger), Audit/, Judge/ (LLM judges), Outbox/, Repositories/ (in-memory runs, tickets,
+                    review history; sample tickets), Runs/ (active runs, inbound email log), Sessions/ (Pipeline
+                    opens one DI scope per run and wires the agent; RunContext; RunSessionFactory), Llm/ (model
+                    settings), Scripted/ (no-key demo), and DependencyInjection.cs at the root
+                    (AddRepliesModule, AddRunScope)
   .Presentation/    one IEndpoint per use case, in the folder of its aggregate: InboundEmails/ReceiveInboundEmail,
                     Runs/GetRun, Runs/ReviewRun, Tickets/ListTickets; Tags (OpenAPI tags). Handlers of other
                     modules' integration events would go here too

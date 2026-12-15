@@ -6,7 +6,7 @@ using HitlSendReply.Modules.Replies.IntegrationTests.Fakes;
 using HitlSendReply.Modules.Replies.Domain.Services;
 using HitlSendReply.Modules.Replies.Infrastructure.Repositories;
 using HitlSendReply.Modules.Replies.Infrastructure.Sessions;
-using HitlSendReply.Modules.Replies.Infrastructure.Services;
+using HitlSendReply.Modules.Replies.Infrastructure.Outbox;
 using Xunit;
 
 namespace HitlSendReply.Modules.Replies.IntegrationTests.SendReply;

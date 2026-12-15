@@ -1,8 +1,7 @@
 using Microsoft.Extensions.AI;
 using HitlSendReply.Modules.Replies.Domain.Tickets;
-using HitlSendReply.Modules.Replies.Domain.Abstractions.Services;
 using HitlSendReply.Modules.Replies.Infrastructure.Repositories;
-using HitlSendReply.Modules.Replies.Infrastructure.Services;
+using HitlSendReply.Modules.Replies.Infrastructure.Judge;
 using Xunit;
 
 namespace HitlSendReply.Modules.Replies.UnitTests.Judge;

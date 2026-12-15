@@ -2,7 +2,7 @@ using HitlSendReply.Modules.Replies.Domain.Publishing;
 using HitlSendReply.Modules.Replies.Domain.Tickets;
 
 
-namespace HitlSendReply.Modules.Replies.Domain.Abstractions.Services;
+namespace HitlSendReply.Modules.Replies.Domain.Abstractions.Judge;
 
 /// <summary>
 /// Reviews a draft reply. Sees only the draft and the order facts, never the customer's message,
