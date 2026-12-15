@@ -10,9 +10,6 @@ using Microsoft.AspNetCore.Routing;
 
 namespace HitlSendReply.Modules.Replies.Presentation.Tickets;
 
-// Inside the namespace so it wins over HitlSendReply.Common.Presentation.Results.
-using Results = Microsoft.AspNetCore.Http.Results;
-
 /// <summary>The sample tickets, which the inbox offers as senders for a new email.</summary>
 internal sealed class ListTickets : IEndpoint
 {
@@ -28,6 +25,6 @@ internal sealed class ListTickets : IEndpoint
                 return result.Match(Results.Ok, ApiResults.Problem);
             })
             .WithName("ListTickets")
-            .WithTags(Tags.Catalog);
+            .WithTags(Tags.Tickets);
     }
 }

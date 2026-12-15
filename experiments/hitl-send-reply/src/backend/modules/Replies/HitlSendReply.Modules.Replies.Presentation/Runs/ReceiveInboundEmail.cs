@@ -8,10 +8,7 @@ using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
 
-namespace HitlSendReply.Modules.Replies.Presentation.InboundEmails;
-
-// Inside the namespace so it wins over HitlSendReply.Common.Presentation.Results.
-using Results = Microsoft.AspNetCore.Http.Results;
+namespace HitlSendReply.Modules.Replies.Presentation.Runs;
 
 /// <summary>
 /// The webhook an email provider calls when support receives an email. 202 when a run was registered
@@ -37,7 +34,7 @@ internal sealed class ReceiveInboundEmail : IEndpoint
                     ApiResults.Problem);
             })
             .WithName("ReceiveInboundEmail")
-            .WithTags(Tags.Inbound)
+            .WithTags(Tags.Runs)
             .Produces<InboundEmailResult>(StatusCodes.Status202Accepted)
             .Produces<InboundEmailResult>(StatusCodes.Status200OK)
             .ProducesProblem(StatusCodes.Status400BadRequest);

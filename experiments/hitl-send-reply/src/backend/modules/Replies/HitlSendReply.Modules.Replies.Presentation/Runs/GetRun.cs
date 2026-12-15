@@ -10,9 +10,6 @@ using Microsoft.AspNetCore.Routing;
 
 namespace HitlSendReply.Modules.Replies.Presentation.Runs;
 
-// Inside the namespace so it wins over HitlSendReply.Common.Presentation.Results.
-using Results = Microsoft.AspNetCore.Http.Results;
-
 /// <summary>A run: its status, its pending reviews and what it delivered.</summary>
 internal sealed class GetRun : IEndpoint
 {

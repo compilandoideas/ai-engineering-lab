@@ -1,5 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
-  <!-- Presentation: the minimal API endpoints (one IEndpoint per area) and Result to ProblemDetails.
+  <!-- Presentation: the minimal API endpoints (one IEndpoint per use case, in the folder of its
+       aggregate, as in Application) and Result to ProblemDetails.
        It sends commands and queries to Application and knows no adapter. -->
   <ItemGroup>
     <FrameworkReference Include="Microsoft.AspNetCore.App" />

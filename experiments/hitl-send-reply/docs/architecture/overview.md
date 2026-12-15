@@ -137,9 +137,10 @@ src/backend/modules/Replies/      the Replies module, one project per layer (Hit
                     opens one DI scope per run and wires the agent; RunContext; RunSessionFactory), Llm/ (model
                     settings), Scripted/ (no-key demo), and DependencyInjection.cs at the root
                     (AddRepliesModule, AddRunScope)
-  .Presentation/    one IEndpoint per use case, in the folder of its aggregate: InboundEmails/ReceiveInboundEmail,
-                    Runs/GetRun, Runs/ReviewRun, Tickets/ListTickets; Tags (OpenAPI tags). Handlers of other
-                    modules' integration events would go here too
+  .Presentation/    one internal sealed IEndpoint per use case, in the same folder as in Application (as in
+                    Evently; PresentationTests checks it): Runs/ReceiveInboundEmail, Runs/GetRun, Runs/ReviewRun,
+                    Tickets/ListTickets; Tags, one per aggregate (Runs, Tickets). Handlers of other modules'
+                    integration events would go here too
   .IntegrationEvents/ what the module tells other modules (ReplySentIntegrationEvent); plain data, the only
                     project of the module another module may reference
 src/shared/HitlSendReply.Contracts/  request and response records shared by the API and the UI, one folder per module

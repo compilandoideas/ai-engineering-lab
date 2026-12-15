@@ -10,9 +10,6 @@ using Microsoft.AspNetCore.Routing;
 
 namespace HitlSendReply.Modules.Replies.Presentation.Runs;
 
-// Inside the namespace so it wins over HitlSendReply.Common.Presentation.Results.
-using Results = Microsoft.AspNetCore.Http.Results;
-
 /// <summary>A person's verdict on one of the run's pending reviews: approve, reject or edit.</summary>
 internal sealed class ReviewRun : IEndpoint
 {
