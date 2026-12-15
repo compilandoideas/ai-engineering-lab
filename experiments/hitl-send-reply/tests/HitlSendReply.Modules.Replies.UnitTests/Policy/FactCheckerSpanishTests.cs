@@ -11,6 +11,7 @@ public class FactCheckerSpanishTests
 {
     private static readonly Order Shipped = SampleTickets.Get("T-1001", Language.Es).Order;     // #A-1042, 12/11 y 21/11, 129,90
     private static readonly Order Processing = SampleTickets.Get("T-1003", Language.Es).Order;  // #A-1103, ETA 28/11, 1.500,00
+    private static readonly Order Delivered = SampleTickets.Get("T-1002", Language.Es).Order;   // #A-1077, 3/11 y 7/11, 89,90
 
     [Theory]
     [InlineData("Según nuestro sistema, su pedido #A-1042 se despachó el 12 de noviembre.")]
@@ -19,6 +20,8 @@ public class FactCheckerSpanishTests
     [InlineData("El total de su pedido fue de $129,90.")]
     [InlineData("El total de su pedido fue de 129,90 USD.")]
     [InlineData("Gracias por su mensaje, quedó registrado en su ticket.")]
+    [InlineData("Su pedido A-1042 se despachó el 12 de noviembre.")]
+    [InlineData("El pedido número A-1042 fue despachado el 12 de noviembre.")]
     public void Verifica_cuando_cada_dato_coincide(string text) =>
         Assert.True(FactChecker.Check(text, Shipped, Language.Es).Verified);
 
@@ -32,6 +35,7 @@ public class FactCheckerSpanishTests
     [Theory]
     [InlineData("Su pedido #A-1042 se despachó el 14 de noviembre.", "does not match any date")]
     [InlineData("Su pedido #A-9999 se despachó el 12 de noviembre.", "does not match the ticket's order")]
+    [InlineData("Su pedido A-9999 se despachó el 12 de noviembre.", "Unverifiable number")]
     [InlineData("Le reembolsaremos $500.", "has no source")]
     [InlineData("Le reembolsaremos $1.500.", "has no source")] // 1500 ≠ 129,90
     [InlineData("Su pedido llegará mañana.", "cannot be verified")]
@@ -47,6 +51,17 @@ public class FactCheckerSpanishTests
 
         Assert.False(result.Verified);
         Assert.Contains(result.Issues, i => i.Contains(expectedIssue, StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void El_numero_de_pedido_sin_almohadilla_se_verifica_como_con_ella()
+    {
+        // Borrador real de gpt-4.1-mini (T-1002, 2026-12-15): sin "#" el 1077 quedaba como número suelto y escalaba.
+        const string draft = "Hola, su pedido con número A-1077 ya fue entregado. Fue enviado el 3 de noviembre de 2026 y la entrega estimada fue el 7 de noviembre de 2026. Gracias por su mensaje.";
+
+        var result = FactChecker.Check(draft, Delivered, Language.Es);
+
+        Assert.True(result.Verified, string.Join(" | ", result.Issues));
     }
 
     [Fact]

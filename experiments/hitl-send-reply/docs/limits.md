@@ -52,7 +52,7 @@ factual claim from the text and compares it with the ticket:
 
 | Claim | English | Spanish |
 |---|---|---|
-| Order id | `#A-1042` | `#A-1042` |
+| Order id | `#A-1042`, `order A-1042` | `#A-1042`, `pedido número A-1042` |
 | Dates | `November 12`, `Nov 12th, 2026`, `2026-11-12` | `12 de noviembre`, `12/11`, `2026-11-12` |
 | Amounts | `$129.90`, `1,500 USD` | `$1.500`, `$89,90`, `89,90 USD` |
 | Status | shipped, delivered, being processed, cancelled | se despachó, fue entregado, en preparación, cancelado |

@@ -30,6 +30,11 @@ public static class FactChecker
             }
         });
 
+        // Without "#", only the ticket's own order id counts as verified; any other id is left for the
+        // leftover-number check below, so it still escalates.
+        masked = ClaimPatterns.BareOrderId.Replace(masked, m =>
+            string.Equals(m.Groups["id"].Value, order.Id, StringComparison.OrdinalIgnoreCase) ? " " : m.Value);
+
         masked = Consume(masked, ClaimPatterns.IsoDate, m =>
             CheckDate(DateOnly.TryParseExact(m.Value, "yyyy-MM-dd", out var d) ? d : null, m.Value, order, issues));
 
