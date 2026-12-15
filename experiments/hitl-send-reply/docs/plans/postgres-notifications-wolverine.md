@@ -216,7 +216,7 @@ _(cerrada 2026-12-15)_
 - ADR 0014: ya no decía "no hay outbox ni inbox" (se corrigió en la fase 3); se ajustó lo que quedaba viejo: diagrama ("EF Core stores (in-memory without a database)"), ledger con adaptador Postgres, el log de emails entrantes en Postgres, la Evidence sin "the verdict events" (borrados en la fase 2) y un enlace a 0015/0016 con la mención de Notifications.
 - `docs/architecture/hitl-flow.md`: los demos se recrean con ids nuevos porque las sesiones no sobreviven, no porque "the Agent API keeps runs in memory".
 - Verificado: `grep -rn "InProcessEventBus\|In-memory stores" docs README.md` solo encuentra las menciones históricas de las ADR 0015/0016 (qué reemplazaron y por qué se descartó), ninguna obsoleta; todos los links relativos de README, run.md, limits, overview, hitl-flow y ADR 0014–0016 resuelven (`[ -e ]` por cada uno); `dotnet build HitlSendReply.slnx` → 0 warnings, 0 errores. No se tocó código.
-- Pendiente (fuera de esta fase): el README dice "196 tests pass" y `tests/last-run.txt` es del 2026-12-13; según la fase 5 hoy son 254 (252 + 2 skip). Regenerar `last-run.txt` con `dotnet test` (Docker) y actualizar el conteo.
+- `tests/last-run.txt` regenerado con `dotnet test HitlSendReply.slnx` (Docker): 254 tests, 252 pasan, 2 omitidos (gate del juez sin `LAB_EVAL=1`), 0 fallidos. README y `hitl-flow.md` dicen 252. Una línea `Passed` salió partida en el log de consola (stdout de otro proyecto en paralelo) y se armó a mano en el archivo.
 
 ## Final Recap
 El experimento pasó de guardar todo en memoria a una app modular persistida y con entrega real:
