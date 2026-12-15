@@ -2,14 +2,14 @@ using System.Collections.Concurrent;
 using HitlSendReply.Modules.Replies.Domain.Publishing;
 using HitlSendReply.Modules.Replies.Domain.Runs;
 using HitlSendReply.Modules.Replies.Domain.Tickets;
-using HitlSendReply.Modules.Replies.Domain.Abstractions.Outbox;
+using HitlSendReply.Modules.Replies.Domain.Abstractions.Gateway;
 
-namespace HitlSendReply.Modules.Replies.Infrastructure.Outbox;
+namespace HitlSendReply.Modules.Replies.Infrastructure.Gateway;
 
 /// <summary>
 /// Stand-in for the email gateway. Idempotent: the same (ticket, text hash) is delivered once.
 /// </summary>
-public sealed class InMemoryOutbox(TimeProvider clock) : IOutbox
+public sealed class InMemoryReplyGateway(TimeProvider clock) : IReplyGateway
 {
     private readonly ConcurrentDictionary<ReplyKey, SentReply> _sent = new();
 

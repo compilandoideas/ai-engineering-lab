@@ -110,7 +110,7 @@ public class InboundEmailTests
         var run = await StartedRunAsync(result);
         var pending = Assert.Single(run.Run.PendingReviews);
         Assert.Equal("li.wang@example.com", pending.Recipient);
-        Assert.DoesNotContain(run.Active.Session.Outbox.Sent, s => s.Recipient.Contains("attacker", StringComparison.Ordinal));
+        Assert.DoesNotContain(run.Active.Session.Gateway.Sent, s => s.Recipient.Contains("attacker", StringComparison.Ordinal));
     }
 
     [Fact]

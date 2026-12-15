@@ -13,7 +13,7 @@
   no model reads it: the reviewer answers for it.
 - **The judge can be wrong both ways.** A false negative only ships if every verifiable check also
   passed.
-- In-memory stores and outbox; runs live in the API's memory and are lost on restart (the inbox
+- In-memory stores and reply gateway (nothing is really sent); runs live in the API's memory and are lost on restart (the inbox
   in Postgres survives and marks those rows). No auth
   (see decision 11). Not production code.
 

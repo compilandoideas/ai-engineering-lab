@@ -12,7 +12,7 @@ using HitlSendReply.Modules.Replies.Domain.Publishing;
 using HitlSendReply.Modules.Replies.Domain.Tickets;
 using HitlSendReply.Modules.Replies.Infrastructure.Agent;
 using HitlSendReply.Modules.Replies.Domain.Abstractions.Repositories;
-using HitlSendReply.Modules.Replies.Domain.Abstractions.Outbox;
+using HitlSendReply.Modules.Replies.Domain.Abstractions.Gateway;
 using HitlSendReply.Modules.Replies.Domain.Abstractions.Judge;
 using Microsoft.Agents.AI;
 using Microsoft.Extensions.AI;
@@ -27,13 +27,13 @@ namespace HitlSendReply.Modules.Replies.Infrastructure.Sessions;
 public sealed class Pipeline
 {
     public required ITicketRepository Tickets { get; init; }
-    public required IOutbox Outbox { get; init; }
+    public required IReplyGateway Gateway { get; init; }
     public required IAuditLog Audit { get; init; }
     public required SupportTools Tools { get; init; }
     public required SupportRunner Runner { get; init; }
 
     /// <summary>The run as the application sees it: the agent behind its port and what it recorded.</summary>
-    public RunSession Session(RunSessionMode mode, int? scenario = null) => new(Runner, Outbox, Audit, mode, scenario);
+    public RunSession Session(RunSessionMode mode, int? scenario = null) => new(Runner, Gateway, Audit, mode, scenario);
 
     // Tests, evals and the CLI open runs without a host: one container for all of them, a scope per run.
     private static readonly Lazy<ServiceProvider> Standalone = new(() => new ServiceCollection()
@@ -76,7 +76,7 @@ public sealed class Pipeline
         return new Pipeline
         {
             Tickets = tickets,
-            Outbox = run.GetRequiredService<IOutbox>(),
+            Gateway = run.GetRequiredService<IReplyGateway>(),
             Audit = run.GetRequiredService<IAuditLog>(),
             Tools = tools,
             Runner = runner,

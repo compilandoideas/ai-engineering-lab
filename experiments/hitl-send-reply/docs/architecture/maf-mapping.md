@@ -18,7 +18,7 @@ Microsoft Agent Framework appears in exactly one of them:
 ```
 HitlSendReply.Api (host) ──► Presentation (endpoints) ──► Application ──► Domain
                        └───► Infrastructure ────────────────┘
-                             Agent/ (MAF), Judge/ (LLM), Llm/, Outbox/, Repositories/, Sessions/, Scripted/, ...
+                             Agent/ (MAF), Judge/ (LLM), Llm/, Gateway/, Repositories/, Sessions/, Scripted/, ...
 ```
 
 - Domain and Application decide everything that matters (block, human, auto-send, who authorized

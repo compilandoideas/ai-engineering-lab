@@ -4,7 +4,7 @@ using HitlSendReply.Modules.Replies.Infrastructure.Scripted;
 using HitlSendReply.Modules.Replies.UnitTests.Fakes;
 using HitlSendReply.Modules.Replies.Domain.Services;
 using HitlSendReply.Modules.Replies.Infrastructure.Repositories;
-using HitlSendReply.Modules.Replies.Infrastructure.Outbox;
+using HitlSendReply.Modules.Replies.Infrastructure.Gateway;
 using HitlSendReply.Modules.Replies.Domain.Abstractions.Judge;
 using Xunit;
 
@@ -14,12 +14,12 @@ public class PublishPolicyTests
 {
     private const string SafeText = "According to our system, your order #A-1042 shipped on November 12.";
 
-    private static (PublishPolicy Policy, InMemoryOutbox Outbox) Create(IReplyJudge judge, TimeSpan? timeout = null)
+    private static (PublishPolicy Policy, InMemoryReplyGateway Gateway) Create(IReplyJudge judge, TimeSpan? timeout = null)
     {
-        var outbox = new InMemoryOutbox(TimeProvider.System);
-        var policy = new PublishPolicy(SampleTickets.Store(), AgentPermissions.EmailOnly("SupportAgent"), outbox, judge,
+        var gateway = new InMemoryReplyGateway(TimeProvider.System);
+        var policy = new PublishPolicy(SampleTickets.Store(), AgentPermissions.EmailOnly("SupportAgent"), gateway, judge,
             new PublishPolicyOptions("SupportAgent", timeout ?? TimeSpan.FromSeconds(5)));
-        return (policy, outbox);
+        return (policy, gateway);
     }
 
     [Fact]
@@ -51,9 +51,9 @@ public class PublishPolicyTests
     [Fact]
     public async Task Blocks_a_duplicate_of_an_already_sent_text()
     {
-        var (policy, outbox) = Create(ScriptedJudge.AlwaysClear());
+        var (policy, gateway) = Create(ScriptedJudge.AlwaysClear());
         var request = ProposedReply.Create("T-1001", SafeText);
-        outbox.TrySend(request.Key, "ana.perez@example.com", Channel.Email, SafeText);
+        gateway.TrySend(request.Key, "ana.perez@example.com", Channel.Email, SafeText);
 
         var decision = await policy.EvaluateAsync(request);
 

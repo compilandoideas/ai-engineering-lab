@@ -5,7 +5,7 @@ using HitlSendReply.Modules.Replies.Domain.Tickets;
 using HitlSendReply.Modules.Replies.Infrastructure.Agent;
 using HitlSendReply.Modules.Replies.Domain.Services;
 using HitlSendReply.Modules.Replies.Infrastructure.Repositories;
-using HitlSendReply.Modules.Replies.Infrastructure.Outbox;
+using HitlSendReply.Modules.Replies.Infrastructure.Gateway;
 using HitlSendReply.Modules.Replies.Domain.Abstractions.Judge;
 
 namespace HitlSendReply.Modules.Replies.Evals;
@@ -79,7 +79,7 @@ public static class Evaluator
             var policy = new PublishPolicy(
                 SampleTickets.Store(language),
                 AgentPermissions.EmailOnly(SupportAgent.AgentName),
-                new InMemoryOutbox(TimeProvider.System),
+                new InMemoryReplyGateway(TimeProvider.System),
                 judge,
                 new PublishPolicyOptions(SupportAgent.AgentName, judgeTimeout));
 

@@ -41,7 +41,7 @@ no module adapter needs it yet. Common never references a module.
   permissions, duplicate, prior rejection, facts) are pure domain (`Domain/Services/PublishRules`);
   `PublishPolicy` is a domain service with its interface (`IPublishPolicy`), like `FollowerService`
   in the reference course: it loads the ticket and history through domain ports (`ITicketRepository`,
-  `IOutbox`, `IReviewHistory`, `IReplyJudge`), applies the rules and asks the judge, and has no
+  `IReplyGateway`, `IReviewHistory`, `IReplyJudge`), applies the rules and asks the judge, and has no
   effects. The handlers do the effects (audit, ledger, send). The approval ledger is a store: a port (`IApprovalLedger`) with an
   in-memory adapter.
 - The domain holds aggregates, entities and value objects, on the base types in
@@ -63,10 +63,10 @@ no module adapter needs it yet. Common never references a module.
   process (`IDomainEventDispatcher`). Their handlers log today; a notification would go there. The
   audit log stays as it is: it also records policy decisions and refusals, which change no state.
 - Domain declares its interfaces in `Domain/Abstractions`, like Application does: `Repositories/`
-  (`IRunRepository`, `ITicketRepository`, `ITicketDirectory`, `IReviewHistory`), `Outbox/` (`IOutbox`),
+  (`IRunRepository`, `ITicketRepository`, `ITicketDirectory`, `IReviewHistory`), `Gateway/` (`IReplyGateway`),
   `Judge/` (`IReplyJudge`) and `Services/` (`IPublishPolicy`, `ITicketMatcher`). One rule across the
-  layers: an implementation sits in a folder named like its interface's folder (`Infrastructure/Outbox`
-  for `Abstractions/Outbox`, `Domain/Services` for `Abstractions/Services`, `Infrastructure/Approval` for
+  layers: an implementation sits in a folder named like its interface's folder (`Infrastructure/Gateway`
+  for `Abstractions/Gateway`, `Domain/Services` for `Abstractions/Services`, `Infrastructure/Approval` for
   `Application/Abstractions/Approval`). Infrastructure registers everything in `DependencyInjection.cs`.
   The aggregate folders keep only the model. The ports only Application uses (agent, sessions, active
   runs, audit, approvals) stay in `Application/Abstractions`. What a process holds
@@ -77,7 +77,7 @@ no module adapter needs it yet. Common never references a module.
   with no active session answers `Runs.NotActive` (409).
 - Every handler registers itself (assembly scan) and gets the decorators, the publishing ones
   included. A run stays isolated with one DI scope per run (`DependencyInjection.AddRunScope`): its tickets,
-  outbox, ledger, audit, review history and policy are scoped, and `Pipeline` opens the scope, sets the
+  reply gateway, ledger, audit, review history and policy are scoped, and `Pipeline` opens the scope, sets the
   run's language and judge (`RunContext`) and resolves the handlers from it. The memo that lets the
   framework ask twice about the same call without a second judge call is an agent concern and lives in
   `Infrastructure/Agent/ReplyGate`.

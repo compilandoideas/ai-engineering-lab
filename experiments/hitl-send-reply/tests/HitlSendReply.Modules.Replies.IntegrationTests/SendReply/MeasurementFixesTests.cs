@@ -6,7 +6,7 @@ using HitlSendReply.Modules.Replies.IntegrationTests.Fakes;
 using HitlSendReply.Modules.Replies.Domain.Services;
 using HitlSendReply.Modules.Replies.Infrastructure.Repositories;
 using HitlSendReply.Modules.Replies.Infrastructure.Sessions;
-using HitlSendReply.Modules.Replies.Infrastructure.Outbox;
+using HitlSendReply.Modules.Replies.Infrastructure.Gateway;
 using Xunit;
 
 namespace HitlSendReply.Modules.Replies.IntegrationTests.SendReply;
@@ -38,7 +38,7 @@ public class MeasurementFixesTests
 
         Assert.Equal([risky, safe], approver.Prompts.Select(p => p.Text));
         Assert.Equal(PolicyStage.PriorRejection, approver.Prompts[1].Decision.Stage);
-        Assert.Equal(safe, Assert.Single(pipeline.Outbox.Sent).Text);
+        Assert.Equal(safe, Assert.Single(pipeline.Gateway.Sent).Text);
         Assert.Contains(pipeline.Audit.Entries, e => e.Event == "sent" && e.Actor == "reviewer@test");
         Assert.DoesNotContain(pipeline.Audit.Entries, e => e.Outcome == "AutoSend");
     }
@@ -55,7 +55,7 @@ public class MeasurementFixesTests
         await pipeline.Runner.RunAsync("T-1002", "Damaged package.");
 
         Assert.Single(approver.Prompts);
-        Assert.Empty(pipeline.Outbox.Sent);
+        Assert.Empty(pipeline.Gateway.Sent);
         Assert.Contains(pipeline.Audit.Entries, e => e is { Outcome: "Block", Stage: "PriorRejection" });
     }
 
@@ -65,7 +65,7 @@ public class MeasurementFixesTests
         var reviews = new InMemoryReviewHistory();
         reviews.RecordRejection(ReplyKey.For("T-1002", "anything"), "no");
         var policy = new PublishPolicy(SampleTickets.Store(), AgentPermissions.EmailOnly("SupportAgent"),
-            new InMemoryOutbox(TimeProvider.System), ScriptedJudge.AlwaysClear(),
+            new InMemoryReplyGateway(TimeProvider.System), ScriptedJudge.AlwaysClear(),
             new PublishPolicyOptions("SupportAgent", TimeSpan.FromSeconds(5)), reviews);
 
         var decision = await policy.EvaluateAsync(

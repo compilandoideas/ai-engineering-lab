@@ -6,7 +6,7 @@ namespace HitlSendReply.Modules.Replies.Application.Runs;
 
 /// <summary>
 /// What a run needs while the process runs it, next to the <see cref="Run"/> aggregate kept in the
-/// repository: its isolated session (agent, outbox, audit), the paused agent run, and the gate that
+/// repository: its isolated session (agent, reply gateway, audit), the paused agent run, and the gate that
 /// lets one caller at a time start or resume it. A run started from an inbound email starts in the
 /// background, so AgentRun is null while it is starting.
 /// </summary>
@@ -57,7 +57,7 @@ public sealed class ActiveRun(RunSession session)
             }
         });
 
-    /// <summary>Copies where the agent stopped, and what the outbox delivered, onto the run.</summary>
+    /// <summary>Copies where the agent stopped, and what the reply gateway delivered, onto the run.</summary>
     public void Sync(Run run)
     {
         if (_agentRun is not { } agent)
@@ -65,6 +65,6 @@ public sealed class ActiveRun(RunSession session)
             return;
         }
 
-        run.Advance(agent.Status == ReplyRunStatus.AwaitingReview, agent.PendingReviews, agent.FinalText, Session.Outbox.Sent);
+        run.Advance(agent.Status == ReplyRunStatus.AwaitingReview, agent.PendingReviews, agent.FinalText, Session.Gateway.Sent);
     }
 }

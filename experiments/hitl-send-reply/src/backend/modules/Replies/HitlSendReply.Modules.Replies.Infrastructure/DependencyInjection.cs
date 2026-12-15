@@ -10,11 +10,11 @@ using HitlSendReply.Modules.Replies.Infrastructure.Agent;
 using HitlSendReply.Modules.Replies.Infrastructure.Approval;
 using HitlSendReply.Modules.Replies.Infrastructure.Audit;
 using HitlSendReply.Modules.Replies.Infrastructure.Llm;
-using HitlSendReply.Modules.Replies.Infrastructure.Outbox;
+using HitlSendReply.Modules.Replies.Infrastructure.Gateway;
 using HitlSendReply.Modules.Replies.Infrastructure.Repositories;
 using HitlSendReply.Modules.Replies.Infrastructure.Runs;
 using HitlSendReply.Modules.Replies.Infrastructure.Sessions;
-using HitlSendReply.Modules.Replies.Domain.Abstractions.Outbox;
+using HitlSendReply.Modules.Replies.Domain.Abstractions.Gateway;
 using HitlSendReply.Modules.Replies.Domain.Abstractions.Judge;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -50,21 +50,21 @@ public static class DependencyInjection
         services.AddSingleton<ITicketDirectory, SampleTicketDirectory>();
         services.AddSingleton<IRunSessionFactory, RunSessionFactory>();
 
-        // Each run gets its own scope: tickets, outbox, ledger, audit, review history and policy.
+        // Each run gets its own scope: tickets, reply gateway, ledger, audit, review history and policy.
         services.AddRunScope();
 
         return services;
     }
 
     /// <summary>
-    /// Each run is isolated: one DI scope per run, so its tickets, outbox, ledger, audit and review
+    /// Each run is isolated: one DI scope per run, so its tickets, reply gateway, ledger, audit and review
     /// history are its own, and the publishing handlers resolve them like any other use case.
     /// </summary>
     public static IServiceCollection AddRunScope(this IServiceCollection services)
     {
         services.AddScoped<RunContext>();
         services.AddScoped<ITicketRepository>(sp => SampleTickets.Store(Context(sp).Language));
-        services.AddScoped<IOutbox>(sp => new InMemoryOutbox(Context(sp).Clock));
+        services.AddScoped<IReplyGateway>(sp => new InMemoryReplyGateway(Context(sp).Clock));
         services.AddScoped<IApprovalLedger, InMemoryApprovalLedger>();
         services.AddScoped<IAuditLog>(sp => new InMemoryAuditLog(Context(sp).Clock, Context(sp).AuditPath));
         services.AddScoped<IReviewHistory, InMemoryReviewHistory>();
@@ -73,7 +73,7 @@ public static class DependencyInjection
         services.AddScoped<IPublishPolicy>(sp => new PublishPolicy(
             sp.GetRequiredService<ITicketRepository>(),
             AgentPermissions.EmailOnly(SupportAgent.AgentName),
-            sp.GetRequiredService<IOutbox>(),
+            sp.GetRequiredService<IReplyGateway>(),
             sp.GetRequiredService<IReplyJudge>(),
             new PublishPolicyOptions(SupportAgent.AgentName, Context(sp).JudgeTimeout),
             sp.GetRequiredService<IReviewHistory>()));

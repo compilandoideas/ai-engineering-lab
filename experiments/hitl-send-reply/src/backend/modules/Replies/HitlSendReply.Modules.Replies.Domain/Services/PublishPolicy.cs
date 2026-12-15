@@ -2,7 +2,7 @@ using HitlSendReply.Modules.Replies.Domain.Tickets;
 using HitlSendReply.Modules.Replies.Domain.Abstractions.Repositories;
 using HitlSendReply.Modules.Replies.Domain.Abstractions.Services;
 using HitlSendReply.Modules.Replies.Domain.Publishing;
-using HitlSendReply.Modules.Replies.Domain.Abstractions.Outbox;
+using HitlSendReply.Modules.Replies.Domain.Abstractions.Gateway;
 using HitlSendReply.Modules.Replies.Domain.Abstractions.Judge;
 
 namespace HitlSendReply.Modules.Replies.Domain.Services;
@@ -15,7 +15,7 @@ namespace HitlSendReply.Modules.Replies.Domain.Services;
 public sealed class PublishPolicy(
     ITicketRepository tickets,
     AgentPermissions permissions,
-    IOutbox outbox,
+    IReplyGateway gateway,
     IReplyJudge judge,
     PublishPolicyOptions options,
     IReviewHistory? reviews = null) : IPublishPolicy
@@ -46,7 +46,7 @@ public sealed class PublishPolicy(
     }
 
     private ReplyHistory History(ProposedReply request) => ReplyHistory.Create(
-        outbox.HasSent(request.Key),
+        gateway.HasSent(request.Key),
         reviews?.WasRejected(request.Key) == true,
         reviews?.HasRejection(request.TicketId) == true);
 

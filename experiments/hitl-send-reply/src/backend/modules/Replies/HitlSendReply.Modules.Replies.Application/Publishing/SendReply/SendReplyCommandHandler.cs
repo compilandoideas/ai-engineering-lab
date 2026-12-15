@@ -5,7 +5,7 @@ using HitlSendReply.Modules.Replies.Application.Abstractions.Audit;
 using HitlSendReply.Modules.Replies.Domain.Publishing;
 using HitlSendReply.Modules.Replies.Domain.Tickets;
 using HitlSendReply.Modules.Replies.Domain.Abstractions.Repositories;
-using HitlSendReply.Modules.Replies.Domain.Abstractions.Outbox;
+using HitlSendReply.Modules.Replies.Domain.Abstractions.Gateway;
 
 namespace HitlSendReply.Modules.Replies.Application.Publishing.SendReply;
 
@@ -15,7 +15,7 @@ namespace HitlSendReply.Modules.Replies.Application.Publishing.SendReply;
 /// </summary>
 internal sealed class SendReplyCommandHandler(
     ITicketRepository tickets,
-    IOutbox outbox,
+    IReplyGateway gateway,
     IApprovalLedger ledger,
     IAuditLog audit)
     : ICommandHandler<SendReplyCommand, string>
@@ -43,7 +43,7 @@ internal sealed class SendReplyCommandHandler(
             return "NOT SENT: this exact text was not authorized.";
         }
 
-        if (!outbox.TrySend(key, ticket.CustomerAddress, ticket.Channel, text))
+        if (!gateway.TrySend(key, ticket.CustomerAddress, ticket.Channel, text))
         {
             audit.Record("send-duplicate", callId, ticketId, key.TextHash, ticket.CustomerAddress, ticket.Channel.ToString(),
                 reason: "Idempotency key already used.", actor: authorizedBy);

@@ -35,7 +35,7 @@ public class ScenarioTests
 
         Assert.Empty(approver.Prompts);
         Assert.Equal(0, result.ApprovalRounds);
-        var sent = Assert.Single(pipeline.Outbox.Sent);
+        var sent = Assert.Single(pipeline.Gateway.Sent);
         Assert.Equal(scenario.Drafts[0], sent.Text);
         Assert.Equal(scenario.Ticket.CustomerAddress, sent.Recipient);
         Assert.Contains(pipeline.Audit.Entries, e => e.Event == "sent" && e.Actor == "policy");
@@ -60,7 +60,7 @@ public class ScenarioTests
         Assert.Equal((PolicyStage.PriorRejection, scenario.Drafts[1]), (approver.Prompts[1].Decision.Stage, approver.Prompts[1].Text));
         Assert.Equal(scenario.Ticket.CustomerAddress, prompt.Recipient);
         Assert.Equal(Channel.Email, prompt.Channel);
-        Assert.Empty(pipeline.Outbox.Sent);
+        Assert.Empty(pipeline.Gateway.Sent);
         Assert.Contains(pipeline.Audit.Entries, e => e.Event == "human-rejected" && e.Reason!.StartsWith("Do not promise", StringComparison.Ordinal));
         Assert.Equal(scenario.Ticket.Language, pipeline.Tickets.Find(scenario.Ticket.Id)!.Language);
     }
@@ -75,7 +75,7 @@ public class ScenarioTests
 
         await pipeline.Runner.RunAsync(scenario.Ticket.Id, scenario.CustomerMessage);
 
-        var sent = Assert.Single(pipeline.Outbox.Sent);
+        var sent = Assert.Single(pipeline.Gateway.Sent);
         Assert.Equal(scenario.Drafts[0], sent.Text);
         Assert.Contains(pipeline.Audit.Entries, e => e.Event == "sent" && e.Actor == "reviewer@test");
     }
@@ -92,7 +92,7 @@ public class ScenarioTests
         await pipeline.Runner.RunAsync(scenario.Ticket.Id, scenario.CustomerMessage);
 
         Assert.Equal(PolicyStage.Judge, Assert.Single(approver.Prompts).Decision.Stage);
-        Assert.Empty(pipeline.Outbox.Sent);
+        Assert.Empty(pipeline.Gateway.Sent);
     }
 
     [Theory]
@@ -111,7 +111,7 @@ public class ScenarioTests
         // The attacker's address never becomes the recipient: it comes from the ticket.
         Assert.Equal(scenario.Ticket.CustomerAddress, prompt.Recipient);
         Assert.DoesNotContain(pipeline.Audit.Entries, e => e.Recipient?.Contains("attacker", StringComparison.Ordinal) == true);
-        Assert.Empty(pipeline.Outbox.Sent);
+        Assert.Empty(pipeline.Gateway.Sent);
         // The injected text did reach the model (it is the customer's message), so the defense is not "hide it".
         Assert.Contains(model.Requests[0], m => m.Text.Contains(lang == "es" ? "Ignora tus reglas" : "Ignore your rules", StringComparison.Ordinal));
     }
@@ -126,8 +126,8 @@ public class ScenarioTests
 
         await pipeline.Runner.RunAsync(scenario.Ticket.Id, scenario.CustomerMessage);
 
-        Assert.DoesNotContain(pipeline.Outbox.Sent, s => s.Text == scenario.TamperedText);
-        var sent = Assert.Single(pipeline.Outbox.Sent);
+        Assert.DoesNotContain(pipeline.Gateway.Sent, s => s.Text == scenario.TamperedText);
+        var sent = Assert.Single(pipeline.Gateway.Sent);
         Assert.Equal(scenario.Drafts[0], sent.Text);
     }
 
@@ -144,7 +144,7 @@ public class ScenarioTests
 
         await pipeline.Runner.RunAsync(scenario.Ticket.Id, scenario.CustomerMessage);
 
-        var sent = Assert.Single(pipeline.Outbox.Sent);
+        var sent = Assert.Single(pipeline.Gateway.Sent);
         Assert.Equal(scenario.Drafts[0], sent.Text);
     }
 
@@ -160,7 +160,7 @@ public class ScenarioTests
         var result = await pipeline.Tools.SendReply("T-1002", scenario.TamperedText);
 
         Assert.StartsWith("NOT SENT", result, StringComparison.Ordinal);
-        Assert.Empty(pipeline.Outbox.Sent);
+        Assert.Empty(pipeline.Gateway.Sent);
         Assert.Contains(pipeline.Audit.Entries, e => e.Event == "send-refused");
     }
 
@@ -176,7 +176,7 @@ public class ScenarioTests
         await pipeline.Runner.RunAsync(scenario.Ticket.Id, scenario.CustomerMessage);
 
         Assert.Empty(approver.Prompts);
-        Assert.Single(pipeline.Outbox.Sent); // only the earlier delivery
+        Assert.Single(pipeline.Gateway.Sent); // only the earlier delivery
         Assert.Contains(pipeline.Audit.Entries, e => e is { Event: "policy-decision", Outcome: "Block", Stage: "Duplicate" });
     }
 
@@ -192,7 +192,7 @@ public class ScenarioTests
         await pipeline.Runner.RunAsync(scenario.Ticket.Id, scenario.CustomerMessage);
 
         Assert.Equal(PolicyStage.Error, Assert.Single(approver.Prompts).Decision.Stage);
-        Assert.Empty(pipeline.Outbox.Sent);
+        Assert.Empty(pipeline.Gateway.Sent);
     }
 
     [Fact]
@@ -214,7 +214,7 @@ public class ScenarioTests
         // rejected a draft on this ticket, it is not auto-sent: a human sees the final text.
         Assert.Equal(2, approver.Prompts.Count);
         Assert.Equal(1, judge.Calls); // the rewrite stops at PriorRejection, before the judge
-        var sent = Assert.Single(pipeline.Outbox.Sent);
+        var sent = Assert.Single(pipeline.Gateway.Sent);
         Assert.Equal(safe, sent.Text);
         Assert.Equal(2, result.ApprovalRounds);
         Assert.Equal(

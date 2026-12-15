@@ -2,10 +2,10 @@ using HitlSendReply.Modules.Replies.Domain.Publishing;
 using HitlSendReply.Modules.Replies.Domain.Runs;
 using HitlSendReply.Modules.Replies.Domain.Tickets;
 
-namespace HitlSendReply.Modules.Replies.Domain.Abstractions.Outbox;
+namespace HitlSendReply.Modules.Replies.Domain.Abstractions.Gateway;
 
-/// <summary>Outbound channel to the customer. Must be idempotent per <see cref="ReplyKey"/>.</summary>
-public interface IOutbox
+/// <summary>Where replies leave for the customer (email today; chat later). Must be idempotent per <see cref="ReplyKey"/>.</summary>
+public interface IReplyGateway
 {
     IReadOnlyCollection<SentReply> Sent { get; }
 

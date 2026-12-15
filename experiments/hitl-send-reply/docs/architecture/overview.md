@@ -111,7 +111,7 @@ src/backend/common/               what every module shares, one project per laye
 src/backend/modules/Replies/      the Replies module, one project per layer (HitlSendReply.Modules.Replies.<Layer>)
   .Domain/          no packages: aggregates, entities, value objects and domain events on Common.Domain.
                     Abstractions/ (the domain's interfaces: Repositories/ IRunRepository, ITicketRepository,
-                    ITicketDirectory, IReviewHistory; Outbox/ IOutbox; Judge/ IReplyJudge; Services/
+                    ITicketDirectory, IReviewHistory; Gateway/ IReplyGateway; Judge/ IReplyJudge; Services/
                     IPublishPolicy, ITicketMatcher), Services/ (the domain services: PublishPolicy, which applies the rules and
                     asks the judge; PublishRules and FactChecker, the deterministic rules, pure; TicketMatcher),
                     and one folder per aggregate with only the model (DomainModelTests checks it):
@@ -132,7 +132,7 @@ src/backend/modules/Replies/      the Replies module, one project per layer (Hit
   .Infrastructure/  the adapters, one folder per concern as in Milan Jovanović's templates, each named like
                     the folder of the interface it implements (Application/Abstractions or Domain/Abstractions):
                     Agent/ (MAF agent, tools, resumable runner, ReplyGate: one decision per call), Approval/
-                    (ledger), Audit/, Judge/ (LLM judges), Outbox/, Repositories/ (in-memory runs, tickets,
+                    (ledger), Audit/, Judge/ (LLM judges), Gateway/ (reply gateway), Repositories/ (in-memory runs, tickets,
                     review history; sample tickets), Runs/ (active runs, inbound email log), Sessions/ (Pipeline
                     opens one DI scope per run and wires the agent; RunContext; RunSessionFactory), Llm/ (model
                     settings), Scripted/ (no-key demo), and DependencyInjection.cs at the root
