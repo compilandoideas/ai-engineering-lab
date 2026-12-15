@@ -64,6 +64,16 @@ public class InboundEmailTests
         new(id ?? Guid.NewGuid().ToString("n"), from, subject, body, DateTimeOffset.UtcNow);
 
     [Theory]
+    [InlineData("li.wang@example.com", Language.En)]
+    [InlineData("mateo.rojas@example.com", Language.Es)]
+    public async Task A_run_takes_the_language_of_its_ticket(string from, Language language)
+    {
+        var result = Receive(_handler, Email(from));
+
+        Assert.Equal(language, (await StartedRunAsync(result)).Run.Language);
+    }
+
+    [Theory]
     [InlineData("li.wang@example.com", "T-1002")]
     [InlineData("LI.WANG@example.com", "T-1002")]
     [InlineData("mateo.rojas@example.com", "T-1002")] // Spanish ticket set

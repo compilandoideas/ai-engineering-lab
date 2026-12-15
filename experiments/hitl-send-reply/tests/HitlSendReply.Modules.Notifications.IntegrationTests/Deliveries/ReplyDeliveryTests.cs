@@ -13,7 +13,7 @@ namespace HitlSendReply.Modules.Notifications.IntegrationTests.Deliveries;
 /// </summary>
 public sealed class ReplyDeliveryTests(NotificationsHost host) : IClassFixture<NotificationsHost>
 {
-    private static ReplySentIntegrationEvent ReplySent(string runId, string recipient = "ana.perez@example.com", string channel = "Email") =>
+    private static ReplySentIntegrationEvent ReplySent(string runId, string recipient = "ana.perez@example.com", string channel = "Email", string language = "en") =>
         new(
             Guid.NewGuid(),
             DateTime.UtcNow,
@@ -23,7 +23,8 @@ public sealed class ReplyDeliveryTests(NotificationsHost host) : IClassFixture<N
             recipient,
             channel,
             "Re: Where is my order?",
-            "Your order shipped on November 12.");
+            "Your order shipped on November 12.",
+            language);
 
     private async Task<List<Delivery>> DeliveriesOfAsync(string runId)
     {
@@ -48,6 +49,18 @@ public sealed class ReplyDeliveryTests(NotificationsHost host) : IClassFixture<N
         Assert.Equal(("ana.perez@example.com", "Re: Where is my order?", "Your order shipped on November 12."), (email.Recipient, email.Subject, email.Body));
         Assert.True(await NotificationsHost.EventuallyAsync(() =>
             Task.FromResult(host.Outcomes.For<EmailDeliveredIntegrationEvent>(e => e.RunId == runId).Count == 1)));
+    }
+
+    [DockerFact]
+    public async Task A_reply_is_delivered_in_the_language_of_its_ticket()
+    {
+        var runId = Guid.NewGuid().ToString("n");
+
+        await host.PublishAsync(ReplySent(runId, "lucia.fernandez@example.com", language: "es"));
+
+        Assert.True(await NotificationsHost.EventuallyAsync(() => SettledAsync(runId)));
+        Assert.Equal("es", Assert.Single(await DeliveriesOfAsync(runId)).Language);
+        Assert.Equal("es", Assert.Single(host.MailServer.TakenFor(runId)).Language);
     }
 
     [DockerFact]

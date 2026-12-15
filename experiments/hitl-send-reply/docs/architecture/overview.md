@@ -119,7 +119,8 @@ Notifications  ReplySentIntegrationEventHandler (Presentation/Deliveries), email
               QueueDelivery: Delivery Queued, unique (run, ticket, text hash): a repeat finds it
               SendDelivery:  SMTP (MailKit, STARTTLS unless it is Mailpit), from support@example.com,
                              subject "Re: <subject of the email>", body as text and HTML from the
-                             Scriban templates (Gateway/Templates/reply.{txt,html}.sbn)
+                             Scriban templates in the ticket's language (Gateway/Templates/
+                             reply.<en|es>.{txt,html}.sbn; English when a language has none)
                              ok ──► Delivered            refused ──► attempt counted; the third ──► Failed
               DeliveryRepository commits the delivery with EmailDelivered / EmailFailedIntegrationEvent
               ▼
@@ -200,8 +201,8 @@ src/backend/modules/Notifications/ the Notifications module, the same five proje
                     the domain event handlers that publish EmailDelivered / EmailFailedIntegrationEvent)
   .Infrastructure/  Database/ (NotificationsDbContext, schema "notifications", table deliveries, migrations),
                     Repositories/ (DeliveryRepository through the outbox), Gateway/ (SmtpEmailSender on MailKit,
-                    ReplyEmail: the message from the Scriban templates in Templates/, text and HTML, the reply
-                    escaped; SmtpOptions: STARTTLS by default, plain text only for Mailpit), DependencyInjection.cs
+                    ReplyEmail: the message from the Scriban templates in Templates/, one text and one HTML
+                    template per language, the reply escaped; SmtpOptions: STARTTLS by default, plain text only for Mailpit), DependencyInjection.cs
   .Presentation/    Deliveries/ReplySentIntegrationEventHandler: queues the delivery, then sends it
   .IntegrationEvents/ EmailDeliveredIntegrationEvent, EmailFailedIntegrationEvent
 src/shared/HitlSendReply.Contracts/  request and response records shared by the API and the UI, one folder per module

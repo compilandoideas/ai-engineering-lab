@@ -40,7 +40,7 @@ internal sealed partial class ReceiveInboundEmailCommandHandler(
         }
 
         var session = sessions.Create(ticket);
-        var run = Run.Start(session.RunId, ticket.Id, email.Body, session.Mode, session.Scenario, email.Subject);
+        var run = Run.Start(session.RunId, ticket.Id, email.Body, session.Mode, session.Scenario, email.Subject, ticket.Language);
         var running = new ActiveRun(session);
         await runs.AddAsync(run, cancellationToken);
         active.Add(run.Id, running);

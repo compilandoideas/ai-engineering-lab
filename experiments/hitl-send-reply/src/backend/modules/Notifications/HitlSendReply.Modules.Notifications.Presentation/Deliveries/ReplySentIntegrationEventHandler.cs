@@ -35,7 +35,8 @@ internal sealed class ReplySentIntegrationEventHandler(
                 integrationEvent.TextHash,
                 integrationEvent.Recipient,
                 integrationEvent.Subject,
-                integrationEvent.Text),
+                integrationEvent.Text,
+                integrationEvent.Language),
             cancellationToken);
         if (queued.IsFailure)
         {

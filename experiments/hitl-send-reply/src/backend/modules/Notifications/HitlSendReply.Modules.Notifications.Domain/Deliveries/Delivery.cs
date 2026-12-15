@@ -17,6 +17,8 @@ public sealed class Delivery : AggregateRoot<Guid>
     {
     }
 
+    public const string DefaultLanguage = "en";
+
     public string RunId { get; private set; } = "";
 
     public string TicketId { get; private set; } = "";
@@ -28,6 +30,9 @@ public sealed class Delivery : AggregateRoot<Guid>
     public string Subject { get; private set; } = "";
 
     public string Body { get; private set; } = "";
+
+    /// <summary>The language the email is written in, as a lowercase code ("en", "es"); English when missing.</summary>
+    public string Language { get; private set; } = DefaultLanguage;
 
     public DeliveryStatus Status { get; private set; } = DeliveryStatus.Queued;
 
@@ -49,6 +54,7 @@ public sealed class Delivery : AggregateRoot<Guid>
         string recipient,
         string subject,
         string body,
+        string? language,
         DateTimeOffset queuedAt)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(runId);
@@ -65,6 +71,7 @@ public sealed class Delivery : AggregateRoot<Guid>
             Recipient = recipient,
             Subject = subject ?? "",
             Body = body ?? "",
+            Language = string.IsNullOrWhiteSpace(language) ? DefaultLanguage : language.Trim().ToLowerInvariant(),
             QueuedAt = queuedAt,
         };
     }

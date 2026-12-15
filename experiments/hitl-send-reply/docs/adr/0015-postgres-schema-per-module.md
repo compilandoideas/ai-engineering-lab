@@ -30,8 +30,8 @@ has a schema of its own:
 - **The scope is the run.** Rows carry `run_id`, and idempotency is (run, ticket, text hash): a unique
   index on `sent_replies` in Replies and on `deliveries` in Notifications. Counting what a ticket
   received across runs is out of scope.
-- **The run is the aggregate saved; the agent session is not.** `runs` keeps status, mode, scenario
-  and the subject of the email, and the pending reviews and the sent replies (with their delivery
+- **The run is the aggregate saved; the agent session is not.** `runs` keeps status, mode, scenario,
+  the ticket's language and the subject of the email, and the pending reviews and the sent replies (with their delivery
   status) as `jsonb`. `GET /api/runs/{id}` reads the run from the database, with or without a live
   session; reviewing a run whose session is gone answers 409. The session (MAF) stays in the API's
   memory: on start, runs an earlier process left `Starting` or `AwaitingReview` are closed as

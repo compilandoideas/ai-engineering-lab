@@ -8,8 +8,8 @@ public class ReplyEmailTests
 {
     private static readonly DateTimeOffset Now = new(2026, 12, 15, 12, 0, 0, TimeSpan.Zero);
 
-    private static Delivery DeliveryOf(string body) =>
-        Delivery.Queue(Guid.NewGuid(), "run-1", "T-1001", "hash-1", "ana.perez@example.com", "Re: Where is my order?", body, Now);
+    private static Delivery DeliveryOf(string body, string language = "en") =>
+        Delivery.Queue(Guid.NewGuid(), "run-1", "T-1001", "hash-1", "ana.perez@example.com", "Re: Where is my order?", body, language, Now);
 
     [Fact]
     public void A_reply_goes_from_support_to_the_ticket_address_with_its_subject()
@@ -28,9 +28,9 @@ public class ReplyEmailTests
         var message = ReplyEmail.Compose(DeliveryOf("Your order #A-1042 shipped on November 12."), new SmtpOptions());
 
         Assert.Contains("Your order #A-1042 shipped on November 12.", message.TextBody, StringComparison.Ordinal);
-        Assert.Contains("Ref. T-1001", message.TextBody, StringComparison.Ordinal);
+        Assert.Contains("Ticket T-1001. Please keep this reference if you write back.", message.TextBody, StringComparison.Ordinal);
         Assert.Contains("<p>Your order #A-1042 shipped on November 12.</p>", message.HtmlBody, StringComparison.Ordinal);
-        Assert.Contains("Ref. T-1001", message.HtmlBody, StringComparison.Ordinal);
+        Assert.Contains("Ticket T-1001. Please keep this reference if you write back.", message.HtmlBody, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -51,6 +51,30 @@ public class ReplyEmailTests
         Assert.DoesNotContain("<script>", message.HtmlBody, StringComparison.Ordinal);
         Assert.DoesNotContain("<b>", message.HtmlBody, StringComparison.Ordinal);
         Assert.Contains("&lt;script&gt;alert(1)&lt;/script&gt; &amp; &lt;b&gt;bold&lt;/b&gt;", message.HtmlBody, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void A_spanish_reply_is_signed_in_spanish()
+    {
+        var message = ReplyEmail.Compose(DeliveryOf("Su pedido fue despachado el 12 de noviembre.", "es"), new SmtpOptions());
+
+        Assert.Contains("Su pedido fue despachado el 12 de noviembre.", message.TextBody, StringComparison.Ordinal);
+        Assert.Contains("Ticket T-1001. Por favor conserve esta referencia si nos vuelve a escribir.", message.TextBody, StringComparison.Ordinal);
+        Assert.Contains("<html lang=\"es\">", message.HtmlBody, StringComparison.Ordinal);
+        Assert.DoesNotContain("Please keep", message.HtmlBody, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void An_english_reply_says_so_in_its_html() =>
+        Assert.Contains("<html lang=\"en\">", ReplyEmail.Compose(DeliveryOf("Hi."), new SmtpOptions()).HtmlBody, StringComparison.Ordinal);
+
+    [Fact]
+    public void A_language_without_templates_falls_back_to_english()
+    {
+        var message = ReplyEmail.Compose(DeliveryOf("Bonjour.", "fr"), new SmtpOptions());
+
+        Assert.Contains("Please keep this reference", message.TextBody, StringComparison.Ordinal);
+        Assert.Contains("<html lang=\"en\">", message.HtmlBody, StringComparison.Ordinal);
     }
 
     [Fact]

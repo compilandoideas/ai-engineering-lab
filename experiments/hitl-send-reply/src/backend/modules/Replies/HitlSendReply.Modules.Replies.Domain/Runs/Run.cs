@@ -1,5 +1,6 @@
 using HitlSendReply.Common.Domain;
 using HitlSendReply.Modules.Replies.Domain.Publishing;
+using HitlSendReply.Modules.Replies.Domain.Tickets;
 
 namespace HitlSendReply.Modules.Replies.Domain.Runs;
 
@@ -31,6 +32,9 @@ public sealed class Run : AggregateRoot<string>
     /// <summary>The designed case that plays the agent, when Mode is Scenario.</summary>
     public int? Scenario { get; private set; }
 
+    /// <summary>The language of the ticket: the replies are written, and delivered, in it.</summary>
+    public Language Language { get; private set; } = Language.En;
+
     public RunStatus Status { get; private set; } = RunStatus.Starting;
 
     /// <summary>Why the run could not start, when Status is Failed.</summary>
@@ -45,7 +49,14 @@ public sealed class Run : AggregateRoot<string>
     /// <summary>The agent's last message to the operator (not the reply to the customer).</summary>
     public string FinalText { get; private set; } = "";
 
-    public static Run Start(string id, string ticketId, string customerMessage, RunMode mode, int? scenario = null, string? subject = null)
+    public static Run Start(
+        string id,
+        string ticketId,
+        string customerMessage,
+        RunMode mode,
+        int? scenario = null,
+        string? subject = null,
+        Language language = Language.En)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(id);
         ArgumentException.ThrowIfNullOrWhiteSpace(ticketId);
@@ -58,6 +69,7 @@ public sealed class Run : AggregateRoot<string>
             Subject = subject?.Trim() ?? "",
             Mode = mode,
             Scenario = scenario,
+            Language = language,
         };
     }
 
@@ -79,7 +91,8 @@ public sealed class Run : AggregateRoot<string>
                 reply.Recipient,
                 reply.Channel.ToString(),
                 ReplySubject,
-                reply.Text));
+                reply.Text,
+                Language));
         }
 
         Status = awaitingReview ? RunStatus.AwaitingReview : RunStatus.Completed;

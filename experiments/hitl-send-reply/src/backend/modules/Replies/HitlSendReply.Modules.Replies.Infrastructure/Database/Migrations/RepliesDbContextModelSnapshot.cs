@@ -44,6 +44,12 @@ namespace HitlSendReply.Modules.Replies.Infrastructure.Database.Migrations
                         .HasColumnType("text")
                         .HasColumnName("final_text");
 
+                    b.Property<string>("Language")
+                        .IsRequired()
+                        .HasMaxLength(2)
+                        .HasColumnType("character varying(2)")
+                        .HasColumnName("language");
+
                     b.Property<string>("Mode")
                         .IsRequired()
                         .HasMaxLength(20)

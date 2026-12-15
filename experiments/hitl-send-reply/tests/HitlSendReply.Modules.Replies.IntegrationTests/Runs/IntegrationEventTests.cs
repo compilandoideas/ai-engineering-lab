@@ -31,7 +31,7 @@ public class IntegrationEventTests
         using var host = builder.Build();
         await host.StartAsync();
 
-        var run = Run.Start("run-1", "T-1002", "hi", RunMode.Scenario, subject: "Package arrived damaged");
+        var run = Run.Start("run-1", "T-1002", "hi", RunMode.Scenario, subject: "Package arrived damaged", language: Language.Es);
         var text = "Your order shipped on November 12.";
         var key = ReplyKey.For("T-1002", text);
         run.Advance(awaitingReview: false, [], "Done.",
@@ -44,8 +44,8 @@ public class IntegrationEventTests
         var published = await host.Services.GetRequiredService<ReceivedReplies>().WaitForAsync("run-1");
         Assert.NotNull(published);
         Assert.Equal(raised.Id, published.Id);
-        Assert.Equal(("T-1002", key.TextHash, "li.wang@example.com", "Email", "Re: Package arrived damaged", text),
-            (published.TicketId, published.TextHash, published.Recipient, published.Channel, published.Subject, published.Text));
+        Assert.Equal(("T-1002", key.TextHash, "li.wang@example.com", "Email", "Re: Package arrived damaged", text, "es"),
+            (published.TicketId, published.TextHash, published.Recipient, published.Channel, published.Subject, published.Text, published.Language));
         await host.StopAsync();
     }
 }
