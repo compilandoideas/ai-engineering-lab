@@ -1,4 +1,5 @@
 using HitlSendReply.Common.Domain;
+using HitlSendReply.Modules.Replies.Domain.Tickets;
 
 namespace HitlSendReply.Modules.Replies.Domain.Runs;
 
@@ -10,7 +11,8 @@ public sealed class ReplySentDomainEvent(
     string recipient,
     string channel,
     string subject,
-    string text) : DomainEvent
+    string text,
+    Language language) : DomainEvent
 {
     public string RunId { get; } = runId;
 
@@ -25,4 +27,6 @@ public sealed class ReplySentDomainEvent(
     public string Subject { get; } = subject;
 
     public string Text { get; } = text;
+
+    public Language Language { get; } = language;
 }

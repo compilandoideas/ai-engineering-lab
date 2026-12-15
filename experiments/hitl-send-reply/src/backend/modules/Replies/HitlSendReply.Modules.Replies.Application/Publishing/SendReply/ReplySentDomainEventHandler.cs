@@ -29,7 +29,8 @@ internal sealed partial class ReplySentDomainEventHandler(IEventBus eventBus, IL
                 domainEvent.Recipient,
                 domainEvent.Channel,
                 domainEvent.Subject,
-                domainEvent.Text),
+                domainEvent.Text,
+                domainEvent.Language.ToString().ToLowerInvariant()),
             cancellationToken);
     }
 

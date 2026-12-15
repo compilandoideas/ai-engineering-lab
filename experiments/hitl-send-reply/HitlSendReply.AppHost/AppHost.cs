@@ -10,12 +10,22 @@ if (!string.IsNullOrWhiteSpace(registry))
     postgres.WithImageRegistry(registry);
 }
 
-// One database for the whole app, one schema per owner: mailbox (Web), replies, notifications and
-// wolverine (messaging). Each owner migrates its own schema on start.
+// One database for the product, one schema per owner: replies, notifications and wolverine
+// (messaging). The Inbox service, the simulated email provider, has a database of its own: it is
+// another system and shares nothing with the product. Each owner migrates its own tables on start.
 var database = postgres.AddDatabase("hitl");
+var inboxDatabase = postgres.AddDatabase("inbox-db", databaseName: "inbox");
 
-// Where replies are delivered: an SMTP server that keeps every email and shows it in its own UI.
-var mailpit = builder.AddMailPit("mailpit");
+// The customer's mail client: WebAssembly with no server of its own, so it reaches Mailpit's HTTP API
+// from the browser. Both ports are fixed (a static app cannot be told one chosen at run time), and
+// Mailpit's API answers that origin only.
+const string customerOrigin = "http://localhost:5110";
+const int mailpitHttpPort = 8025;
+
+// Where every email lives: the customers' to support and the replies to them. An SMTP server that keeps
+// every email, with an HTTP API and its own UI.
+var mailpit = builder.AddMailPit("mailpit", httpPort: mailpitHttpPort)
+    .WithEnvironment("MP_API_CORS", customerOrigin);
 
 var api = builder.AddProject<Projects.HitlSendReply_Api>("api")
     .WithReference(database)
@@ -44,14 +54,32 @@ foreach (var setting in builder.Configuration.GetSection("Llm").GetChildren())
     }
 }
 
+// The simulated email provider: it polls Mailpit for the support inbox (support@example.com) and
+// hands each new email to the Agent API by its webhook.
 // Without a model key the demo inbox is seeded: replies are scripted, so it costs nothing.
-builder.AddProject<Projects.HitlSendReply_Web>("web")
+var inbox = builder.AddProject<Projects.HitlSendReply_Inbox>("inbox")
     .WithEnvironment("Mailbox__DemoSeed", liveModel ? "false" : "true")
+    .WithReference(inboxDatabase)
+    .WaitFor(inboxDatabase)
     .WithReference(api)
     .WaitFor(api)
-    .WithReference(database)
-    .WaitFor(database)
+    .WithReference(mailpit)
+    .WithEnvironment("Mailpit__ApiUrl", mailpit.GetEndpoint("http"))
+    .WaitFor(mailpit)
+    .WithHttpHealthCheck("/health");
+
+// The support team's screens. No database: /api goes to the Agent API and /mailbox to the Inbox service.
+builder.AddProject<Projects.HitlSendReply_Web>("web")
+    .WithReference(api)
+    .WaitFor(api)
+    .WithReference(inbox)
+    .WaitFor(inbox)
     .WithExternalHttpEndpoints()
     .WithHttpHealthCheck("/health");
+
+// Where a customer writes to support and reads the reply (launchSettings: customerOrigin).
+builder.AddProject<Projects.HitlSendReply_Customer>("customer")
+    .WaitFor(mailpit)
+    .WithExternalHttpEndpoints();
 
 builder.Build().Run();

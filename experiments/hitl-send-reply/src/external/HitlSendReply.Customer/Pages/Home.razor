@@ -1,0 +1,190 @@
+@page "/"
+@implements IDisposable
+@inject MailpitClient Mail
+
+@* A customer's mail client: who you are, your emails with support (both ways) and the composer.
+   Everything goes to support@example.com; the support team works in the other web. *@
+<PageTitle>@Text.Title</PageTitle>
+
+<div class="shell" lang="@Text.Language">
+    <header class="bar">
+        <h1>@Text.Title</h1>
+        <label class="who">
+            <span>@Text.You</span>
+            <input list="customers" value="@_address" @onchange="ChangeAddressAsync" spellcheck="false" data-testid="customer-address" />
+            <datalist id="customers">
+                @foreach (var sample in Customers.Samples)
+                {
+                    <option value="@sample"></option>
+                }
+            </datalist>
+        </label>
+        <div class="lang" role="group">
+            <button type="button" aria-pressed="@(Text == Labels.En)" @onclick="() => Text = Labels.En">EN</button>
+            <button type="button" aria-pressed="@(Text == Labels.Es)" @onclick="() => Text = Labels.Es" data-testid="customer-es">ES</button>
+        </div>
+    </header>
+
+    <main class="split">
+        <section class="list" aria-label="@Text.Title">
+            <button type="button" class="write" @onclick="Write" data-testid="customer-write">@Text.Write</button>
+            @if (_error is not null)
+            {
+                <p class="note error" role="alert">@_error</p>
+            }
+            @if (_mail.Count == 0)
+            {
+                <p class="note">@Text.Empty</p>
+            }
+            <ul>
+                @foreach (var mail in _mail)
+                {
+                    <li>
+                        <button type="button" class="row @(mail.ToSupport ? "out" : "in") @(mail.Id == _open?.Id ? "open" : "")"
+                                @onclick="() => OpenAsync(mail)" data-testid="customer-row" data-subject="@mail.Subject"
+                                data-direction="@(mail.ToSupport ? "sent" : "reply")">
+                            <span class="who-line">
+                                <span class="party">@(mail.ToSupport ? Text.YouWrote : Text.FromSupport)</span>
+                                <time>@When(mail.Created)</time>
+                            </span>
+                            <span class="subject">@mail.Subject</span>
+                            <span class="snippet">@mail.Snippet</span>
+                        </button>
+                    </li>
+                }
+            </ul>
+        </section>
+
+        <section class="pane">
+            @if (_writing)
+            {
+                <form class="composer" @onsubmit="SendAsync">
+                    <div class="field"><span>@Text.To</span><span class="fixed">@MailpitClient.Support</span></div>
+                    <label class="field"><span>@Text.Subject</span>
+                        <input @bind="_subject" @bind:event="oninput" required data-testid="customer-subject" /></label>
+                    <textarea @bind="_body" @bind:event="oninput" rows="10" placeholder="@Text.Message" required data-testid="customer-body"></textarea>
+                    <div class="actions">
+                        <button type="submit" class="send" disabled="@(!CanSend)" data-testid="customer-send">@(_sending ? Text.Sending : Text.Send)</button>
+                    </div>
+                </form>
+            }
+            else if (_open is not null)
+            {
+                <article class="reading" data-testid="customer-open">
+                    <h2>@_open.Subject</h2>
+                    <p class="meta">@(_open.ToSupport ? $"{Text.YouWrote} → {MailpitClient.Support}" : $"{Text.FromSupport} · {_open.From}") — @When(_open.Created)</p>
+                    <pre data-testid="customer-text">@_text</pre>
+                </article>
+            }
+            else
+            {
+                <p class="note">@(_sentNote ? Text.SentNote : Text.Pick)</p>
+            }
+        </section>
+    </main>
+</div>
+
+@code {
+    private Labels Text { get; set; } = Labels.En;
+
+    private string _address = Customers.Samples[0];
+    private List<MailSummary> _mail = [];
+    private MailSummary? _open;
+    private string? _text;
+    private bool _writing;
+    private bool _sending;
+    private bool _sentNote;
+    private string? _subject;
+    private string? _body;
+    private string? _error;
+    private readonly CancellationTokenSource _stop = new();
+
+    private bool CanSend => !_sending && !string.IsNullOrWhiteSpace(_address) && !string.IsNullOrWhiteSpace(_subject) && !string.IsNullOrWhiteSpace(_body);
+
+    protected override async Task OnInitializedAsync()
+    {
+        await ReloadAsync();
+        _ = PollAsync();
+    }
+
+    // The reply comes when a person approves it, or the agent sends it: the list looks again every 3 s.
+    private async Task PollAsync()
+    {
+        using var timer = new PeriodicTimer(TimeSpan.FromSeconds(3));
+        try
+        {
+            while (await timer.WaitForNextTickAsync(_stop.Token))
+            {
+                await ReloadAsync();
+                StateHasChanged();
+            }
+        }
+        catch (OperationCanceledException)
+        {
+            // Page closed.
+        }
+    }
+
+    private async Task ReloadAsync()
+    {
+        try
+        {
+            _mail = (await Mail.ListAsync(_address, _stop.Token)).ToList();
+            _error = null;
+        }
+        catch (HttpRequestException)
+        {
+            _error = Text.Unreachable;
+        }
+    }
+
+    private async Task ChangeAddressAsync(ChangeEventArgs e)
+    {
+        _address = (e.Value as string ?? "").Trim();
+        (_open, _text, _sentNote) = (null, null, false);
+        await ReloadAsync();
+    }
+
+    private void Write() => (_writing, _open, _sentNote) = (true, null, false);
+
+    private async Task OpenAsync(MailSummary mail)
+    {
+        (_open, _writing, _sentNote) = (mail, false, false);
+        // What the customer sent stays as its snippet: opening it would mark it read in Mailpit.
+        _text = mail.ToSupport ? mail.Snippet : await Mail.OpenReplyAsync(mail, _stop.Token);
+    }
+
+    private async Task SendAsync()
+    {
+        if (!CanSend)
+        {
+            return;
+        }
+
+        _sending = true;
+        try
+        {
+            await Mail.SendAsync(_address, _subject!.Trim(), _body!.Trim(), _stop.Token);
+            (_writing, _sentNote, _subject, _body, _error) = (false, true, null, null, null);
+            await ReloadAsync();
+        }
+        catch (HttpRequestException)
+        {
+            _error = Text.Unreachable;
+        }
+        finally
+        {
+            _sending = false;
+        }
+    }
+
+    private string When(DateTimeOffset at) =>
+        at.ToLocalTime().ToString(Text == Labels.Es ? "d MMM, HH:mm" : "MMM d, h:mm tt",
+            System.Globalization.CultureInfo.GetCultureInfo(Text == Labels.Es ? "es-CL" : "en-US"));
+
+    public void Dispose()
+    {
+        _stop.Cancel();
+        _stop.Dispose();
+    }
+}

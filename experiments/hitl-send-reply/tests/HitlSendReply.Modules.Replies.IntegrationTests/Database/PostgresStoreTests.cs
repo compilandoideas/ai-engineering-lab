@@ -50,7 +50,7 @@ public sealed class PostgresStoreTests(RepliesDatabase database) : IClassFixture
     public async Task A_run_reads_back_as_it_was_saved()
     {
         var runs = new RunRepository(database.Contexts, database.Services.GetRequiredService<IServiceScopeFactory>());
-        var run = Run.Start(NewRunId(), "T-1002", "The package arrived damaged.", RunMode.Scenario, 2);
+        var run = Run.Start(NewRunId(), "T-1002", "El paquete llegó dañado.", RunMode.Scenario, 2, language: Language.Es);
         await runs.AddAsync(run);
         var prompt = ApprovalPrompt.Create("call-1", "T-1002", "li.wang@example.com", Channel.Email, "Draft.",
             PolicyDecision.Human(PolicyStage.Judge, "Promises a refund."));
@@ -60,7 +60,7 @@ public sealed class PostgresStoreTests(RepliesDatabase database) : IClassFixture
 
         var saved = await runs.FindAsync(run.Id);
 
-        Assert.Equal((RunMode.Scenario, 2, RunStatus.AwaitingReview, "Waiting for a person."), (saved!.Mode, saved.Scenario, saved.Status, saved.FinalText));
+        Assert.Equal((RunMode.Scenario, 2, RunStatus.AwaitingReview, "Waiting for a person.", Language.Es), (saved!.Mode, saved.Scenario, saved.Status, saved.FinalText, saved.Language));
         Assert.Equal(prompt, Assert.Single(saved.PendingReviews));
         Assert.Equal(sent.Key, Assert.Single(saved.Sent).Key);
         Assert.Null(await runs.FindAsync("no-such-run"));

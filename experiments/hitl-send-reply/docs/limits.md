@@ -42,6 +42,14 @@
 - **A refused email is tried three times** (pauses of 0.5 s and 2 s), then left `Failed`. Wolverine
   retries any failed handler the same way and, after the last pause, moves the event to its dead
   letters (`wolverine.wolverine_dead_letters`); nothing replays them.
+- **Inbound email is simulated.** Mailpit stands in for the mailbox and the Inbox service for the
+  email provider ([ADR 0017](adr/0017-inbound-email-by-polling-the-mail-server.md)). Only a Mailpit
+  source exists; IMAP or Gmail would be another `IMailboxSource`. The poller assumes one Inbox
+  instance (two would read the same email; the unique `Message-ID` keeps one row, not one hand-over),
+  and the count of failed attempts lives in memory, so a restart gives a failing email five more.
+  Mailpit's port is fixed at 8025 and its API is open to the customer's origin with no auth.
+- **The customer's mail shows when Mailpit received an email**, not its `Date` header, so the demo
+  emails (sent with an earlier date) show the time the app started.
 - **Wolverine compiles its handlers at start** (Roslyn, `WolverineFx.RuntimeCompilation`). A
   production build would pre-generate them (`codegen write`) and load them statically.
 
@@ -52,7 +60,7 @@ factual claim from the text and compares it with the ticket:
 
 | Claim | English | Spanish |
 |---|---|---|
-| Order id | `#A-1042` | `#A-1042` |
+| Order id | `#A-1042`, `order A-1042` | `#A-1042`, `pedido número A-1042` |
 | Dates | `November 12`, `Nov 12th, 2026`, `2026-11-12` | `12 de noviembre`, `12/11`, `2026-11-12` |
 | Amounts | `$129.90`, `1,500 USD` | `$1.500`, `$89,90`, `89,90 USD` |
 | Status | shipped, delivered, being processed, cancelled | se despachó, fue entregado, en preparación, cancelado |

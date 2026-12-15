@@ -11,5 +11,6 @@ internal sealed class QueueDeliveryCommandValidator : AbstractValidator<QueueDel
         RuleFor(c => c.TextHash).NotEmpty();
         RuleFor(c => c.Recipient).NotEmpty().EmailAddress();
         RuleFor(c => c.Subject).MaximumLength(500);
+        RuleFor(c => c.Language).MaximumLength(10);
     }
 }

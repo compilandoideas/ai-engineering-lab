@@ -27,6 +27,7 @@ internal sealed class QueueDeliveryCommandHandler(IDeliveryRepository deliveries
             command.Recipient,
             command.Subject,
             command.Body,
+            command.Language,
             time.GetUtcNow());
         await deliveries.AddAsync(delivery, cancellationToken);
 

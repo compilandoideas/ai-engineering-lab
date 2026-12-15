@@ -11,6 +11,9 @@ internal sealed class ClaimPatterns
     private const RegexOptions Opts = RegexOptions.IgnoreCase | RegexOptions.CultureInvariant;
 
     public static readonly Regex OrderRef = new(@"#(?<id>[A-Z0-9][A-Z0-9-]*)", Opts);
+
+    /// <summary>An order id written without "#" ("order A-1042", "pedido número A-1042"): letters, a dash, digits.</summary>
+    public static readonly Regex BareOrderId = new(@"\b(?<id>[A-Z]+-\d+)\b", Opts);
     public static readonly Regex IsoDate = new(@"\b\d{4}-\d{2}-\d{2}\b", Opts);
     public static readonly Regex LeftoverNumber = new(@"\d+(?:[.,]\d+)?", Opts);
 

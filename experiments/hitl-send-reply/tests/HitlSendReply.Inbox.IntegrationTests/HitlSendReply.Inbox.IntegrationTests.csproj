@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- The simulated inbox (HitlSendReply.Inbox) against a real Postgres (Testcontainers), with the agent
+       faked behind its HTTP contract. Tests that need Docker are skipped without it. -->
+  <PropertyGroup>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NET.Test.Sdk" />
+    <PackageReference Include="xunit" />
+    <PackageReference Include="xunit.runner.visualstudio" />
+    <PackageReference Include="Testcontainers.PostgreSql" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\external\HitlSendReply.Inbox\HitlSendReply.Inbox.csproj" />
+    <ProjectReference Include="..\..\src\backend\modules\Replies\HitlSendReply.Modules.Replies.Infrastructure\HitlSendReply.Modules.Replies.Infrastructure.csproj" />
+  </ItemGroup>
+</Project>

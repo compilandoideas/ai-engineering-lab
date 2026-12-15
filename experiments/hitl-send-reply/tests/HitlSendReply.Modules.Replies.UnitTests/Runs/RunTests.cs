@@ -22,6 +22,21 @@ public class RunTests
         SentReply.Create(ReplyKey.For("T-1002", text), "li.wang@example.com", Channel.Email, text, DateTimeOffset.UtcNow);
 
     [Fact]
+    public void A_sent_reply_carries_the_language_of_the_run()
+    {
+        var run = Run.Start("run-1", "T-1002", "hola", RunMode.Scenario, language: Language.Es);
+
+        run.Advance(awaitingReview: false, [], "", [Sent("Su pedido fue entregado.")]);
+
+        Assert.Equal(Language.Es, run.Language);
+        Assert.Equal(Language.Es, Assert.IsType<ReplySentDomainEvent>(Assert.Single(run.DomainEvents)).Language);
+    }
+
+    [Fact]
+    public void A_run_started_without_a_language_is_in_english() =>
+        Assert.Equal(Language.En, Run.Start("run-1", "T-1002", "hi", RunMode.Scenario).Language);
+
+    [Fact]
     public void A_run_that_has_not_started_takes_no_review()
     {
         var run = Run.Start("run-1", "T-1002", "hi", RunMode.Scenario);

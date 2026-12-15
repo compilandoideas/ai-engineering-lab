@@ -18,7 +18,8 @@ public sealed class ReplySentIntegrationEvent : IntegrationEvent
         string recipient,
         string channel,
         string subject,
-        string text)
+        string text,
+        string language)
         : base(id, occurredOnUtc)
     {
         RunId = runId;
@@ -28,6 +29,7 @@ public sealed class ReplySentIntegrationEvent : IntegrationEvent
         Channel = channel;
         Subject = subject;
         Text = text;
+        Language = language;
     }
 
     public string RunId { get; init; }
@@ -45,4 +47,10 @@ public sealed class ReplySentIntegrationEvent : IntegrationEvent
 
     /// <summary>The exact text that was approved.</summary>
     public string Text { get; init; }
+
+    /// <summary>
+    /// The language of the ticket, as a lowercase code ("en", "es"). An event stored before it existed
+    /// carries none: read it as English.
+    /// </summary>
+    public string Language { get; init; }
 }

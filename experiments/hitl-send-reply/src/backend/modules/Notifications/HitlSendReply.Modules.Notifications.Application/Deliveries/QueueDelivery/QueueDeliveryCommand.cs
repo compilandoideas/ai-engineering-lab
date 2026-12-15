@@ -9,5 +9,6 @@ public sealed record QueueDeliveryCommand(
     string TextHash,
     string Recipient,
     string Subject,
-    string Body)
+    string Body,
+    string? Language)
     : ICommand<Guid>;

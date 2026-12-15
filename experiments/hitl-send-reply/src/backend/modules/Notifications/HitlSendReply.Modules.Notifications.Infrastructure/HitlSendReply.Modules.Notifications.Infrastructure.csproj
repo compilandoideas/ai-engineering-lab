@@ -1,11 +1,13 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <!-- Infrastructure: the adapters. The deliveries in Postgres with EF Core (or in memory for tests),
-       and the SMTP sender (MailKit) that hands each reply to the mail server (Mailpit in Aspire). -->
+       and the SMTP sender (MailKit) that hands each reply to the mail server (Mailpit in Aspire),
+       its body rendered from the Scriban templates in Gateway/Templates. -->
   <ItemGroup>
     <ProjectReference Include="..\HitlSendReply.Modules.Notifications.Application\HitlSendReply.Modules.Notifications.Application.csproj" />
   </ItemGroup>
   <ItemGroup>
     <PackageReference Include="MailKit" />
+    <PackageReference Include="Scriban" />
     <PackageReference Include="System.Security.Cryptography.Pkcs" />
     <PackageReference Include="Microsoft.Extensions.DependencyInjection" />
     <PackageReference Include="Microsoft.Extensions.Options.ConfigurationExtensions" />
@@ -16,6 +18,10 @@
     <!-- Only for IDbContextOutbox: a delivery is saved with the messages its events publish. -->
     <PackageReference Include="WolverineFx.EntityFrameworkCore" />
     <PackageReference Include="Microsoft.EntityFrameworkCore.Design" PrivateAssets="all" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- reply.<language>.sbn is a template, not a resource of that culture: keep it in this assembly. -->
+    <EmbeddedResource Include="Gateway\Templates\*.sbn" WithCulture="false" />
   </ItemGroup>
   <ItemGroup>
     <InternalsVisibleTo Include="HitlSendReply.Modules.Notifications.UnitTests" />

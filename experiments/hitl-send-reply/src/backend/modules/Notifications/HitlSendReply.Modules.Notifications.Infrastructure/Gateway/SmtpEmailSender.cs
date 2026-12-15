@@ -3,12 +3,11 @@ using HitlSendReply.Modules.Notifications.Domain.Abstractions.Gateway;
 using HitlSendReply.Modules.Notifications.Domain.Deliveries;
 using MailKit.Net.Smtp;
 using Microsoft.Extensions.Options;
-using MimeKit;
 
 namespace HitlSendReply.Modules.Notifications.Infrastructure.Gateway;
 
 /// <summary>
-/// Sends each delivery as a plain-text email over SMTP (MailKit). One connection per email: replies
+/// Sends each delivery over SMTP (MailKit), as plain text and HTML from the templates (<see cref="ReplyEmail"/>). One connection per email: replies
 /// are few, and a connection that broke never carries the next one. Whatever the server or the
 /// network does wrong comes back as a failed result for the delivery to count, described without the
 /// server's own message.
@@ -18,11 +17,7 @@ internal sealed class SmtpEmailSender(IOptions<SmtpOptions> options) : IEmailSen
     public async Task<Result> SendAsync(Delivery delivery, CancellationToken cancellationToken = default)
     {
         var smtp = options.Value;
-        var message = new MimeMessage();
-        message.From.Add(new MailboxAddress(smtp.FromName, smtp.FromAddress));
-        message.To.Add(MailboxAddress.Parse(delivery.Recipient));
-        message.Subject = delivery.Subject;
-        message.Body = new TextPart("plain") { Text = delivery.Body };
+        var message = ReplyEmail.Compose(delivery, smtp);
 
         try
         {

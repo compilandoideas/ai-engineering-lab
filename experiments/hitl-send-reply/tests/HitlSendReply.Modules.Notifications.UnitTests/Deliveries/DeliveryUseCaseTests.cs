@@ -15,7 +15,7 @@ public class DeliveryUseCaseTests
     private readonly InMemoryDeliveryRepository _deliveries = new();
 
     private static QueueDeliveryCommand Reply(string text = "Your order shipped.") =>
-        new("run-1", "T-1001", $"hash-{text.Length}", "ana.perez@example.com", "Re: Order", text);
+        new("run-1", "T-1001", $"hash-{text.Length}", "ana.perez@example.com", "Re: Order", text, "en");
 
     private Task<Result<Guid>> QueueAsync(QueueDeliveryCommand command) =>
         new QueueDeliveryCommandHandler(_deliveries, TimeProvider.System).Handle(command, CancellationToken.None);

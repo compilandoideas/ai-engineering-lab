@@ -21,6 +21,8 @@
     <Project Path="src/shared/HitlSendReply.Contracts/HitlSendReply.Contracts.csproj" />
     <Project Path="src/frontend/web/HitlSendReply.Web/HitlSendReply.Web.csproj" />
     <Project Path="src/frontend/web/HitlSendReply.Web.Client/HitlSendReply.Web.Client.csproj" />
+    <Project Path="src/external/HitlSendReply.Inbox/HitlSendReply.Inbox.csproj" />
+    <Project Path="src/external/HitlSendReply.Customer/HitlSendReply.Customer.csproj" />
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/HitlSendReply.Modules.Replies.UnitTests/HitlSendReply.Modules.Replies.UnitTests.csproj" />
@@ -31,6 +33,7 @@
     <Project Path="tests/HitlSendReply.Modules.Replies.ArchitectureTests/HitlSendReply.Modules.Replies.ArchitectureTests.csproj" />
     <Project Path="tests/HitlSendReply.Modules.Replies.Evals/HitlSendReply.Modules.Replies.Evals.csproj" />
     <Project Path="tests/HitlSendReply.ArchitectureTests/HitlSendReply.ArchitectureTests.csproj" />
-    <Project Path="tests/HitlSendReply.Web.IntegrationTests/HitlSendReply.Web.IntegrationTests.csproj" />
+    <Project Path="tests/HitlSendReply.Inbox.IntegrationTests/HitlSendReply.Inbox.IntegrationTests.csproj" />
+    <Project Path="tests/HitlSendReply.Web.UnitTests/HitlSendReply.Web.UnitTests.csproj" />
   </Folder>
 </Solution>

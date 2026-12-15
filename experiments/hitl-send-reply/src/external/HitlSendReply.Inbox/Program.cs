@@ -1,0 +1,66 @@
+using HitlSendReply.Inbox.Customers;
+using HitlSendReply.Inbox.Ingestion;
+using HitlSendReply.Inbox.Mailbox;
+using HitlSendReply.Inbox.Seeding;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Migrations;
+using Microsoft.Extensions.Http.Resilience;
+
+var builder = WebApplication.CreateBuilder(args);
+
+builder.AddServiceDefaults();
+
+// The Agent API, found by service discovery ("https+http://api": the "api" resource in the AppHost).
+var agentApi = builder.Configuration["AgentApi:BaseUrl"]
+    ?? throw new InvalidOperationException("AgentApi:BaseUrl is not configured.");
+
+// The support inbox, in this service's own database "inbox" (Aspire resource "inbox-db", schema "mailbox").
+builder.AddNpgsqlDbContext<MailboxDbContext>("inbox-db", configureDbContextOptions: options =>
+    options.UseNpgsql(npgsql => npgsql.MigrationsHistoryTable(HistoryRepository.DefaultTableName, MailboxDbContext.Schema)));
+builder.Services.AddSingleton(TimeProvider.System);
+builder.Services.AddScoped<MailboxService>();
+builder.Services.AddHostedService<PendingReplyTracker>();
+
+// Inbound email: the mail server (Mailpit) is polled; each new message is saved once by Message-ID,
+// marked read and handed to the agent. Mailpit's API URL comes from the AppHost as Mailpit:ApiUrl.
+var mailpitApi = builder.Configuration["Mailpit:ApiUrl"]
+    ?? throw new InvalidOperationException("Mailpit:ApiUrl is not configured.");
+builder.Services.AddOptions<IngestionOptions>().BindConfiguration(IngestionOptions.SectionName);
+builder.Services.AddHttpClient<IMailboxSource, MailpitMailboxSource>(http => http.BaseAddress = new Uri(mailpitApi));
+builder.Services.AddSingleton<IngestionFailures>();
+builder.Services.AddScoped<InboxIngestion>();
+builder.Services.AddHostedService<MailboxPoller>();
+
+// The demo customers write by SMTP to the same mail server.
+builder.Services.AddSingleton<CustomerMailer>();
+builder.Services.AddHostedService<DemoMailboxSeeder>();
+builder.Services.AddHttpClient<IRunStatusReader, RunStatusReader>(http => http.BaseAddress = new Uri(agentApi));
+// Replaces the default resilience handler for this client only (the API is experimental in
+// Microsoft.Extensions.Http.Resilience 10.x, hence the pragma).
+#pragma warning disable EXTEXP0001
+builder.Services.AddHttpClient<IInboundEmailNotifier, WebhookInboundEmailNotifier>(http => http.BaseAddress = new Uri(agentApi))
+    .RemoveAllResilienceHandlers()
+    .AddStandardResilienceHandler(options =>
+    {
+        // The webhook answers 202 as soon as the run is registered (the agent drafts in the
+        // background), so a slow answer means the API is not there: fail fast, keep the email as
+        // NotifyFailed and let Retry hand it over. One retry is safe: the API is idempotent by EmailId.
+        options.AttemptTimeout.Timeout = TimeSpan.FromSeconds(5);
+        options.Retry.MaxRetryAttempts = 1;
+        options.CircuitBreaker.SamplingDuration = TimeSpan.FromSeconds(10);
+        options.TotalRequestTimeout.Timeout = TimeSpan.FromSeconds(12);
+    });
+#pragma warning restore EXTEXP0001
+
+var app = builder.Build();
+
+// The mailbox tables, migrated on start. A larger app would run migrations as their own step.
+using (var scope = app.Services.CreateScope())
+{
+    await scope.ServiceProvider.GetRequiredService<MailboxDbContext>().Database.MigrateAsync();
+}
+
+app.MapDefaultEndpoints();
+app.MapMailboxEndpoints();
+
+app.Run();

@@ -17,6 +17,7 @@ internal sealed class DeliveryConfiguration : IEntityTypeConfiguration<Delivery>
         builder.Property(d => d.TextHash).HasMaxLength(64);
         builder.Property(d => d.Recipient).HasMaxLength(320);
         builder.Property(d => d.Subject).HasMaxLength(500);
+        builder.Property(d => d.Language).HasMaxLength(10);
         builder.Property(d => d.Status).HasConversion<string>().HasMaxLength(20);
         builder.Ignore(d => d.DomainEvents);
 

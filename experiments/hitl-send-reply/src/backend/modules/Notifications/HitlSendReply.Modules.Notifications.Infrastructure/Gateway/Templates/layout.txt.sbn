@@ -1,0 +1,8 @@
+{{ body }}
+
+{{ ticket_label }}: {{ ticket_id }}
+{{ ticket_help }}
+
+--
+{{ from_name }} <{{ from_address }}>
+{{ footer }}
