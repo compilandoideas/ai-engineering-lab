@@ -1,7 +1,6 @@
 using HitlSendReply.Contracts.Mailbox;
 using Microsoft.EntityFrameworkCore;
 
-using HitlSendReply.Inbox.Customers;
 using HitlSendReply.Inbox.Mailbox;
 
 namespace HitlSendReply.Inbox.Seeding;
@@ -18,7 +17,7 @@ namespace HitlSendReply.Inbox.Seeding;
 /// without a key).
 /// </summary>
 public sealed partial class DemoMailboxSeeder(
-    IServiceScopeFactory scopes, CustomerMailer customers, IConfiguration configuration, TimeProvider clock, ILogger<DemoMailboxSeeder> logger)
+    IServiceScopeFactory scopes, DemoMailer mailer, IConfiguration configuration, TimeProvider clock, ILogger<DemoMailboxSeeder> logger)
     : BackgroundService
 {
     public sealed record DemoEmail(
@@ -89,7 +88,7 @@ public sealed partial class DemoMailboxSeeder(
         var sent = new List<string>();
         foreach (var demo in Emails.OrderByDescending(e => e.Age))
         {
-            sent.Add(await customers.SendAsync(demo.From, demo.Subject, demo.Body, now - demo.Age, cancellationToken));
+            sent.Add(await mailer.SendAsync(demo.From, demo.Subject, demo.Body, now - demo.Age, cancellationToken));
         }
 
         // The poller hands each email to the agent as it receives it. The API may still be starting:

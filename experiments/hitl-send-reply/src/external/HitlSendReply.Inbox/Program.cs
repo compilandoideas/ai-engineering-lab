@@ -1,4 +1,3 @@
-using HitlSendReply.Inbox.Customers;
 using HitlSendReply.Inbox.Ingestion;
 using HitlSendReply.Inbox.Mailbox;
 using HitlSendReply.Inbox.Seeding;
@@ -32,7 +31,7 @@ builder.Services.AddScoped<InboxIngestion>();
 builder.Services.AddHostedService<MailboxPoller>();
 
 // The demo customers write by SMTP to the same mail server.
-builder.Services.AddSingleton<CustomerMailer>();
+builder.Services.AddSingleton<DemoMailer>();
 builder.Services.AddHostedService<DemoMailboxSeeder>();
 builder.Services.AddHttpClient<IRunStatusReader, RunStatusReader>(http => http.BaseAddress = new Uri(agentApi));
 // Replaces the default resilience handler for this client only (the API is experimental in

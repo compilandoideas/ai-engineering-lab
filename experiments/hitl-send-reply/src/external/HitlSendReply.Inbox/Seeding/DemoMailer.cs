@@ -4,14 +4,14 @@ using MailKit.Security;
 using MimeKit;
 using MimeKit.Utils;
 
-namespace HitlSendReply.Inbox.Customers;
+namespace HitlSendReply.Inbox.Seeding;
 
 /// <summary>
-/// Writes to support as a customer would: an email over SMTP to the mail server (Mailpit), which the
-/// poller then reads like any other. Only the demo seeder uses it here. The "mailpit" connection
-/// string from the AppHost (Endpoint=smtp://host:port) says where; Mailpit speaks no TLS.
+/// Sends the demo emails to support as their customers would: over SMTP to the mail server (Mailpit),
+/// which the poller then reads like any other. The "mailpit" connection string from the AppHost
+/// (Endpoint=smtp://host:port) says where; Mailpit speaks no TLS.
 /// </summary>
-public sealed class CustomerMailer(IConfiguration configuration)
+public sealed class DemoMailer(IConfiguration configuration)
 {
     public const string MailServerName = "mailpit";
 
