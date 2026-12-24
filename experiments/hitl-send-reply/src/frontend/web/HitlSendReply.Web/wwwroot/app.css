@@ -1137,3 +1137,35 @@ kbd.on-primary {
         background: var(--mud-palette-action-default-hover);
     }
 }
+
+/* Simulator: the screens that set a case up. Same shell as the inbox; these are its own pieces. */
+.mail-toolbar-title {
+    font-weight: 600;
+}
+
+.sim-heading {
+    margin: 0 0 8px;
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.sim-order {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    margin-bottom: 4px;
+}
+
+.order-facts a,
+.order-lines a,
+.sim-order a {
+    color: var(--mud-palette-primary);
+    text-decoration: none;
+}
+
+.order-facts a:hover,
+.order-lines a:hover,
+.sim-order a:hover {
+    text-decoration: underline;
+}

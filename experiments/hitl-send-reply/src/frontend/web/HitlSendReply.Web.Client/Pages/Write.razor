@@ -1,0 +1,214 @@
+@page "/write"
+@implements IDisposable
+@inject OrdersApiClient Api
+@inject MailboxClient Mailbox
+@inject ISnackbar Snackbar
+@inject NavigationManager Navigation
+
+<PageTitle>@Sim.WriteTitle</PageTitle>
+
+@* The last step of a case: the customer writes to support. The email leaves as theirs would (by
+   SMTP to the mail server), so everything after it is the real flow. The list shows that
+   customer's emails and where each one stands; the email itself opens in the inbox. *@
+<div class="mail-shell">
+    <SideBar Current="@SideBar.Write" />
+
+    <section class="mail-panel mail-list mail-hide-phone" data-testid="write-emails">
+        <div class="mail-toolbar">
+            <span class="mail-toolbar-title flex-grow-1">@Sim.TheirEmails</span>
+        </div>
+        <div class="mail-scroll mail-rows">
+            @if (Selected is null)
+            {
+                <p class="mail-empty">@Sim.PickWriter</p>
+            }
+            else if (_emails.Count == 0)
+            {
+                <p class="mail-empty">@Sim.NoEmails</p>
+            }
+            @foreach (var email in _emails)
+            {
+                <a href="@($"inbox/{email.Id}")" class="mail-row" data-testid="write-email-row" data-subject="@email.Subject" data-status="@email.Status">
+                    <span class="mail-row-text">
+                        <span class="mail-row-line">
+                            <span class="mail-sender">@email.Subject</span>
+                            <span class="mail-date">@Senders.When(email.ReceivedAt, Text.Code)</span>
+                        </span>
+                        <span class="mail-row-line">
+                            <span class="mail-subject">@email.Body</span>
+                            <span class="order-status">@Text.Name(email.Status)</span>
+                        </span>
+                    </span>
+                </a>
+            }
+        </div>
+    </section>
+
+    <section class="mail-panel mail-reader" data-testid="write-pane">
+        <div class="mail-toolbar">
+            <MudSelect T="Guid?" Value="Customer" ValueChanged="Pick" Variant="Variant.Outlined" Margin="Margin.Dense" Class="mail-search"
+                       Placeholder="@Sim.WriteAs" data-testid="write-customer">
+                @foreach (var customer in _customers)
+                {
+                    <MudSelectItem T="Guid?" Value="@customer.Id">@customer.Name · @customer.Address</MudSelectItem>
+                }
+            </MudSelect>
+            <span class="flex-grow-1"></span>
+        </div>
+        @if (Selected is not { } writer)
+        {
+            <div class="mail-placeholder">
+                <MudIcon Icon="@Icons.Material.Outlined.Edit" />
+                <span>@Sim.PickWriter</span>
+            </div>
+        }
+        else
+        {
+            <div class="mail-scroll mail-read">
+                <h1 class="mail-title">@Sim.WriteAs @writer.Name</h1>
+                <dl class="order-facts">
+                    <dt>@Sim.From</dt>
+                    <dd data-testid="write-from">@writer.Address</dd>
+                    <dt>@Sim.To</dt>
+                    <dd>@SupportMailbox.Address</dd>
+                    <dt>@Sim.TheirOrders</dt>
+                    <dd>
+                        @if (_orders.Count == 0)
+                        {
+                            <span>@Sim.NoOrdersYet</span>
+                        }
+                        @foreach (var order in _orders)
+                        {
+                            <div class="sim-order" data-testid="write-order" data-number="@order.Number">
+                                <a href="@($"orders/{order.Id}?customer={writer.Id}")">#@order.Number</a> · @OrderText.Products(order)
+                                <span class="@($"order-status {order.Status.ToLowerInvariant()}")">@Orders.StatusName(order.Status)</span>
+                            </div>
+                        }
+                    </dd>
+                </dl>
+                <div class="order-form">
+                    <MudTextField @bind-Value="_subject" Label="@Sim.Subject" Variant="Variant.Outlined" Margin="Margin.Dense" Immediate="true"
+                                  MaxLength="200" data-testid="write-subject" />
+                    <MudTextField @bind-Value="_body" Label="@Sim.Message" Variant="Variant.Outlined" Margin="Margin.Dense" Immediate="true"
+                                  Lines="8" MaxLength="5000" data-testid="write-body" />
+                    @if (_error is not null)
+                    {
+                        <MudAlert Severity="Severity.Error" Dense="true" data-testid="write-error">@_error</MudAlert>
+                    }
+                    <div>
+                        <MudButton Variant="Variant.Filled" Color="Color.Primary" DropShadow="false" StartIcon="@Icons.Material.Outlined.Send"
+                                   Disabled="@(!CanSend)" OnClick="SendAsync" data-testid="write-send">@(_sending ? Sim.Sending : Sim.Send)</MudButton>
+                    </div>
+                </div>
+                <p class="order-hint">@Sim.WriteHint</p>
+            </div>
+        }
+    </section>
+</div>
+
+@code {
+    [CascadingParameter] public Labels Text { get; set; } = Labels.En;
+
+    /// <summary>?customer=: who writes. The customers screen links here with it.</summary>
+    [SupplyParameterFromQuery(Name = "customer")] public Guid? Customer { get; set; }
+
+    private IReadOnlyList<CustomerDto> _customers = [];
+    private IReadOnlyList<OrderDto> _orders = [];
+    private IReadOnlyList<EmailRowDto> _emails = [];
+    private Guid? _loadedFor;
+    private string? _subject;
+    private string? _body;
+    private string? _error;
+    private bool _sending;
+    private readonly CancellationTokenSource _stop = new();
+
+    private SimulatorLabels Sim => SimulatorLabels.For(Text.Code);
+
+    private OrderLabels Orders => OrderLabels.For(Text.Code);
+
+    private CustomerDto? Selected => _customers.FirstOrDefault(c => c.Id == Customer);
+
+    private bool CanSend => !_sending && Selected is not null && !string.IsNullOrWhiteSpace(_subject) && !string.IsNullOrWhiteSpace(_body);
+
+    protected override async Task OnInitializedAsync()
+    {
+        _customers = await Api.ListCustomersAsync();
+        _ = PollAsync();
+    }
+
+    protected override async Task OnParametersSetAsync()
+    {
+        if (_loadedFor == Customer)
+        {
+            return;
+        }
+
+        _loadedFor = Customer;
+        (_emails, _error) = ([], null);
+        _orders = Customer is { } id ? await Api.ListOrdersAsync(id) : [];
+        await LoadEmailsAsync();
+    }
+
+    private void Pick(Guid? customerId) => Navigation.NavigateTo(customerId is { } id ? $"write?customer={id}" : "write");
+
+    // The email sent shows up when the Inbox service reads it from the mail server, and its status
+    // moves as the agent and the reviewer do their part: the list looks again every 3 s.
+    private async Task PollAsync()
+    {
+        using var timer = new PeriodicTimer(TimeSpan.FromSeconds(3));
+        try
+        {
+            while (await timer.WaitForNextTickAsync(_stop.Token))
+            {
+                await LoadEmailsAsync();
+                StateHasChanged();
+            }
+        }
+        catch (OperationCanceledException)
+        {
+            // Page closed.
+        }
+    }
+
+    private async Task LoadEmailsAsync()
+    {
+        if (Selected is not { } writer)
+        {
+            return;
+        }
+
+        try
+        {
+            // The search also looks in subjects and bodies: only what this customer sent is kept.
+            var page = await Mailbox.ListAsync(writer.Address, null, true, 0, 50, MailFolder.All, _stop.Token);
+            _emails = [.. page.Items.Where(e => string.Equals(e.From, writer.Address, StringComparison.OrdinalIgnoreCase))];
+        }
+        catch (HttpRequestException)
+        {
+            // The mailbox is not answering: the list keeps what it had and the next look tries again.
+        }
+    }
+
+    private async Task SendAsync()
+    {
+        if (Selected is not { } writer || !CanSend)
+        {
+            return;
+        }
+
+        _sending = true;
+        _error = await Mailbox.SendAsync(new SendCustomerEmailRequest(writer.Address, _subject!.Trim(), _body!.Trim()), _stop.Token);
+        _sending = false;
+        if (_error is null)
+        {
+            (_subject, _body) = (null, null);
+            Snackbar.Add(Sim.Sent, Severity.Success);
+        }
+    }
+
+    public void Dispose()
+    {
+        _stop.Cancel();
+        _stop.Dispose();
+    }
+}

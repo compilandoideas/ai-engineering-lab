@@ -6,8 +6,8 @@
 // composer; a second one is edited, opened with the e key; a third is rejected with a reason (the r key)
 // and its rewrite waits for a person. The approved reply shows as delivered ("Entregado" in Spanish)
 // and its email is in Mailpit, to the ticket's address with "Re: <subject>". Last, Spanish is picked
-// and kept across a reload. Then the orders screen: a customer and an order with two products are
-// created, and an email from that customer is answered about that order.
+// and kept across a reload. Then the simulator menu: a customer and an order with two products are
+// created, and an email written as that customer is answered about that order.
 // The reply also shows up in the customer's mail.
 // Usage: node tests/e2e/smoke.mjs [baseUrl] [mailpitUrl] [customerUrl]   (defaults: the AppHost's fixed ports)
 // Playwright, from the experiment folder: npm install --no-save playwright && npx playwright install chromium
@@ -249,16 +249,20 @@ await page.locator('[data-testid="side-folder"][data-folder="Review"]', { hasTex
 if (await page.evaluate(() => document.documentElement.lang) !== 'es') { fail('<html lang> should follow the chosen language'); }
 await byId('lang').locator('button', { hasText: 'EN' }).click();
 
-// 6. Orders: a customer and an order with two products are created in the support screen; the
-// customer's mail shows the order, and an email from that customer is answered from the record
-// (no model key: the scripted reply states the order's status, and the policy sends it by itself).
+// 6. The simulator menu sets a whole case up: a customer, what they bought (an order with two
+// products) and the email they write, all from the support screen. The email is answered from the
+// record (no model key: the scripted reply states the order's status, and the policy sends it by
+// itself), and the customer's own mail shows the order and the reply.
 const field = (id) => page.locator(`[data-testid="${id}"] input, input[data-testid="${id}"]`).first();
+const area = (id) => page.locator(`[data-testid="${id}"] textarea, textarea[data-testid="${id}"]`).first();
 const newAddress = `smoke.${Date.now()}@example.com`;
-await page.goto(`${baseUrl}/orders`);
-await byId('order-row').first().waitFor({ timeout: 30000 }).catch(() => fail('the orders screen should list the sample orders'));
-await byId('order-row').first().click();
-await byId('order-lines').waitFor();
-await shot('orders-list-1440-light');
+await page.goto(`${baseUrl}/inbox`);
+await byId('side-customers').waitFor({ timeout: 30000 }).catch(() => fail('the sidebar should have the simulator menu'));
+for (const screen of ['customers', 'orders', 'write']) {
+  if (await byId(`side-${screen}`).count() !== 1) { fail(`the simulator menu should have the "${screen}" item`); }
+}
+await byId('side-customers').click();
+await byId('customer-row').first().waitFor({ timeout: 30000 }).catch(() => fail('the customers screen should list the sample customers'));
 
 await byId('new-customer').click();
 await byId('customer-dialog').waitFor();
@@ -266,8 +270,11 @@ await field('customer-name').fill('Smoke Customer');
 await field('customer-address').fill(newAddress);
 await byId('dialog-create').click();
 await byId('customer-dialog').waitFor({ state: 'detached', timeout: 10000 }).catch(() => fail('the customer should be created'));
+await page.locator('[data-testid="customer-email"]', { hasText: newAddress }).waitFor({ timeout: 10000 })
+  .catch(() => fail('the created customer should open'));
+await byId('customer-no-orders').waitFor({ timeout: 5000 }).catch(() => fail('a new customer should have no orders'));
 
-await byId('new-order').click();
+await byId('customer-new-order').click();
 await byId('order-dialog').waitFor();
 if (!(await byId('dialog-create').isDisabled())) { fail('an order without products should not be creatable'); }
 await field('line-name').fill('Standing desk');
@@ -282,27 +289,55 @@ await page.locator('[data-testid="order-total"]', { hasText: '250.00 USD' }).wai
   .catch(() => fail('the total should add up as products are written'));
 await shot('orders-create-1440-light');
 await byId('dialog-create').click();
+await byId('customer-order-row').waitFor({ timeout: 10000 }).catch(() => fail('the customer should show the order created for them'));
+const orderNumber = await byId('customer-order-row').getAttribute('data-number');
+await shot('customers-1440-light');
+
+await byId('customer-order-row').locator('a').click();
 await page.locator('[data-testid="order-total-value"]', { hasText: '250.00 USD' }).waitFor({ timeout: 10000 })
   .catch(() => fail('the created order should open with its total'));
 if (await byId('order-line-row').count() !== 2) { fail('the created order should show its two products'); }
-const orderNumber = (await byId('order-title').innerText()).split('#')[1];
+await shot('orders-list-1440-light');
 
+await byId('order-customer-name').locator('a').click();
+await byId('customer-write-as').click();
+await page.locator('[data-testid="write-from"]', { hasText: newAddress }).waitFor({ timeout: 10000 })
+  .catch(() => fail('writing as a customer should start from the customer picked'));
+await page.locator(`[data-testid="write-order"][data-number="${orderNumber}"]`).waitFor({ timeout: 10000 })
+  .catch(() => fail('the composer should show what the customer bought'));
 const orderSubject = `Where is my order ${Date.now()}`;
-await writeAsCustomer(orderSubject, 'Hi, where is my order?', newAddress);
-await ours('customer-send').click();
-await customer.locator(`[data-testid="customer-row"][data-direction="sent"][data-subject="${orderSubject}"]`).waitFor({ timeout: 15000 })
-  .catch(() => fail('the new customer\'s email should be listed as sent'));
+await field('write-subject').fill(orderSubject);
+await area('write-body').fill('Hi, where is my order?');
+await shot('write-as-customer-1440-light');
+await byId('write-send').click();
+await page.locator(`[data-testid="write-email-row"][data-subject="${orderSubject}"]`).waitFor({ timeout: 30000 })
+  .catch(() => fail('the email written as the customer should reach the support inbox'));
+await page.locator(`[data-testid="write-email-row"][data-subject="${orderSubject}"][data-status="Sent"]`).waitFor({ timeout: 90000 })
+  .catch(() => fail('the email written as the customer should be answered'));
+
+await ours('customer-address').fill(newAddress);
+await ours('customer-address').press('Tab');
 await customer.locator(`[data-testid="customer-order-one"][data-order="${orderNumber}"]`).waitFor({ timeout: 10000 })
   .catch(() => fail('the customer\'s mail should show the order support created for them'));
 if (await ours('customer-order-line').count() !== 2) { fail('the customer should see the two products of their order'); }
 const orderReply = customer.locator(`[data-testid="customer-row"][data-direction="reply"][data-subject="Re: ${orderSubject}"]`);
-if (await orderReply.waitFor({ timeout: 90000 }).then(() => true, () => false)) {
+if (await orderReply.waitFor({ timeout: 30000 }).then(() => true, () => false)) {
   await orderReply.click();
   await customer.locator('[data-testid="customer-text"]', { hasText: `#${orderNumber}` }).waitFor({ timeout: 10000 })
     .catch(() => fail('the reply should name the order the customer has'));
 } else {
-  fail('an email from the new customer should be answered about their order');
+  fail('the reply to the email written in the simulator should reach the customer\'s mail');
 }
+
+// The simulator on a phone: the menu folds into one icon per screen.
+await page.setViewportSize({ width: 390, height: 844 });
+await page.goto(`${baseUrl}/customers`);
+await byId('customer-row').first().waitFor({ timeout: 30000 });
+if (await page.locator('[data-testid="side-switch"]:visible').count() !== 3) { fail('on a phone the sidebar should offer the other three screens'); }
+await shot('customers-390-light');
+await page.locator('[data-testid="side-switch"][data-screen="write"]').click();
+await byId('write-customer').waitFor({ timeout: 10000 }).catch(() => fail('the phone menu should open "write as a customer"'));
+await shot('write-as-customer-390-light');
 
 await browser.close();
 console.log(process.exitCode ? 'smoke: FAILED' : `smoke: OK (screenshots in ${path.relative(process.cwd(), out)})`);

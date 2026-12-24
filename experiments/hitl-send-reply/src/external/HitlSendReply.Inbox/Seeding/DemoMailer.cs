@@ -7,7 +7,8 @@ using MimeKit.Utils;
 namespace HitlSendReply.Inbox.Seeding;
 
 /// <summary>
-/// Sends the demo emails to support as their customers would: over SMTP to the mail server (Mailpit),
+/// Sends an email to support as its customer would (the demo emails, and the ones written in the
+/// simulator): over SMTP to the mail server (Mailpit),
 /// which the poller then reads like any other. The "mailpit" connection string from the AppHost
 /// (Endpoint=smtp://host:port) says where; Mailpit speaks no TLS.
 /// </summary>

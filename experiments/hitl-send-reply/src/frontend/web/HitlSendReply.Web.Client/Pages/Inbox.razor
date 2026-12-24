@@ -10,7 +10,7 @@
 @* Laid out like a mail client: the sidebar with the categories, the list, and the open email with
    the agent's draft in the reply composer under it. On a phone the list and the email take turns. *@
 <div class="@($"mail-shell {(_sidebar ? "" : "no-sidebar")}")">
-    <SideBar>
+    <SideBar Current="@SideBar.Inbox">
         @foreach (var folder in Enum.GetValues<MailFolder>())
         {
             <a href="@FolderHref(folder)" class="@($"side-item {(folder == Folder ? "on" : "")}")" data-testid="side-folder" data-folder="@folder">

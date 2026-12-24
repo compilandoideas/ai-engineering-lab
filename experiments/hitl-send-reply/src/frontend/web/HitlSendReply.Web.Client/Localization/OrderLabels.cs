@@ -3,7 +3,6 @@ namespace HitlSendReply.Web.Client.Localization;
 /// <summary>The text of the orders screen and its dialogs, in English and Spanish.</summary>
 public sealed record OrderLabels(
     string Title,
-    string RecordsSection,
     string NavOrders,
     string AllCustomers,
     string Customer,
@@ -48,7 +47,6 @@ public sealed record OrderLabels(
 
     public static readonly OrderLabels En = new(
         Title: "Orders",
-        RecordsSection: "Records",
         NavOrders: "Orders",
         AllCustomers: "All customers",
         Customer: "Customer",
@@ -95,7 +93,6 @@ public sealed record OrderLabels(
 
     public static readonly OrderLabels Es = new(
         Title: "Pedidos",
-        RecordsSection: "Registros",
         NavOrders: "Pedidos",
         AllCustomers: "Todos los clientes",
         Customer: "Cliente",

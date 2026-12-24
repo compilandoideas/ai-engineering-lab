@@ -65,3 +65,9 @@ public sealed record EmailPageDto(
     IReadOnlyList<EmailRowDto> Items,
     int Total,
     IReadOnlyList<FolderCountDto>? Folders = null);
+
+/// <summary>An email a customer writes to support, sent from the simulator. It always goes to <see cref="SupportMailbox.Address"/>.</summary>
+public sealed record SendCustomerEmailRequest(
+    string From,
+    string Subject,
+    string Body);

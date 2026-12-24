@@ -28,4 +28,28 @@ public sealed class MailboxClient(HttpClient http)
         response.EnsureSuccessStatusCode();
         return await response.Content.ReadFromJsonAsync<EmailRowDto>(cancellationToken);
     }
+
+    /// <summary>Sends an email to support as that customer. Null when it went; otherwise why it did not.</summary>
+    public async Task<string?> SendAsync(SendCustomerEmailRequest email, CancellationToken cancellationToken = default)
+    {
+        using var response = await http.PostAsJsonAsync("mailbox/emails", email, cancellationToken);
+        if (response.IsSuccessStatusCode)
+        {
+            return null;
+        }
+
+        try
+        {
+            var problem = await response.Content.ReadFromJsonAsync<Problem>(cancellationToken);
+            return problem?.Detail ?? problem?.Title ?? $"HTTP {(int)response.StatusCode}";
+        }
+        catch (System.Text.Json.JsonException)
+        {
+            return $"HTTP {(int)response.StatusCode}";
+        }
+    }
+
+    private sealed record Problem(
+        string? Title,
+        string? Detail);
 }

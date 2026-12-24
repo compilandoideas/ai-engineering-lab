@@ -7,15 +7,10 @@
 
 <PageTitle>@L.Title</PageTitle>
 
-@* The system of record behind the replies: customers and what they bought. Laid out as the inbox:
-   the sidebar, the list of orders and the open order with its products. *@
+@* What the customers bought: the system of record behind the replies. Laid out as the inbox: the
+   sidebar, the list of orders (all, or one customer's) and the open order with its products. *@
 <div class="mail-shell">
-    <SideBar OnOrders="true">
-        <a href="inbox" class="side-item" data-testid="side-inbox">
-            <MudIcon Icon="@Icons.Material.Outlined.Inbox" Style="font-size: 18px" />
-            <span class="flex-grow-1">@Text.NavInbox</span>
-        </a>
-    </SideBar>
+    <SideBar Current="@SideBar.Orders" />
 
     <section class="@($"mail-panel mail-list {(Selected is null ? "" : "mail-hide-phone")}")" data-testid="orders">
         <div class="mail-toolbar">
@@ -26,10 +21,6 @@
                     <MudSelectItem T="Guid?" Value="@customer.Id">@customer.Name</MudSelectItem>
                 }
             </MudSelect>
-            <MudTooltip Text="@L.NewCustomer">
-                <MudIconButton Icon="@Icons.Material.Outlined.PersonAddAlt" Size="Size.Small" Class="tool-btn" aria-label="@L.NewCustomer"
-                               OnClick="NewCustomerAsync" data-testid="new-customer" />
-            </MudTooltip>
             <MudButton Variant="Variant.Filled" Color="Color.Primary" DropShadow="false" Size="Size.Small" StartIcon="@Icons.Material.Outlined.Add"
                        OnClick="NewOrderAsync" data-testid="new-order">@L.NewOrder</MudButton>
         </div>
@@ -49,7 +40,7 @@
                             <span class="mail-date">@Money(order.Total) @order.Currency</span>
                         </span>
                         <span class="mail-row-line">
-                            <span class="mail-subject">#@order.Number · @Products(order)</span>
+                            <span class="mail-subject">#@order.Number · @OrderText.Products(order)</span>
                             <span class="@($"order-status {order.Status.ToLowerInvariant()}")">@L.StatusName(order.Status)</span>
                         </span>
                     </span>
@@ -79,7 +70,7 @@
                 <h1 class="mail-title" data-testid="order-title">@L.Order #@open.Number</h1>
                 <dl class="order-facts">
                     <dt>@L.Customer</dt>
-                    <dd data-testid="order-customer-name">@open.CustomerName · @open.CustomerAddress</dd>
+                    <dd data-testid="order-customer-name"><a href="@($"customers/{open.CustomerId}")">@open.CustomerName</a> · @open.CustomerAddress</dd>
                     <dt>@L.Status</dt>
                     <dd><span class="@($"order-status {open.Status.ToLowerInvariant()}")" data-testid="order-status-name">@L.StatusName(open.Status)</span></dd>
                     <dt>@L.ShippedOn</dt>
@@ -125,6 +116,9 @@
 
     [Parameter] public Guid? OrderId { get; set; }
 
+    /// <summary>?customer=: the list starts with that customer's orders (the link from the customers screen).</summary>
+    [SupplyParameterFromQuery(Name = "customer")] public Guid? Customer { get; set; }
+
     private IReadOnlyList<CustomerDto> _customers = [];
     private IReadOnlyList<OrderDto> _orders = [];
     private Guid? _customerId;
@@ -140,6 +134,7 @@
     protected override async Task OnInitializedAsync()
     {
         _customers = await Api.ListCustomersAsync();
+        _customerId = Customer;
         await LoadOrdersAsync();
     }
 
@@ -153,22 +148,6 @@
     {
         _customerId = customerId;
         await LoadOrdersAsync();
-    }
-
-    private async Task NewCustomerAsync()
-    {
-        var parameters = new DialogParameters<CreateCustomerDialog>
-        {
-            { d => d.Text, L },
-            { d => d.Language, Text.Code },
-        };
-        var dialog = await Dialogs.ShowAsync<CreateCustomerDialog>(L.NewCustomer, parameters, DialogSize);
-        if (await dialog.Result is { Canceled: false, Data: CustomerDto customer })
-        {
-            _customers = await Api.ListCustomersAsync();
-            Snackbar.Add(L.CustomerCreated, Severity.Success);
-            await FilterAsync(customer.Id);
-        }
     }
 
     private async Task NewOrderAsync()
@@ -189,8 +168,6 @@
     }
 
     private static readonly DialogOptions DialogSize = new() { MaxWidth = MaxWidth.Small, FullWidth = true, CloseOnEscapeKey = true };
-
-    private static string Products(OrderDto order) => string.Join(", ", order.Lines.Select(l => l.Quantity == 1 ? l.Name : $"{l.Quantity} × {l.Name}"));
 
     private string Money(decimal amount) => amount.ToString("N2", Culture);
 
