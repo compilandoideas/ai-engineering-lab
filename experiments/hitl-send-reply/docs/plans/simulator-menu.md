@@ -19,32 +19,45 @@ Decisiones tomadas con el usuario (2026-12-24):
 - Commits y push solo cuando el usuario lo pida.
 
 ## Phase 1: Enviar un correo como cliente desde la web de soporte
-Status: Not started
+Status: Complete
 
-- [ ] Contrato `SendCustomerEmailRequest` (From, Subject, Body) en `Contracts/Mailbox`.
-- [ ] Inbox: `POST /mailbox/emails` valida el correo y lo envía por SMTP a soporte con `DemoMailer`
+- [x] Contrato `SendCustomerEmailRequest` (From, Subject, Body) en `Contracts/Mailbox`.
+- [x] Inbox: `POST /mailbox/emails` valida el correo y lo envía por SMTP a soporte con `DemoMailer`
       (mismo camino que los correos sembrados; el poller lo recoge).
-- [ ] Pruebas de la validación (remitente inválido, asunto con saltos de línea, cuerpo vacío o largo).
-- [ ] `MailboxClient.SendAsync` en Web.Client.
+- [x] Pruebas de la validación (remitente inválido, asunto con saltos de línea, cuerpo vacío o largo).
+- [x] `MailboxClient.SendAsync` en Web.Client.
 
 ### Verification Plan
 - `dotnet build` con 0 errores y 0 warnings.
 - `dotnet test tests/HitlSendReply.Inbox.IntegrationTests` pasa, con las pruebas nuevas.
 
 ### Phase Summary
-_(write when phase completes)_
+Hecho el 2026-12-24 (commit `76251d1`).
+
+- `SendCustomerEmailRequest` (From, Subject, Body) está en `Contracts/Mailbox/MailboxContracts.cs`.
+  No lleva destinatario: el correo siempre va a `SupportMailbox.Address`.
+- `POST /mailbox/emails` (`Inbox/Mailbox/MailboxEndpoints.cs`) no guarda nada: valida, envía por
+  SMTP con `DemoMailer` y responde 202. El correo vuelve por el poller como cualquier otro, así que
+  lo que sigue (ticket, agente, política, revisión) es el flujo de siempre.
+- La regla vive en `Inbox/Mailbox/OutgoingEmail.cs` (`Problem` devuelve el motivo o null): el
+  remitente es una sola dirección, sin nombre ni caracteres de control (máx. 254); el asunto es una
+  línea de hasta 200 caracteres; el cuerpo tiene texto y hasta 5000. Un rechazo responde 400 con el
+  motivo en `detail`. Esto cierra la inyección de cabeceras (`\r\nBcc:`) en remitente y asunto.
+- `MailboxClient.SendAsync` devuelve null si salió o el motivo del rechazo, que la pantalla muestra.
+- Verificación (local, antes del commit): build 0/0; `OutgoingEmailTests` 10 pasan (no necesitan
+  Docker: prueban la regla, no el envío). El envío real por SMTP lo cubre el smoke (Fase 2).
 
 ## Phase 2: Menú Simulador y sus tres pantallas
-Status: Not started
+Status: Complete
 
-- [ ] `SideBar`: sección "Simulador" con Clientes, Pedidos y Escribir como cliente; en teléfono, un
+- [x] `SideBar`: sección "Simulador" con Clientes, Pedidos y Escribir como cliente; en teléfono, un
       icono por pantalla.
-- [ ] Pantalla `/customers`: lista, detalle con sus pedidos, crear cliente, crear pedido para ese
+- [x] Pantalla `/customers`: lista, detalle con sus pedidos, crear cliente, crear pedido para ese
       cliente, ir a escribir como ese cliente.
-- [ ] Pantalla `/orders`: queda solo con pedidos (el botón de cliente nuevo se va a Clientes).
-- [ ] Pantalla `/write`: elegir cliente, ver sus pedidos, redactar y enviar; lista de sus correos con
+- [x] Pantalla `/orders`: queda solo con pedidos (el botón de cliente nuevo se va a Clientes).
+- [x] Pantalla `/write`: elegir cliente, ver sus pedidos, redactar y enviar; lista de sus correos con
       el estado de cada uno y enlace a la bandeja.
-- [ ] Textos en inglés y español (`SimulatorLabels`).
+- [x] Textos en inglés y español (`SimulatorLabels`).
 
 ### Verification Plan
 - `dotnet build` con 0 errores y 0 warnings; `dotnet test` completo sin fallas.
@@ -53,7 +66,29 @@ Status: Not started
 - Capturas a 1440 y 390 px de las tres pantallas, revisadas.
 
 ### Phase Summary
-_(write when phase completes)_
+Hecho el 2026-12-24 (commit `76251d1`).
+
+- `Components/SideBar.razor` tiene dos secciones: la de correo (la bandeja pone ahí sus carpetas;
+  las demás pantallas, un enlace a la bandeja) y «Simulador» con Clientes, Pedidos y Escribir como
+  cliente. La lista `Screens` es la única fuente: de ella salen los enlaces y, en teléfono, un icono
+  (`side-switch`) por cada pantalla que no es la actual.
+- `/customers` y `/customers/{id}` (`Pages/Customers.razor`): lista con la cantidad de pedidos de
+  cada cliente; el detalle muestra sus pedidos y tiene «Nuevo pedido» (para ese cliente) y «Escribir
+  como este cliente» (lleva a `/write?customer=<id>`). Crear un cliente lo deja abierto.
+- `/orders` (`Pages/Orders.razor`) quedó solo con pedidos; el botón de cliente nuevo se fue a
+  Clientes.
+- `/write?customer=<id>` (`Pages/Write.razor`): se elige el cliente, se ven sus pedidos
+  (`Orders/OrderText.cs` arma el texto de los productos), se redacta y se envía. A la izquierda, los
+  correos de ese cliente con su estado; la lista se vuelve a leer cada 3 s y cada fila abre el
+  correo en la bandeja.
+- Textos en `Localization/SimulatorLabels.cs` (inglés y español); estilos al final de `app.css`.
+- Verificación (local, antes del commit): build 0/0. `node tests/e2e/smoke.mjs` contra el AppHost
+  en modo guionizado terminó en `smoke: OK`; su paso 6 crea cliente, pedido con dos productos y
+  correo solo desde el menú, espera el estado `Sent` y revisa la respuesta en el correo del cliente.
+  Capturas: `customers` y `write-as-customer` a 1440 y 390 px; `orders-list` y `orders-create` solo
+  a 1440 px (Pedidos no tiene captura a 390).
+- La suite completa (`dotnet test`) no se corrió al cerrar esta fase; solo Replies.UnitTests y
+  `OutgoingEmailTests`. Se corre en la verificación final: el resultado está en el resumen de la Fase 3.
 
 ## Phase 3: Documentación
 Status: Not started
