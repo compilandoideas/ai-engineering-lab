@@ -1,0 +1,38 @@
+@* What the customer knows about their order: the ticket support finds by their address and the
+   facts its replies are checked against. Without a sample address there is no ticket at all. *@
+<aside class="order" aria-label="@Text.YourOrder" data-testid="customer-order">
+    @if (Profile is null)
+    {
+        <p class="order-none" data-testid="customer-no-ticket">@Text.NoTicket</p>
+    }
+    else
+    {
+        <p class="order-name">@Customers.DisplayName(Profile.Address)</p>
+        <dl>
+            <dt>@Text.Ticket</dt>
+            <dd data-testid="customer-ticket">@Profile.TicketId</dd>
+            <dt>@Text.Order</dt>
+            <dd data-testid="customer-order-id">@Profile.OrderId · @Text.Word(Profile.OrderStatus) · @Profile.Total.ToString("0.00", Culture) USD</dd>
+            <dt>@Text.Shipped</dt>
+            <dd>@(Profile.ShippedOn is { } shipped ? Day(shipped) : Text.NotShipped)</dd>
+            <dt>@Text.Delivery</dt>
+            <dd>@Day(Profile.Delivery)</dd>
+        </dl>
+        <p class="order-note">@string.Format(Text.AnswersIn, Text.Word(Profile.Language))</p>
+        @if (Profile.TicketClosed)
+        {
+            <p class="order-note closed">@Text.Closed</p>
+        }
+    }
+</aside>
+
+@code {
+    [Parameter, EditorRequired] public CustomerProfile? Profile { get; set; }
+
+    [Parameter, EditorRequired] public Labels Text { get; set; } = Labels.En;
+
+    private System.Globalization.CultureInfo Culture =>
+        System.Globalization.CultureInfo.GetCultureInfo(Text == Labels.Es ? "es-CL" : "en-US");
+
+    private string Day(DateOnly day) => day.ToString(Text == Labels.Es ? "d 'de' MMMM" : "MMMM d", Culture);
+}

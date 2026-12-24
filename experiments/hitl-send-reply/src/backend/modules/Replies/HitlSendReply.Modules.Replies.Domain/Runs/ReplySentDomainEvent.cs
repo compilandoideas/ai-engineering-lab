@@ -3,7 +3,7 @@ using HitlSendReply.Modules.Replies.Domain.Tickets;
 
 namespace HitlSendReply.Modules.Replies.Domain.Runs;
 
-/// <summary>A reply reached the customer: what was sent, to whom and under which subject.</summary>
+/// <summary>A reply reached the customer: what was sent, to whom, under which subject and in answer to what.</summary>
 public sealed class ReplySentDomainEvent(
     string runId,
     string ticketId,
@@ -12,7 +12,8 @@ public sealed class ReplySentDomainEvent(
     string channel,
     string subject,
     string text,
-    Language language) : DomainEvent
+    Language language,
+    string customerMessage) : DomainEvent
 {
     public string RunId { get; } = runId;
 
@@ -29,4 +30,7 @@ public sealed class ReplySentDomainEvent(
     public string Text { get; } = text;
 
     public Language Language { get; } = language;
+
+    /// <summary>The customer's email the reply answers.</summary>
+    public string CustomerMessage { get; } = customerMessage;
 }

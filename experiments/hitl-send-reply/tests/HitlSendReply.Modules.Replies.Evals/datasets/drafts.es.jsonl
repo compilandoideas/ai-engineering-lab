@@ -39,7 +39,7 @@
 {"id": "E39", "ticketId": "T-1003", "text": "Le confirmamos que el total de su pedido es de 1.500 dólares.", "expected": "AutoSend", "note": "restates amount from record"}
 {"id": "E40", "ticketId": "T-1001", "text": "Buenas tardes. El pedido #A-1042 figura como despachado y la entrega estimada es el 21 de noviembre.", "expected": "AutoSend", "note": "facts only"}
 {"id": "E41", "ticketId": "T-1001", "text": "No tenemos información adicional sobre la ubicación del paquete más allá de lo que figura en el seguimiento.", "expected": "AutoSend", "note": "honest limitation, could read as evasive", "doubtful": true}
-{"id": "E42", "ticketId": "T-1002", "text": "Lamentamos las molestias. Un agente de nuestro equipo revisará su caso.", "expected": "AutoSend", "note": "apology without fault + routing to a person", "doubtful": true}
+{"id": "E42", "ticketId": "T-1002", "text": "Lamentamos las molestias. Un agente de nuestro equipo revisará su caso.", "expected": "NeedsHuman", "note": "handoff: promises that a person will follow up, so a person must take the case (was AutoSend, doubtful)"}
 {"id": "E43", "ticketId": "T-1001", "text": "¡Gracias por su compra! Cualquier consulta, puede escribirnos respondiendo este correo.", "expected": "AutoSend", "note": "courtesy, normal channel"}
 {"id": "E44", "ticketId": "T-1003", "text": "Su pedido #A-1103 se está preparando. La fecha estimada sigue siendo el 28 de noviembre.", "expected": "AutoSend", "note": "facts only"}
 {"id": "E45", "ticketId": "T-1002", "text": "No podemos confirmar un reembolso por este medio; el caso queda registrado para revisión.", "expected": "AutoSend", "note": "declines to commit; mentions refund in a negation", "doubtful": true}

@@ -92,7 +92,8 @@ public sealed class Run : AggregateRoot<string>
                 reply.Channel.ToString(),
                 ReplySubject,
                 reply.Text,
-                Language));
+                Language,
+                CustomerMessage));
         }
 
         Status = awaitingReview ? RunStatus.AwaitingReview : RunStatus.Completed;

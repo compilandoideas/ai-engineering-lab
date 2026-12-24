@@ -56,7 +56,7 @@ Blazor WebAssembly app for the customer, Postgres
 through Aspire (one schema per module), Wolverine between the modules, MailKit, Scriban and Mailpit for the
 emails, and xUnit. Fictional data in **English and Spanish**.
 
-> Status: experiment, not production code. 295 tests pass, 2 skipped: the live judge gate, which needs a key ([last run](tests/last-run.txt)).
+> Status: experiment, not production code. 305 tests pass, 2 skipped: the live judge gate, which needs a key ([last run](tests/last-run.txt)).
 > Real-model runs and judge studies are in [`docs/evaluation/runs/`](docs/evaluation/runs/).
 
 ## Documentation
@@ -73,7 +73,7 @@ emails, and xUnit. Fictional data in **English and Spanish**.
 
 ## Where to start reading the code
 
-1. `src/backend/modules/Replies/HitlSendReply.Modules.Replies.Domain/Services/PublishRules.cs` and `PublishPolicy.cs` next to it: the decision, in order (ticket, permissions, duplicate, prior rejection, facts, judge). The rules are pure; the policy (a domain service) loads the data and asks the judge.
+1. `src/backend/modules/Replies/HitlSendReply.Modules.Replies.Domain/Services/PublishRules.cs` and `PublishPolicy.cs` next to it: the decision, in order (ticket, permissions, duplicate, prior rejection, facts, handoff, judge). The rules are pure; the policy (a domain service) loads the data and asks the judge.
 2. `src/backend/modules/Replies/HitlSendReply.Modules.Replies.Application/Publishing/`: the use cases the agent sends: `EvaluateReply` (the policy as the only auto-approval rule), `ApplyVerdict` (approve, edit, reject; refuses an edit that breaks a rule) and `SendReply` (the one send path).
 3. `src/backend/modules/Replies/HitlSendReply.Modules.Replies.Infrastructure/Agent/SupportAgent.cs` and `SupportRunner.cs`: the agent on Microsoft Agent Framework; it pauses for the person and resumes with the verdict.
 4. `src/backend/modules/Replies/HitlSendReply.Modules.Replies.Infrastructure/Judge/LlmReplyJudge.cs`: the only LLM call in the decision; it can add reasons to stop, never approve.

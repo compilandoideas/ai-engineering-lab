@@ -13,7 +13,8 @@ namespace HitlSendReply.Modules.Notifications.Infrastructure.Gateway;
 /// (reply.&lt;language&gt;.sbn) with the words around the reply; layout.txt.sbn and layout.html.sbn
 /// place them, so the two formats and every language share one design. A language without a
 /// template gets English. The reply's own words are never markup: the HTML layout escapes them,
-/// and blank lines become paragraphs.
+/// and blank lines become paragraphs. Under the reply goes the customer's email it answers, quoted,
+/// so the customer sees what the reply is about.
 /// </summary>
 internal static class ReplyEmail
 {
@@ -35,6 +36,7 @@ internal static class ReplyEmail
             Body = body,
             Paragraphs = paragraphs,
             Preview = Preview(paragraphs),
+            Quoted = delivery.CustomerMessage.Length == 0 ? [] : delivery.CustomerMessage.ReplaceLineEndings("\n").Split('\n'),
             delivery.TicketId,
             SentAt = delivery.QueuedAt,
             smtp.FromAddress,

@@ -38,6 +38,11 @@ namespace HitlSendReply.Modules.Notifications.Infrastructure.Database.Migrations
                         .HasColumnType("text")
                         .HasColumnName("body");
 
+                    b.Property<string>("CustomerMessage")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("customer_message");
+
                     b.Property<DateTimeOffset?>("DeliveredAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("delivered_at");

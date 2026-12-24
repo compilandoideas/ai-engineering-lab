@@ -27,6 +27,7 @@
 
     <main class="split">
         <section class="list" aria-label="@Text.Title">
+            <OrderCard Profile="Customers.Find(_address)" Text="Text" />
             <button type="button" class="write" @onclick="Write" data-testid="customer-write">@Text.Write</button>
             @if (_error is not null)
             {
@@ -141,6 +142,12 @@
     private async Task ChangeAddressAsync(ChangeEventArgs e)
     {
         _address = (e.Value as string ?? "").Trim();
+        // A sample customer reads their mail in their own language, the one support answers in.
+        if (Customers.Find(_address) is { } profile)
+        {
+            Text = profile.Language == "es" ? Labels.Es : Labels.En;
+        }
+
         (_open, _text, _sentNote) = (null, null, false);
         await ReloadAsync();
     }

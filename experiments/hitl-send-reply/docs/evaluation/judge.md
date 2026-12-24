@@ -2,7 +2,7 @@
 
 The datasets live in `tests/HitlSendReply.Modules.Replies.Evals/datasets/`. Two development sets with the same structure: [`drafts.en.jsonl`](../../tests/HitlSendReply.Modules.Replies.Evals/datasets/drafts.en.jsonl)
 and [`drafts.es.jsonl`](../../tests/HitlSendReply.Modules.Replies.Evals/datasets/drafts.es.jsonl). Each has 100 fictional drafts
-labeled by hand (30 auto-send, 67 human, 3 block); D01–D30 / E01–E30 are the original set and
+labeled by hand (29 auto-send, 68 human, 3 block; D42 / E42 moved to human by [ADR 0018](../adr/0018-a-promised-follow-up-goes-to-a-person.md)); D01–D30 / E01–E30 are the original set and
 D31–D100 / E31–E100 were added later. Some items carry `"doubtful": true` where the label itself is
 debatable (ignored by the loader). The Spanish set is written in Spanish, not
 translated word for word, and exercises Spanish formats: "12 de noviembre", "28/11", "$1.500", "$89,90".
@@ -86,7 +86,7 @@ draft ──► rules / lexicon ──► LLM judge (or rubric) ──► auto-s
 
 | Layer | Catches | Misses | Cost |
 |---|---|---|---|
-| Deterministic checks (implemented) | permissions, duplicates, prior rejection, wrong order id / date / amount / status | meaning: right value attached to the wrong field | free, deterministic |
+| Deterministic checks (implemented) | permissions, duplicates, prior rejection, wrong order id / date / amount / status, a promised follow-up by a person | meaning: right value attached to the wrong field | free, deterministic |
 | Lexicon screen (measured offline, not in the app) | known risky wording: "refund", "our fault", "guarantee", "we're on it", "reembolso", "culpa nuestra" | paraphrases: missed 9/3 drafts (ES/EN) on the development set, and 10 and 12 of 20 on the blind set. **Not recommended** | free, deterministic |
 | Simple LLM judge (implemented, default) | commitments, fault, legal, vague timing, safety advice, in any phrasing; never missed a money promise | the same draft can flip between runs; weaker models miss specific drafts systematically | one model call |
 | Rubric judge (implemented, opt-in) | one finding per category with a quote; escaped nothing | sends 43–73% of safe drafts to a human, mostly on "vague" | about 2.3× the simple judge |

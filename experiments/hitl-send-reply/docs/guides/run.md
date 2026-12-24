@@ -24,9 +24,14 @@ Without a trusted certificate (CI, a Linux browser that does not take it), run t
 The Aspire dashboard shows postgres (database `hitl`, one schema per owner, and `inbox`), mailpit,
 api, web, inbox and customer. The support inbox is at `https://localhost:7090` and the customer's
 mail at `http://localhost:5110`. Write to support as `li.wang@example.com` (English) or
-`mateo.rojas@example.com` (Spanish) → within a couple of seconds the email shows up in the support
+`mateo.rojas@example.com` (Spanish). The card under the address shows what support knows about that
+customer: their ticket, the order on it and the language support answers in. Support finds the
+ticket by the sender's address, not by what the email says, so each sample customer has one order.
+Then, within a couple of seconds the email shows up in the support
 inbox → the agent's reply waits under the email → Approve, Edit or Reject; the list shows where each
-reply stands, and the sent reply shows up in the customer's mail. EN/ES and light/dark are in the top bar. The API contract is at
+reply stands, and the sent reply shows up in the customer's mail, with the customer's email quoted under it.
+A reply that promises a person will follow up (a refund or a damaged product, for instance) always
+waits for review ([ADR 0018](../adr/0018-a-promised-follow-up-goes-to-a-person.md)). EN/ES and light/dark are in the top bar. The API contract is at
 `https://localhost:7080/openapi/v1.json`, generated from the endpoints;
 in Development, Scalar shows it as interactive documentation at `https://localhost:7080/scalar`.
 

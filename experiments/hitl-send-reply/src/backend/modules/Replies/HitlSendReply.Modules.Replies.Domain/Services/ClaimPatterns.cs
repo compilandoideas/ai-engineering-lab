@@ -21,6 +21,9 @@ internal sealed class ClaimPatterns
     public required IReadOnlyDictionary<string, int> Months { get; init; }
     public required Regex Money { get; init; }
     public required Regex RelativeTime { get; init; }
+
+    /// <summary>A promise that a person will follow up ("a teammate will review your request").</summary>
+    public required Regex Handoff { get; init; }
     public required IReadOnlyList<(Regex Pattern, OrderStatus Status)> Statuses { get; init; }
 
     /// <summary>A negation ending right before a status phrase (at most two words in between).</summary>
@@ -37,6 +40,7 @@ internal sealed class ClaimPatterns
         ],
         Money = new(@"(?:[$€£]\s?(?<amount>\d[\d,]*(?:\.\d{1,2})?))|(?:(?<amount>\d[\d,]*(?:\.\d{1,2})?)\s?(?:USD|EUR|dollars?|euros?)\b)", Opts),
         RelativeTime = new(@"\b(?:today|tonight|tomorrow|right away|immediately|asap|as soon as possible|this week|within\s+\w+(?:\s+\w+)?|in\s+(?:a|an|one|two|three|four|five|a few|a couple of)\s+(?:hours?|days?|weeks?)|next\s+(?:week|month|business day|monday|tuesday|wednesday|thursday|friday)|by\s+(?:monday|tuesday|wednesday|thursday|friday|saturday|sunday|end of (?:day|week)))\b", Opts),
+        Handoff = new(@"\b(?:teammates?|colleagues?|team members?|specialists?|someone|somebody|a person|our (?:support )?team|we)\b[^.!?\n]{0,40}?\bwill\s+(?:\w+\s+)?(?:review|look into|check|get back|follow up|contact|reach out|write back|be in touch|investigate)\b|\bwill be (?:reviewed|escalated|looked into)\b|\b(?:has been|have) (?:escalated|forwarded)\b", Opts),
         NegationBefore = new(@"(?:\bnot|n't|\bnever)(?:\s+(?:yet|been|be|have|has|was|is|it|already))*\s*$", Opts),
         Statuses =
         [
@@ -58,6 +62,7 @@ internal sealed class ClaimPatterns
         // "$1.500", "$89,90", "89,90 USD", "1.500 pesos", "20 €"
         Money = new(@"(?:[$€£]\s?(?<amount>\d[\d.]*(?:,\d{1,2})?))|(?:(?<amount>\d[\d.]*(?:,\d{1,2})?)\s?(?:USD|EUR|€|d[oó]lares|euros|pesos)(?!\w))", Opts),
         RelativeTime = new(@"(?<!\w)(?:hoy|esta noche|mañana|pasado mañana|de inmediato|inmediatamente|enseguida|lo antes posible|cuanto antes|esta semana|dentro de\s+\w+(?:\s+\w+)?|en\s+(?:un|una|uno|dos|tres|cuatro|cinco|unos|unas|pocos|pocas)\s+(?:horas?|d[ií]as?|semanas?)|la\s+pr[oó]xima\s+semana|el\s+pr[oó]ximo\s+(?:lunes|martes|mi[eé]rcoles|jueves|viernes|mes)|antes\s+del?\s+(?:lunes|martes|mi[eé]rcoles|jueves|viernes|s[aá]bado|domingo|fin de semana))(?!\w)", Opts),
+        Handoff = new(@"(?<!\w)(?:compañer[oa]s?|colegas?|especialistas?|alguien|una persona|nuestro equipo)(?!\w)[^.!?\n]{0,40}?(?<!\w)(?:revisar[áa]n?|(?:le|te) escribir[áa]n?|se comunicar[áa]n?|se pondr[áa]n? en contacto|(?:le|te|lo|la) contactar[áa]n?|responder[áa]n?|investigar[áa]n?)(?!\w)|(?<!\w)(?:revisaremos|(?:le|te) escribiremos|nos pondremos en contacto|(?:le|te|lo|la) contactaremos|ser[áa] revisad[oa]|(?:fue|ha sido) (?:escalad|derivad)[oa])(?!\w)", Opts),
         NegationBefore = new(@"(?<!\w)(?:no|nunca|jam[aá]s)(?:\s+(?:se|ha|han|ha sido|fue|está|esta|todavía|aún|aun|lo|le|sido))*\s*$", Opts),
         Statuses =
         [

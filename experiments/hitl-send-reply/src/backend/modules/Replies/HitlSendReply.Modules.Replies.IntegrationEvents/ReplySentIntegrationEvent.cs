@@ -19,7 +19,8 @@ public sealed class ReplySentIntegrationEvent : IntegrationEvent
         string channel,
         string subject,
         string text,
-        string language)
+        string language,
+        string? customerMessage = null)
         : base(id, occurredOnUtc)
     {
         RunId = runId;
@@ -30,6 +31,7 @@ public sealed class ReplySentIntegrationEvent : IntegrationEvent
         Subject = subject;
         Text = text;
         Language = language;
+        CustomerMessage = customerMessage;
     }
 
     public string RunId { get; init; }
@@ -53,4 +55,10 @@ public sealed class ReplySentIntegrationEvent : IntegrationEvent
     /// carries none: read it as English.
     /// </summary>
     public string Language { get; init; }
+
+    /// <summary>
+    /// The customer's email the reply answers, quoted under the reply. An event stored before it
+    /// existed carries none: the email then goes without the quote.
+    /// </summary>
+    public string? CustomerMessage { get; init; }
 }

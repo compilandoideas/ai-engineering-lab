@@ -8,8 +8,35 @@ public class ReplyEmailTests
 {
     private static readonly DateTimeOffset Now = new(2026, 12, 15, 12, 0, 0, TimeSpan.Zero);
 
-    private static Delivery DeliveryOf(string body, string language = "en") =>
-        Delivery.Queue(Guid.NewGuid(), "run-1", "T-1001", "hash-1", "ana.perez@example.com", "Re: Where is my order?", body, language, Now);
+    private static Delivery DeliveryOf(string body, string language = "en", string? customerMessage = null) =>
+        Delivery.Queue(Guid.NewGuid(), "run-1", "T-1001", "hash-1", "ana.perez@example.com", "Re: Where is my order?", body, language, Now, customerMessage);
+
+    [Fact]
+    public void The_customer_email_is_quoted_under_the_reply_line_by_line_and_escaped()
+    {
+        var message = ReplyEmail.Compose(DeliveryOf("Your order shipped.", customerMessage: "Where is <my> order?\nThanks, Ana"), new SmtpOptions());
+
+        Assert.Contains("You wrote:\n> Where is <my> order?\n> Thanks, Ana", message.TextBody, StringComparison.Ordinal);
+        Assert.Contains(">You wrote:</p>", message.HtmlBody, StringComparison.Ordinal);
+        Assert.Contains(">Where is &lt;my&gt; order?<br>\nThanks, Ana</p>", message.HtmlBody, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void A_spanish_reply_quotes_in_spanish()
+    {
+        var message = ReplyEmail.Compose(DeliveryOf("Su pedido fue despachado.", "es", "¿Dónde está mi pedido?"), new SmtpOptions());
+
+        Assert.Contains("Usted escribió:\n> ¿Dónde está mi pedido?", message.TextBody, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Without_the_customer_email_there_is_no_quote()
+    {
+        var message = ReplyEmail.Compose(DeliveryOf("Your order shipped."), new SmtpOptions());
+
+        Assert.DoesNotContain("You wrote:", message.TextBody, StringComparison.Ordinal);
+        Assert.DoesNotContain("You wrote:", message.HtmlBody, StringComparison.Ordinal);
+    }
 
     [Fact]
     public void A_reply_goes_from_support_to_the_ticket_address_with_its_subject()
