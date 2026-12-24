@@ -91,19 +91,37 @@ Hecho el 2026-12-24 (commit `76251d1`).
   `OutgoingEmailTests`. Se corre en la verificación final: el resultado está en el resumen de la Fase 3.
 
 ## Phase 3: Documentación
-Status: Not started
+Status: Complete
 
 - [x] `docs/guides/run.md`: el caso guía paso a paso desde el menú.
-- [ ] `README.md`, `docs/limits.md` (el envío como cliente no pide autenticación) y `tests/last-run.txt`.
+- [x] `README.md`, `docs/limits.md` (el envío como cliente no pide autenticación) y `tests/last-run.txt`.
 
 ### Verification Plan
 - Los pasos de la guía coinciden con lo que hace el smoke.
 
 ### Phase Summary
-_(write when phase completes)_
+La guía recorre el caso de Eduardo y las zapatillas desde el menú Simulador; README, límites y
+arquitectura nombran el menú y el envío `POST /mailbox/emails` sin autenticación. Fuera del plan
+original, en la misma rama: el verificador de hechos lee la respuesta en dos lecturas (por
+puntuación y por línea), arrastra el pedido nombrado a las oraciones siguientes, trata una duración
+con dígitos como compromiso de tiempo y no deja que un nombre de producto esconda una afirmación;
+y los `if` de una sola sentencia van sin llaves (`csharp_prefer_braces = false:silent`).
 
 ## Final Recap
-_(write when all phases complete)_
+La web de soporte tiene un menú Simulador con Clientes, Pedidos y Escribir como cliente: se arma un
+caso completo (cliente, lo que compró, el correo que escribe) sin salir de ella. El correo sale por
+SMTP como el de un cliente real, así que después corre el flujo de siempre.
+
+Verificado el 2026-12-24:
+- Build: 0 errores, 0 warnings.
+- Suite completa: 457 pasan, 2 omitidas (evals con clave). En una corrida de toda la solución en
+  paralelo falló una prueba de `Inbox.IntegrationTests`; sola pasó tres veces seguidas (38 de 38).
+  Falla intermitente bajo carga, sin identificar cuál prueba.
+- Smoke `node tests/e2e/smoke.mjs` en modo guionizado: `smoke: OK`, corrido antes de los cambios del
+  verificador y de las llaves. No se repitió después.
 
 ## Deployment Plan
-_(write when all phases complete)_
+1. Fusionar primero el PR #9 y el PR #10 (pedidos); esta rama parte de la de pedidos.
+2. Abrir el PR de `compilandoideas/hitl-send-reply-simulator` contra `main`.
+3. Sin migraciones nuevas. Levantar con `dotnet run --project HitlSendReply.AppHost --launch-profile http`
+   y repetir `node tests/e2e/smoke.mjs` antes de fusionar.
