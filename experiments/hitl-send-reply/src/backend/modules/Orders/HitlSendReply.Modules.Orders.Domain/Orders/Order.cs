@@ -1,0 +1,93 @@
+using HitlSendReply.Common.Domain;
+
+namespace HitlSendReply.Modules.Orders.Domain.Orders;
+
+/// <summary>
+/// What a customer bought: its products, where it is on its way and what it cost. The number is the
+/// one the customer knows ("A-1042"), unique among that customer's orders. The total is the sum of
+/// its lines, never typed.
+/// </summary>
+public sealed class Order : AggregateRoot<Guid>
+{
+    public const string DefaultCurrency = "USD";
+
+    private readonly List<OrderLine> _lines = [];
+
+    // For EF Core: an order is created through Create and rebuilt from the database.
+    private Order()
+    {
+    }
+
+    public Guid CustomerId { get; private set; }
+
+    public string Number { get; private set; } = "";
+
+    public OrderStatus Status { get; private set; }
+
+    public DateOnly? ShippedOn { get; private set; }
+
+    public DateOnly? EstimatedDelivery { get; private set; }
+
+    public string Currency { get; private set; } = DefaultCurrency;
+
+    public DateTimeOffset CreatedAt { get; private set; }
+
+    public IReadOnlyList<OrderLine> Lines => [.. _lines.OrderBy(line => line.Position)];
+
+    public decimal Total => _lines.Sum(line => line.Subtotal);
+
+    public static Result<Order> Create(
+        Guid id,
+        Guid customerId,
+        string number,
+        OrderStatus status,
+        DateOnly? shippedOn,
+        DateOnly? estimatedDelivery,
+        IReadOnlyCollection<OrderLine> lines,
+        DateTimeOffset createdAt)
+    {
+        if (string.IsNullOrWhiteSpace(number))
+        {
+            return Result.Failure<Order>(OrderErrors.NumberRequired);
+        }
+
+        if (lines.Count == 0)
+        {
+            return Result.Failure<Order>(OrderErrors.NoLines);
+        }
+
+        // An order on its way, or arrived, left on a known day; one still being prepared did not leave.
+        if (status is OrderStatus.Shipped or OrderStatus.Delivered && shippedOn is null)
+        {
+            return Result.Failure<Order>(OrderErrors.ShippedWithoutDate(status));
+        }
+
+        if (status is OrderStatus.Processing && shippedOn is not null)
+        {
+            return Result.Failure<Order>(OrderErrors.ProcessingWithShipDate);
+        }
+
+        if (shippedOn is { } shipped && estimatedDelivery is { } delivery && delivery < shipped)
+        {
+            return Result.Failure<Order>(OrderErrors.DeliveryBeforeShipping);
+        }
+
+        var order = new Order
+        {
+            Id = id,
+            CustomerId = customerId,
+            Number = number.Trim().ToUpperInvariant(),
+            Status = status,
+            ShippedOn = shippedOn,
+            EstimatedDelivery = estimatedDelivery,
+            CreatedAt = createdAt,
+        };
+        foreach (var (line, position) in lines.Select((line, position) => (line, position)))
+        {
+            line.PlaceAt(position);
+            order._lines.Add(line);
+        }
+
+        return order;
+    }
+}

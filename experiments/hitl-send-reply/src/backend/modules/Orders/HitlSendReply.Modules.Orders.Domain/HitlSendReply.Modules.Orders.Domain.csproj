@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Domain: the customers and their orders, the system of record the replies are checked against.
+       No packages; it references only HitlSendReply.Common.Domain. -->
+  <ItemGroup>
+    <ProjectReference Include="..\..\..\common\HitlSendReply.Common.Domain\HitlSendReply.Common.Domain.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="HitlSendReply.Modules.Orders.UnitTests" />
+    <InternalsVisibleTo Include="HitlSendReply.Modules.Orders.IntegrationTests" />
+  </ItemGroup>
+</Project>

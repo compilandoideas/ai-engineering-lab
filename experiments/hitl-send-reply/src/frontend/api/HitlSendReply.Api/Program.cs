@@ -3,6 +3,7 @@ using HitlSendReply.Common.Infrastructure;
 using HitlSendReply.Common.Presentation.Endpoints;
 using HitlSendReply.Common.Presentation.Exceptions;
 using HitlSendReply.Modules.Notifications.Infrastructure;
+using HitlSendReply.Modules.Orders.Infrastructure;
 using HitlSendReply.Modules.Replies.Infrastructure;
 using Scalar.AspNetCore;
 
@@ -20,8 +21,11 @@ builder.Services.AddApplication(
 [
     HitlSendReply.Modules.Replies.Application.AssemblyReference.Assembly,
     HitlSendReply.Modules.Notifications.Application.AssemblyReference.Assembly,
+    HitlSendReply.Modules.Orders.Application.AssemblyReference.Assembly,
 ]);
-builder.Services.AddEndpoints(HitlSendReply.Modules.Replies.Presentation.AssemblyReference.Assembly);
+builder.Services.AddEndpoints(
+    HitlSendReply.Modules.Replies.Presentation.AssemblyReference.Assembly,
+    HitlSendReply.Modules.Orders.Presentation.AssemblyReference.Assembly);
 
 // The event bus between modules (Wolverine, with its outbox and inbox in the "hitl" database when
 // there is one); each module's Presentation holds the handlers of other modules' events.
@@ -36,6 +40,8 @@ builder.Services.AddInfrastructure(
 // Notifications delivers the sent replies over SMTP to "mailpit" when the AppHost gives it.
 builder.Services.AddRepliesModule(builder.Configuration);
 builder.Services.AddNotificationsModule(builder.Configuration);
+// Orders is the system of record: the customers and what they bought.
+builder.Services.AddOrdersModule(builder.Configuration);
 
 var app = builder.Build();
 
@@ -43,6 +49,7 @@ var app = builder.Build();
 // and closes what an earlier process left open.
 await app.Services.PrepareRepliesDatabaseAsync();
 await app.Services.PrepareNotificationsDatabaseAsync();
+await app.Services.PrepareOrdersDatabaseAsync();
 
 app.UseExceptionHandler();
 app.MapDefaultEndpoints();

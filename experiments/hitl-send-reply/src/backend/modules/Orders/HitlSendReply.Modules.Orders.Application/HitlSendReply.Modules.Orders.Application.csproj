@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Application: the use cases (create and read customers and orders) and the handler that turns
+       a new customer into an integration event. It declares no framework: the stores are ports in Domain. -->
+  <ItemGroup>
+    <ProjectReference Include="..\..\..\common\HitlSendReply.Common.Application\HitlSendReply.Common.Application.csproj" />
+    <ProjectReference Include="..\HitlSendReply.Modules.Orders.Domain\HitlSendReply.Modules.Orders.Domain.csproj" />
+    <ProjectReference Include="..\HitlSendReply.Modules.Orders.IntegrationEvents\HitlSendReply.Modules.Orders.IntegrationEvents.csproj" />
+    <ProjectReference Include="..\..\..\..\shared\HitlSendReply.Contracts\HitlSendReply.Contracts.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="FluentValidation" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="HitlSendReply.Modules.Orders.UnitTests" />
+    <InternalsVisibleTo Include="HitlSendReply.Modules.Orders.IntegrationTests" />
+  </ItemGroup>
+</Project>

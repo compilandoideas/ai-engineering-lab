@@ -17,6 +17,11 @@
     <Project Path="src/backend/modules/Notifications/HitlSendReply.Modules.Notifications.Infrastructure/HitlSendReply.Modules.Notifications.Infrastructure.csproj" />
     <Project Path="src/backend/modules/Notifications/HitlSendReply.Modules.Notifications.IntegrationEvents/HitlSendReply.Modules.Notifications.IntegrationEvents.csproj" />
     <Project Path="src/backend/modules/Notifications/HitlSendReply.Modules.Notifications.Presentation/HitlSendReply.Modules.Notifications.Presentation.csproj" />
+    <Project Path="src/backend/modules/Orders/HitlSendReply.Modules.Orders.Domain/HitlSendReply.Modules.Orders.Domain.csproj" />
+    <Project Path="src/backend/modules/Orders/HitlSendReply.Modules.Orders.Application/HitlSendReply.Modules.Orders.Application.csproj" />
+    <Project Path="src/backend/modules/Orders/HitlSendReply.Modules.Orders.Infrastructure/HitlSendReply.Modules.Orders.Infrastructure.csproj" />
+    <Project Path="src/backend/modules/Orders/HitlSendReply.Modules.Orders.IntegrationEvents/HitlSendReply.Modules.Orders.IntegrationEvents.csproj" />
+    <Project Path="src/backend/modules/Orders/HitlSendReply.Modules.Orders.Presentation/HitlSendReply.Modules.Orders.Presentation.csproj" />
     <Project Path="src/frontend/api/HitlSendReply.Api/HitlSendReply.Api.csproj" />
     <Project Path="src/shared/HitlSendReply.Contracts/HitlSendReply.Contracts.csproj" />
     <Project Path="src/frontend/web/HitlSendReply.Web/HitlSendReply.Web.csproj" />
@@ -30,6 +35,9 @@
     <Project Path="tests/HitlSendReply.Modules.Notifications.ArchitectureTests/HitlSendReply.Modules.Notifications.ArchitectureTests.csproj" />
     <Project Path="tests/HitlSendReply.Modules.Notifications.IntegrationTests/HitlSendReply.Modules.Notifications.IntegrationTests.csproj" />
     <Project Path="tests/HitlSendReply.Modules.Notifications.UnitTests/HitlSendReply.Modules.Notifications.UnitTests.csproj" />
+    <Project Path="tests/HitlSendReply.Modules.Orders.ArchitectureTests/HitlSendReply.Modules.Orders.ArchitectureTests.csproj" />
+    <Project Path="tests/HitlSendReply.Modules.Orders.IntegrationTests/HitlSendReply.Modules.Orders.IntegrationTests.csproj" />
+    <Project Path="tests/HitlSendReply.Modules.Orders.UnitTests/HitlSendReply.Modules.Orders.UnitTests.csproj" />
     <Project Path="tests/HitlSendReply.Modules.Replies.ArchitectureTests/HitlSendReply.Modules.Replies.ArchitectureTests.csproj" />
     <Project Path="tests/HitlSendReply.Modules.Replies.Evals/HitlSendReply.Modules.Replies.Evals.csproj" />
     <Project Path="tests/HitlSendReply.ArchitectureTests/HitlSendReply.ArchitectureTests.csproj" />
