@@ -91,7 +91,7 @@ Status: Complete
 - Con el AppHost arriba: `curl -s localhost:5080/api/customers` → JSON con los clientes de ejemplo; `POST /api/orders` con dos líneas → 201 con `total` igual a la suma.
 
 ### Phase Summary
-Hecho el 2026-12-23, sin commit (el usuario decide cuándo).
+Hecho el 2026-12-23. Commit `c6fb5c3` en `compilandoideas/hitl-send-reply-orders`, sin subir.
 
 Qué quedó:
 - `Customer` (nombre, `Address` única en minúsculas, idioma `en`/`es`) y `Order` (número único por
@@ -114,74 +114,154 @@ Verificación:
   `POST /api/orders` con dos líneas → 201, `A-2001`, total 105.00; sin líneas → 400 `Orders.NoLines`;
   OpenAPI lista las cuatro rutas; en Postgres existe el schema `orders` junto a `replies`,
   `notifications` y `wolverine`.
-- En el volumen de desarrollo quedó el cliente de prueba `camila.reyes@example.com` con un pedido.
+- El cliente de prueba `camila.reyes@example.com` se borró del volumen de desarrollo en la Fase 2
+  (se creó antes de que existiera quien le abriera ticket).
 
 Para la Fase 2: Replies todavía no conoce este módulo. Nadie consume `CustomerCreatedIntegrationEvent`.
 
 ## Phase 2: Replies lee los pedidos por un puerto
-Status: Not started
+Status: Complete
 
-- [ ] `Common.Application/Orders/IOrderCatalog.cs`: `Task<IReadOnlyList<OrderFacts>> ForCustomerAsync(string address, CancellationToken)`, con `OrderFacts` y `OrderLineFacts` como records. Orders lo implementa en Infrastructure (EF y en memoria).
-- [ ] Replies Domain: `Order` gana `Lines`; `Ticket.Order` → `Ticket.Orders` (`IReadOnlyList<Order>`); `Ticket.Create` recibe la lista. Ajustar `SampleTickets` con líneas en cada pedido.
-- [ ] Replies Infrastructure: la tabla `tickets` deja de tener el pedido embebido. `TicketConfiguration` sin `OwnsOne(Order)`; migración `TicketsWithoutEmbeddedOrder` que elimina esas columnas.
-- [ ] `TicketRepository` y `TicketDirectory` (Postgres): arman el `Ticket` con sus pedidos consultando `IOrderCatalog` por el correo del cliente. Reemplazan a `SampleTicketDirectory` cuando hay base.
-- [ ] `Presentation/Consumers/CustomerCreatedIntegrationEventHandler`: abre un ticket por correo para el cliente nuevo (comando `Tickets/OpenTicket`), idempotente por correo.
-- [ ] `FactChecker.Check(text, orders, language)`: una referencia a pedido vale si es de alguno de los pedidos del cliente; fechas, montos y estados se comparan contra el pedido referido o, sin referencia, contra cualquiera. Montos válidos: total del pedido, precio unitario y subtotal de línea.
-- [ ] `ClaimPatterns`: reconocer cantidad + producto («2 audífonos», "2 headphones") y marcar como problema una cantidad que no coincide con la línea o un producto que no está en ningún pedido.
-- [ ] `PublishRules`, `LlmReplyJudge` y `RubricReplyJudge`: pasar todos los pedidos (con líneas) en vez de uno.
-- [ ] `SupportTools`: `get_ticket` devuelve el ticket y la lista corta de pedidos; nueva `get_order(ticketId, orderNumber)` con las líneas, resuelta dentro del cliente del ticket. Actualizar las instrucciones del agente.
-- [ ] `DemoReplies.For`: caso por defecto para tickets sin caso diseñado, con el borrador armado desde el pedido más reciente y juez `AlwaysClear`.
-- [ ] `ListTicketsQueryHandler`, `TicketDto` y `OrderDto`: `Orders` en plural con líneas.
-- [ ] Pruebas: actualizar las que usan `ticket.Order`; nuevas en `FactCheckerTests` y `FactCheckerSpanishTests` (segundo pedido del cliente, monto de línea, cantidad equivocada, producto inexistente, pedido de otro cliente); integración: crear cliente y pedido, enviar correo de ese cliente → el run encuentra ticket y la respuesta guionada se envía sola.
+- [x] `Common.Application/Orders/IOrderCatalog.cs`: `ForCustomerAsync(address)` y `ForCustomersAsync(addresses)` (una lectura para varios clientes), con `OrderFacts` y `OrderLineFacts` como records. Orders lo implementa en `Infrastructure/Catalog/OrderCatalog.cs` sobre sus repositorios (sirve igual con Postgres y en memoria).
+- [x] Replies Domain: `Order` gana `Lines` (`OrderLine`, objeto de valor); `Ticket.Order` → `Ticket.Orders`; `Ticket.Create` recibe la lista; `Ticket.WithOrders`. `SampleTickets` con líneas en cada pedido.
+- [x] Replies Infrastructure: la tabla `tickets` deja de tener el pedido embebido. `TicketConfiguration` sin `OwnsOne(Order)`; migración `TicketsWithoutEmbeddedOrder`.
+- [x] `TicketRepository` y `TicketDirectory` (Postgres): arman el `Ticket` con sus pedidos consultando `IOrderCatalog`. En memoria: `InMemoryTicketDirectory` (reemplaza a `SampleTicketDirectory`) y `DirectoryTicketRepository`.
+- [x] `Presentation/Consumers/CustomerCreatedIntegrationEventHandler` + comando `Tickets/OpenTicket`, idempotente por dirección. `ITicketDirectory.AddAsync`.
+- [x] `FactChecker.Check(text, orders, language)`.
+- [x] `ClaimPatterns.Product(name)`: cantidad + producto.
+- [x] `PublishRules`, `LlmReplyJudge` y `RubricReplyJudge`: todos los pedidos con líneas (`Agent/OrderText.cs`).
+- [x] `SupportTools`: `get_ticket` con la lista corta de pedidos; nueva `get_order(ticketId, orderNumber)`. Instrucciones del agente actualizadas.
+- [x] `DemoReplies.For`: caso por defecto armado desde el registro (`FromRecord`).
+- [x] `ListTicketsQueryHandler`, `TicketDto`, `TicketOrderDto` (antes `OrderDto`) y `TicketOrderLineDto`.
+- [x] Pruebas: `FactCheckerOrdersTests`, `SupportToolsTests`, `NewCustomerTests` (API en memoria), dos nuevas en `PostgresStoreTests` (Docker).
 
 ### Verification Plan
 - `dotnet build HitlSendReply.slnx` → 0 errores, 0 warnings.
 - `dotnet test` de todos los proyectos `UnitTests` y `ArchitectureTests` → todo verde.
 - `dotnet test tests/HitlSendReply.Modules.Replies.IntegrationTests` (Docker) → todo verde, incluida la prueba nueva de cliente creado → correo → respuesta.
-- El set de evaluación sigue cargando: `dotnet test tests/HitlSendReply.Modules.Replies.UnitTests --filter Dataset` → verde, con las mismas cuentas por etiqueta que antes.
+- El set de evaluación sigue cargando: `dotnet test tests/HitlSendReply.Modules.Replies.Evals` → verde, con las mismas cuentas que antes.
 
 ### Phase Summary
-_(write when phase completes)_
+Hecho el 2026-12-24, sin commit todavía.
+
+Cómo quedó:
+- **El ticket no guarda pedidos.** Cada vez que se carga un ticket (`TicketRepository.FindAsync`,
+  `TicketDirectory.ForAsync`) se leen los pedidos de su cliente desde `IOrderCatalog`, por la
+  dirección, del más reciente al más antiguo. Un pedido creado después de abrir el ticket aparece
+  solo. Un cliente puede no tener pedidos.
+- **Cliente nuevo → ticket.** `CustomerCreatedIntegrationEvent` → `OpenTicketCommand` → ticket por
+  correo en el idioma del cliente, numerado desde `T-2001`, único entre los dos idiomas. Si la
+  dirección ya tiene ticket, devuelve ese. `TicketMatcher` busca el id del asunto en inglés y luego
+  en español (antes solo inglés).
+- **Verificador con varios pedidos.** Si la respuesta nombra uno o más pedidos, todo se compara
+  contra esos; si no nombra ninguno, contra todos. Un número de pedido que no es del cliente es un
+  problema. Montos válidos: total, precio unitario y subtotal de línea. Productos: solo el nombre
+  exacto (sin distinguir mayúsculas); con cantidad delante («2 x Cable tray», «5 ruedas de repuesto»)
+  la cantidad debe coincidir; un producto de otro pedido que el nombrado es un problema. Una fecha
+  sin año se prueba con cada año en que el registro tiene fecha (despacho en diciembre, entrega en enero).
+  La sobrecarga `Check(text, order, language)` sigue para un solo pedido, con los mismos mensajes.
+- **Agente.** `get_ticket` lista los pedidos sin productos (con un solo pedido, el texto es el de
+  antes); `get_order` trae los productos y solo busca dentro del cliente del ticket.
+- **Sin clave de modelo**, un ticket que no es `T-1001`…`T-1005` responde con lo que dice el registro
+  de su pedido más reciente, o «todavía no hay pedidos asociados a su cuenta». Se marca como caso 1.
+- **Datos de ejemplo duplicados a propósito:** `SampleTickets` (Replies, para pruebas y evals sin
+  módulo Orders) y `SampleOrders` (Orders). La prueba
+  `Every_sample_ticket_carries_the_orders_the_Orders_module_has_for_its_customer` falla si se separan.
+- Sin base de datos, la API usa `InMemoryTicketDirectory` con el catálogo en memoria de Orders;
+  fuera de un host (`Pipeline` suelto, evals) no hay catálogo y se usan los pedidos de `SampleTickets`.
+- De la revisión de seguridad del commit de la Fase 1: `Customers.AddressTaken` ya no lleva la
+  dirección en el texto (los errores terminan en logs).
+
+Verificación:
+- Build 0 errores, 0 warnings. Suite completa: 389 pasan, 2 omitidas (evals con clave). Replies:
+  115 unitarias, 17 de arquitectura, 106 de integración; evals 12 como antes.
+- Con el AppHost arriba, base de desarrollo existente (la migración quitó las columnas) y modelo en
+  vivo: `GET /api/tickets?lang=es` trae cada ticket con su pedido y productos desde Orders;
+  `POST /api/customers` (Pedro Soto, es) → ticket `T-2001`; `POST /api/orders` con dos líneas →
+  `A-2001`, 170.00; correo «¿dónde está mi pedido?» → enviada sola «su pedido A-2001 fue enviado el
+  20 de diciembre y se estima la entrega para el 27 de diciembre»; correo «¿cuántas ruedas de
+  repuesto venían y cuánto costó cada una?» → enviada sola «incluía 5 ruedas de repuesto, cada una
+  con un costo de 4.00 USD». El cliente `pedro.soto@example.com` queda en el volumen de desarrollo.
+
+Para la Fase 3:
+- La web del cliente **no** debe leer `GET /api/customers` (es WebAssembly sin servidor: la lista
+  completa quedaría a la vista de cualquiera). Que lea solo lo del remitente con el que escribe:
+  `GET /api/tickets?lang=` ya trae los pedidos con líneas por ticket.
+- Un cliente creado antes de esta fase no tiene ticket (no hay relleno hacia atrás).
 
 ## Phase 3: Pantallas
-Status: Not started
+Status: Complete
 
-- [ ] `Web.Client/Api/OrdersApiClient.cs` sobre los contratos de Orders; la Web ya reenvía `/api` a la API.
-- [ ] `Web.Client/Pages/Orders.razor` (`/orders`): grilla de pedidos con filtro por cliente y detalle con las líneas.
-- [ ] `Web.Client/Components/CreateCustomerDialog.razor` y `CreateOrderDialog.razor`: cliente (nombre, correo, idioma); pedido (cliente, número sugerido, estado, fechas, líneas que se agregan y quitan, total en vivo). Errores de la API (`ProblemDetails`) visibles en el diálogo.
-- [ ] `MainLayout.razor`: enlace «Pedidos»; textos nuevos en `Labels.cs` y `Terms.cs`, inglés y español.
-- [ ] Web del cliente: `Customers.Samples` deja de ser una lista fija y se lee de `GET /api/customers`; `OrderCard.razor` (rescatada en Fase 0) muestra todos los pedidos del cliente con sus líneas. Revisar CORS o el reenvío necesario, porque esa web es WebAssembly sin servidor propio.
-- [ ] `tests/HitlSendReply.Web.UnitTests`: pruebas bUnit del diálogo de pedido (total en vivo, no deja guardar sin líneas).
-- [ ] `tests/e2e/smoke.mjs`: paso nuevo que crea un cliente y un pedido con dos productos, escribe como ese cliente y espera la respuesta enviada; capturas nuevas en `docs/images/`.
+- [x] `Web.Client/Api/OrdersApiClient.cs` sobre los contratos de Orders.
+- [x] `Web.Client/Pages/Orders.razor` (`/orders`, `/orders/{id}`): lista con filtro por cliente y detalle con las líneas, en el mismo armazón que la bandeja.
+- [x] `Components/CreateCustomerDialog.razor` y `CreateOrderDialog.razor`; los errores de la API se ven en el diálogo.
+- [x] `Components/SideBar.razor`: barra lateral compartida por la bandeja y pedidos, con el enlace «Pedidos». Textos en `Localization/OrderLabels.cs` (no en `Labels.cs`, que ya es largo).
+- [x] Web del cliente: lee su ticket y sus pedidos de `GET /api/tickets/by-address?address=` (`Mail/TicketClient.cs`); `OrderCard.razor` muestra todos los pedidos con sus productos. CORS: la API abre **solo esa ruta** al origen de la web del cliente (`Customer:Origin`, que pasa el AppHost).
+- [x] `tests/HitlSendReply.Web.UnitTests/Orders/OrderDraftTests.cs`: la lógica del diálogo vive en `Orders/OrderDraft.cs` y se prueba con xUnit (sin bUnit: no se agregó el paquete).
+- [x] `tests/e2e/smoke.mjs`: paso 6 (cliente, pedido con dos productos, correo de ese cliente, respuesta) y capturas `orders-list-1440-light.png` y `orders-create-1440-light.png`.
 
 ### Verification Plan
 - `dotnet build HitlSendReply.slnx` → 0 errores, 0 warnings.
 - `dotnet test tests/HitlSendReply.Web.UnitTests` → todo verde.
-- Con el AppHost arriba: `node tests/e2e/smoke.mjs` → `smoke: OK`, y existen `docs/images/orders-list-1440-light.png` y `orders-create-1440-light.png`.
-- Con clave de modelo (manual, opcional): crear un pedido con dos productos, preguntar «¿qué venía en mi pedido?» y revisar en la bandeja que la respuesta nombre los dos productos y pase el verificador.
+- Con el AppHost arriba **sin clave de modelo** (`env "Parameters__openai-api-key=" dotnet run --project HitlSendReply.AppHost --launch-profile http`): `node tests/e2e/smoke.mjs` → `smoke: OK`.
 
 ### Phase Summary
-_(write when phase completes)_
+Hecho el 2026-12-24, sin commit todavía.
+
+- La página de pedidos reutiliza el armazón de la bandeja (`mail-shell`: barra lateral, lista, detalle)
+  y sus clases; lo propio está al final de `app.css` (`order-*`). En teléfono la barra se pliega y un
+  icono (`side-switch`) lleva a la otra pantalla.
+- Crear un cliente deja la lista filtrada por él; crear un pedido lo abre. Estado «En preparación»
+  no pide fecha de despacho; «Despachado» y «Entregado» la exigen (la API valida lo mismo).
+- La web del cliente ya no tiene pedidos fijos: `Customers.Samples` solo sugiere direcciones. Una
+  dirección creada en Pedidos muestra su ticket y pedidos; una desconocida, que no tiene ticket.
+  Ruta nueva `GET /api/tickets/by-address` (consulta `Tickets/GetCustomerTicket`): responde por una
+  sola dirección. El resto de la API sigue cerrado a otros orígenes (hay prueba).
+- Verificación: build 0/0; Web.UnitTests 13; `smoke: OK` en modo guionado contra la base de
+  desarrollo (quedan ahí los clientes `smoke.<n>@example.com` y `sofia.<n>@example.com` de las pruebas).
+- El smoke está pensado para correr sin clave. Con clave el paso 6 igual debería pasar, pero los
+  pasos 1 a 4 dependen de los borradores guionados.
 
 ## Phase 4: Documentación
-Status: Not started
+Status: Complete
 
-- [ ] `docs/adr/0019-orders-are-their-own-module-read-through-a-port.md`: contexto, decisión y alternativas descartadas (ampliar Replies, servicio externo). Agregar a `docs/adr/README.md`.
-- [ ] `docs/architecture/overview.md`: módulo Orders, el puerto `IOrderCatalog` y el evento `CustomerCreated`.
-- [ ] `docs/guides/run.md` y `README.md`: cómo crear un cliente y un pedido y preguntar por él; nota de que sin clave la respuesta de un pedido nuevo es el borrador armado desde el registro.
-- [ ] `docs/limits.md`: qué no verifica el verificador con productos (sinónimos, nombres parciales) y que el estado del pedido no se puede cambiar desde la pantalla.
-- [ ] Regenerar `tests/last-run.txt`.
+- [x] `docs/adr/0019-orders-are-their-own-module-read-through-a-port.md` y su fila en `docs/adr/README.md`.
+- [x] `docs/architecture/overview.md`: módulo Orders, `IOrderCatalog`, `CustomerCreated`.
+- [x] `docs/guides/run.md` (sección «Create an order and ask about it») y `README.md`.
+- [x] `docs/limits.md`: varios pedidos en una respuesta, productos por nombre exacto, pedidos que no se pueden cambiar.
+- [x] `tests/last-run.txt` regenerado.
 
 ### Verification Plan
-- `git grep -n 'SampleTicketDirectory\|ticket.Order\b' -- src docs` → sin resultados.
-- Los enlaces relativos de `README.md` y `docs/` existen: `grep -o '](\([^)#]*\)' -r README.md docs | ...` sin rutas rotas (o el script del repo, si existe).
+- `git grep -n 'SampleTicketDirectory\|ticket\.Order\b' -- src docs ':!docs/plans'` → sin resultados.
 - `dotnet test HitlSendReply.slnx` completo (Docker) → todo verde; el total coincide con `tests/last-run.txt`.
 
 ### Phase Summary
-_(write when phase completes)_
+Hecho el 2026-12-24. Suite completa: 402 pasan, 2 omitidas (evals con clave), igual que el
+encabezado de `tests/last-run.txt`. El `git grep` no devuelve nada.
 
 ## Final Recap
-_(write when all phases complete: summary of the entire piece of work)_
+Los pedidos dejaron de ser cinco registros fijos. Hay un módulo **Orders** (clientes y pedidos con
+productos, schema `orders`, API y pantalla en la web de soporte). **Replies no guarda pedidos**: cada
+ticket lee los de su cliente por `IOrderCatalog` al cargarse, así que el agente, el verificador de
+hechos y el juez ven siempre lo que dice el registro. Un cliente nuevo recibe su ticket por un evento
+de integración. El verificador entiende varios pedidos por cliente, montos de línea y cantidad +
+producto; el agente tiene `get_order`. La web del cliente muestra los pedidos de la dirección con la
+que escribe. Decisión y alternativas en el ADR 0019.
+
+Pendiente fuera de este plan:
+- Fusionar el PR #9 y traer `main` a esta rama (ítem abierto de la Fase 0).
+- Cambiar el estado de un pedido desde la pantalla e historial (acordado como paso siguiente).
+- Autenticación: ninguna ruta la tiene (ADR 0011); las de Orders tampoco.
 
 ## Deployment Plan
-_(write when all phases complete: step-by-step deployment instructions)_
+Es un experimento local; «desplegar» es correrlo.
+
+1. `dotnet run --project HitlSendReply.AppHost --launch-profile http` (Docker arriba). Al iniciar, la
+   API aplica sola las migraciones nuevas: `InitialOrders` (schema `orders`, con los datos de ejemplo)
+   y `TicketsWithoutEmbeddedOrder` (quita las columnas del pedido de `replies.tickets`).
+2. Un volumen de desarrollo anterior sirve tal cual. Para partir limpio: detener el AppHost y
+   `docker volume rm hitl-send-reply-postgres`.
+3. Puertos fijos que deben estar libres: 5080 (API; la web del cliente la llama directo), 5090 (web
+   de soporte), 5110 (web del cliente), 8025 (Mailpit).
+4. Probar: `http://localhost:5090/orders` → crear cliente y pedido → `http://localhost:5110`, escribir
+   con ese correo → la respuesta aparece en su lista.

@@ -43,7 +43,8 @@ If Docker Hub rate-limits image pulls, take Postgres from a mirror:
 
 Mailpit keeps every email, both ways, and delivers nothing: UI and API at `http://localhost:8025`
 (fixed, because the customer's mail is a static app that cannot be told a port chosen at run time;
-its API answers only `http://localhost:5110`). The Inbox service polls it every 2 seconds for unread
+its API answers only `http://localhost:5110`). The customer's mail also reads its own ticket and
+orders from the Agent API at `http://localhost:5080` (one route, open to that origin only). The Inbox service polls it every 2 seconds for unread
 email to `support@example.com`. Both ports must be free.
 
 Older volumes still hold data this version does not use: a `mailbox` database (before the shared
@@ -61,6 +62,20 @@ node tests/e2e/smoke.mjs             # exit 0; screenshots in docs/images/
 It writes from the customer's mail (`http://localhost:5110`), works the replies in the support inbox
 and checks the approved reply in Mailpit (`http://localhost:8025`) and in the customer's mail. Other
 URLs: `node tests/e2e/smoke.mjs <web> <mailpit> <customer>`.
+
+## Create an order and ask about it
+
+1. Open the support web (`http://localhost:5090`) and go to **Orders** in the sidebar.
+2. **New customer** (the person icon): name, email and language. Their ticket opens by itself.
+3. **New order**: pick the customer, a status, the dates, and add products (name, quantity, price
+   each). The total adds up as you type. Leave the number empty to get the next free one.
+4. Open the customer's mail (`http://localhost:5110`), type that email in "You are" and write to
+   support. The card on the left shows the orders support has for that address.
+
+With a model key the agent answers what was asked ("how many did I order and what did each cost?")
+from `get_ticket` and `get_order`, and the reply is sent by itself only if every order number, date,
+amount, product and quantity in it matches the record. Without a key the scripted reply states the
+status of the customer's most recent order.
 
 **Linux (Ubuntu 24.04)**: `sudo apt-get install -y dotnet-sdk-10.0`, then the same commands.
 **Windows**: `winget install Microsoft.DotNet.SDK.10` and Docker Desktop, then the same commands.
