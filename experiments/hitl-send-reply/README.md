@@ -40,7 +40,7 @@ docker volume rm hitl-send-reply-postgres   # removes runs, deliveries, the mail
 ```
 
 The inbox opens with ten demo customer emails in English and Spanish; four replies wait for a
-person under their email. In the customer's mail, write as `mateo.rojas@example.com` (Spanish) or
+person under their email. Under Simulator in the sidebar, or in the customer's mail, write as `mateo.rojas@example.com` (Spanish) or
 `li.wang@example.com` (English) to watch the agent draft the reply. Full steps, a real model and the browser test:
 [docs/guides/run.md](docs/guides/run.md).
 
@@ -59,8 +59,9 @@ emails, and xUnit. Fictional data in **English and Spanish**.
 > Status: experiment, not production code. 406 tests pass, 2 skipped: the live judge gate, which needs a key ([last run](tests/last-run.txt)).
 > Real-model runs and judge studies are in [`docs/evaluation/runs/`](docs/evaluation/runs/).
 
-**Orders are not fixed.** The support web has an Orders screen (`/orders`): create a customer, give
-them orders with products, then write as that customer from the customer's mail and ask about them.
+**Orders are not fixed.** The sidebar of the support web has a Simulator section that sets a whole
+case up: Customers (`/customers`), Orders (`/orders`) and Write as a customer (`/write`). Create a
+customer, give them orders with products, then write to support as that customer and ask about them.
 The agent reads those orders and every fact in its reply is checked against them
 ([ADR 0019](docs/adr/0019-orders-are-their-own-module-read-through-a-port.md), [how to try it](docs/guides/run.md#create-an-order-and-ask-about-it)).
 

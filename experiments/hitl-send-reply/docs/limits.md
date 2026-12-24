@@ -71,6 +71,11 @@
   deployment takes the address only from an email its own mail server authenticated (`dmarc=pass`
   aligned with `From`), and quotes nothing otherwise. An email matched only by the ticket id in its
   subject is never quoted.
+- **The simulator sends as any customer.** `POST /mailbox/emails` (the Inbox service, behind "Write
+  as a customer") sends an email to support from whatever address the caller gives, with no
+  authentication. That is the same exposure as Mailpit's open send API, and fine for a simulator;
+  a production system would not have the route. The caller chooses the sender, a one-line subject
+  and the text; the recipient is always the support inbox.
 - **The customer's mail shows when Mailpit received an email**, not its `Date` header, so the demo
   emails (sent with an earlier date) show the time the app started.
 - **Wolverine compiles its handlers at start** (Roslyn, `WolverineFx.RuntimeCompilation`). A

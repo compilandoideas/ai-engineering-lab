@@ -65,17 +65,41 @@ URLs: `node tests/e2e/smoke.mjs <web> <mailpit> <customer>`.
 
 ## Create an order and ask about it
 
-1. Open the support web (`http://localhost:5090`) and go to **Orders** in the sidebar.
-2. **New customer** (the person icon): name, email and language. Their ticket opens by itself.
-3. **New order**: pick the customer, a status, the dates, and add products (name, quantity, price
-   each). The total adds up as you type. Leave the number empty to get the next free one.
-4. Open the customer's mail (`http://localhost:5110`), type that email in "You are" and write to
-   support. The card on the left shows the orders support has for that address.
+The sidebar of the support web has a **Simulator** section with everything that sets a case up:
+Customers, Orders and Write as a customer. The case below is Eduardo, who buys sneakers and then
+complains by email. Nothing in it needs the customer's mail (`:5110`).
+
+1. Open the support web (`http://localhost:5090`) and go to **Customers** in the sidebar.
+2. **New customer**: name `Eduardo`, an email such as `eduardo@example.com`, and the language
+   support answers him in. The customer opens with no orders, and his ticket opens by itself.
+3. **New order**, on Eduardo's screen: a status, the dates, and one product, `Sneakers`, with its
+   quantity and price. The total adds up as you type. Leave the number empty to get the next free
+   one. The order shows up under the customer, and under **Orders** with its lines.
+
+   ![A customer with the order created for them](../images/customers-1440-light.png)
+
+   ![The order with its products](../images/orders-list-1440-light.png)
+
+4. **Write as this customer** (or **Write as a customer** in the sidebar, then pick Eduardo). The
+   screen shows who the email is from, that it goes to `support@example.com`, and what he bought.
+   Write a subject and the complaint, for instance "My sneakers arrived damaged", and **Send**.
+
+   ![Writing to support as the customer](../images/write-as-customer-1440-light.png)
+
+5. The email leaves by SMTP as Eduardo's own would, so within a few seconds it is in the list on
+   the left of that screen and in the **Inbox**. Its status moves as the agent drafts the reply and
+   the policy decides: `Sent` when the reply went out by itself, or waiting for review, in which
+   case you approve, edit or reject it in the inbox. Each row of the list opens the email there.
 
 With a model key the agent answers what was asked ("how many did I order and what did each cost?")
 from `get_ticket` and `get_order`, and the reply is sent by itself only if every order number, date,
-amount, product and quantity in it matches the record. Without a key the scripted reply states the
-status of the customer's most recent order.
+amount, product and quantity in it matches the record. A reply that promises a person will follow
+up, as a complaint about a damaged product usually gets, waits for review
+([ADR 0018](../adr/0018-a-promised-follow-up-goes-to-a-person.md)). Without a key the scripted reply
+states the status of the customer's most recent order, and the policy sends it by itself.
+
+The customer's mail (`http://localhost:5110`) still works for the same case: type Eduardo's email in
+"You are" to see his orders on the left, write from there, and read the reply.
 
 **Linux (Ubuntu 24.04)**: `sudo apt-get install -y dotnet-sdk-10.0`, then the same commands.
 **Windows**: `winget install Microsoft.DotNet.SDK.10` and Docker Desktop, then the same commands.

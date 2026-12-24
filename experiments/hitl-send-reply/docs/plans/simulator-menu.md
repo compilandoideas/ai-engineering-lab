@@ -93,7 +93,7 @@ Hecho el 2026-12-24 (commit `76251d1`).
 ## Phase 3: Documentación
 Status: Not started
 
-- [ ] `docs/guides/run.md`: el caso guía paso a paso desde el menú.
+- [x] `docs/guides/run.md`: el caso guía paso a paso desde el menú.
 - [ ] `README.md`, `docs/limits.md` (el envío como cliente no pide autenticación) y `tests/last-run.txt`.
 
 ### Verification Plan
