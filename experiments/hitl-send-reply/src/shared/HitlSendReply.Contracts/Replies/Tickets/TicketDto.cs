@@ -1,9 +1,10 @@
 namespace HitlSendReply.Contracts.Replies.Tickets;
 
+/// <summary>A ticket with every order of its customer, most recent first.</summary>
 public sealed record TicketDto(
     string Id,
     string CustomerAddress,
     string Channel,
     bool IsClosed,
     string Language,
-    OrderDto Order);
+    IReadOnlyList<TicketOrderDto> Orders);

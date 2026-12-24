@@ -1,0 +1,52 @@
+using System.Globalization;
+using HitlSendReply.Common.Application.Messaging;
+using HitlSendReply.Common.Domain;
+using HitlSendReply.Modules.Replies.Domain.Abstractions.Repositories;
+using HitlSendReply.Modules.Replies.Domain.Tickets;
+
+namespace HitlSendReply.Modules.Replies.Application.Tickets.OpenTicket;
+
+/// <summary>
+/// One open email ticket per customer. Idempotent by address: a customer who already has a ticket
+/// keeps it, so a repeated event opens nothing. The orders are not copied here: a ticket reads
+/// them from the system of record whenever it is loaded.
+/// </summary>
+internal sealed class OpenTicketCommandHandler(ITicketDirectory directory) : ICommandHandler<OpenTicketCommand, string>
+{
+    /// <summary>New tickets are numbered after this, apart from the sample ones (T-1001 to T-1005).</summary>
+    private const int FirstNumber = 2001;
+
+    public async Task<Result<string>> Handle(OpenTicketCommand command, CancellationToken cancellationToken)
+    {
+        var address = command.CustomerAddress.Trim();
+        if (address.Length == 0)
+        {
+            return Result.Failure<string>(TicketErrors.AddressRequired);
+        }
+
+        IReadOnlyList<Ticket> all =
+        [
+            .. await directory.ForAsync(Language.En, cancellationToken),
+            .. await directory.ForAsync(Language.Es, cancellationToken),
+        ];
+        if (all.FirstOrDefault(t => string.Equals(t.CustomerAddress, address, StringComparison.OrdinalIgnoreCase)) is { } existing)
+        {
+            return existing.Id;
+        }
+
+        var language = string.Equals(command.Language, "es", StringComparison.OrdinalIgnoreCase) ? Language.Es : Language.En;
+        var ticket = Ticket.Create(NextId(all), address, Channel.Email, isClosed: false, orders: [], language);
+        await directory.AddAsync(ticket, cancellationToken);
+        return ticket.Id;
+    }
+
+    // Unique across both languages, so a ticket id in a subject points to one ticket.
+    private static string NextId(IReadOnlyList<Ticket> all)
+    {
+        var last = all
+            .Select(t => int.TryParse(t.Id.AsSpan(2), NumberStyles.None, CultureInfo.InvariantCulture, out var number) ? number : 0)
+            .DefaultIfEmpty(0)
+            .Max();
+        return string.Create(CultureInfo.InvariantCulture, $"T-{Math.Max(last + 1, FirstNumber):0000}");
+    }
+}

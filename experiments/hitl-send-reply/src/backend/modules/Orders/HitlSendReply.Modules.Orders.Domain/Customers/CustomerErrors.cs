@@ -13,8 +13,9 @@ public static class CustomerErrors
     public static Error NotFound(Guid customerId) =>
         Error.NotFound("Customers.NotFound", $"Customer '{customerId}' does not exist.");
 
-    public static Error AddressTaken(string address) =>
-        Error.Conflict("Customers.AddressTaken", $"Another customer already uses '{address}'.");
+    // No address in the text: errors end up in logs, and an address is personal data.
+    public static readonly Error AddressTaken =
+        Error.Conflict("Customers.AddressTaken", "Another customer already uses this address.");
 
     public static Error UnknownLanguage(string language) =>
         Error.Problem("Customers.UnknownLanguage", $"Language '{language}' is not supported. Use 'en' or 'es'.");

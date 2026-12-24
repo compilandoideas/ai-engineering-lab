@@ -2,15 +2,20 @@ using HitlSendReply.Common.Domain;
 
 namespace HitlSendReply.Modules.Replies.Domain.Tickets;
 
-/// <summary>The order facts a reply is allowed to state. Only these can be verified.</summary>
+/// <summary>
+/// The order facts a reply is allowed to state, with its products. Only these can be verified.
+/// A copy of what the system of record (the Orders module) says, read when the ticket is loaded.
+/// </summary>
 public sealed class Order : Entity<string>
 {
-    // For EF Core: rebuilt from the database.
-    private Order()
-    {
-    }
-
-    private Order(string id, OrderStatus status, DateOnly? shippedOn, DateOnly? estimatedDelivery, decimal total, string currency)
+    private Order(
+        string id,
+        OrderStatus status,
+        DateOnly? shippedOn,
+        DateOnly? estimatedDelivery,
+        decimal total,
+        string currency,
+        IReadOnlyList<OrderLine> lines)
         : base(id)
     {
         Status = status;
@@ -18,23 +23,33 @@ public sealed class Order : Entity<string>
         EstimatedDelivery = estimatedDelivery;
         Total = total;
         Currency = currency;
+        Lines = lines;
     }
 
-    public OrderStatus Status { get; private set; }
+    public OrderStatus Status { get; }
 
-    public DateOnly? ShippedOn { get; private set; }
+    public DateOnly? ShippedOn { get; }
 
-    public DateOnly? EstimatedDelivery { get; private set; }
+    public DateOnly? EstimatedDelivery { get; }
 
-    public decimal Total { get; private set; }
+    public decimal Total { get; }
 
-    public string Currency { get; private set; } = "";
+    public string Currency { get; }
 
-    public static Order Create(string id, OrderStatus status, DateOnly? shippedOn, DateOnly? estimatedDelivery, decimal total, string currency)
+    public IReadOnlyList<OrderLine> Lines { get; }
+
+    public static Order Create(
+        string id,
+        OrderStatus status,
+        DateOnly? shippedOn,
+        DateOnly? estimatedDelivery,
+        decimal total,
+        string currency,
+        IEnumerable<OrderLine>? lines = null)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(id);
         ArgumentException.ThrowIfNullOrWhiteSpace(currency);
 
-        return new Order(id, status, shippedOn, estimatedDelivery, total, currency);
+        return new Order(id, status, shippedOn, estimatedDelivery, total, currency, [.. lines ?? []]);
     }
 }

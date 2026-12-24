@@ -13,5 +13,6 @@ builder.Services.AddMudServices();
 var server = new Uri(builder.HostEnvironment.BaseAddress);
 builder.Services.AddHttpClient<AgentApiClient>(http => http.BaseAddress = server);
 builder.Services.AddHttpClient<MailboxClient>(http => http.BaseAddress = server);
+builder.Services.AddHttpClient<OrdersApiClient>(http => http.BaseAddress = server);
 
 await builder.Build().RunAsync();

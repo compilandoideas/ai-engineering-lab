@@ -1,5 +1,7 @@
 using HitlSendReply.Common.Application;
+using HitlSendReply.Common.Application.Orders;
 using HitlSendReply.Common.Infrastructure;
+using HitlSendReply.Modules.Orders.Infrastructure;
 using HitlSendReply.Modules.Replies.Infrastructure;
 using HitlSendReply.Modules.Replies.Infrastructure.Database;
 using HitlSendReply.Modules.Replies.IntegrationTests.Support;
@@ -15,8 +17,8 @@ namespace HitlSendReply.Modules.Replies.IntegrationTests.Database;
 /// <summary>
 /// One Postgres container (Testcontainers) for the store tests, migrated the way the API migrates it,
 /// and a host wired like the API on it: the Replies module with the handlers of the events it listens
-/// to, Wolverine with its outbox in the database, and <see cref="RecordReplySent"/> standing in for
-/// another module. Image from
+/// to, the Orders module its tickets read their orders from, Wolverine with its outbox in the
+/// database, and <see cref="RecordReplySent"/> standing in for another module. Image from
 /// TESTCONTAINERS_POSTGRES_IMAGE (default postgres:17), for registries that rate-limit.
 /// </summary>
 public sealed class RepliesDatabase : IAsyncLifetime
@@ -35,6 +37,9 @@ public sealed class RepliesDatabase : IAsyncLifetime
 
     internal ReceivedReplies Received => Services.GetRequiredService<ReceivedReplies>();
 
+    /// <summary>The Orders module's catalog on the same database: where tickets get their orders.</summary>
+    internal IOrderCatalog Catalog => Services.GetRequiredService<IOrderCatalog>();
+
     public async Task InitializeAsync()
     {
         if (new DockerFactAttribute().Skip is not null)
@@ -46,14 +51,16 @@ public sealed class RepliesDatabase : IAsyncLifetime
 
         var builder = Host.CreateApplicationBuilder(new HostApplicationBuilderSettings { EnvironmentName = Environments.Development });
         builder.Configuration.AddInMemoryCollection(
-            new Dictionary<string, string?> { [$"ConnectionStrings:{DependencyInjection.DatabaseName}"] = ConnectionString });
+            new Dictionary<string, string?> { [$"ConnectionStrings:{Replies.Infrastructure.DependencyInjection.DatabaseName}"] = ConnectionString });
         builder.Services.AddSingleton<ReceivedReplies>();
-        builder.Services.AddApplication([Application.AssemblyReference.Assembly]);
+        builder.Services.AddApplication([Application.AssemblyReference.Assembly, HitlSendReply.Modules.Orders.Application.AssemblyReference.Assembly]);
         builder.Services.AddInfrastructure([typeof(RepliesDatabase).Assembly, Presentation.AssemblyReference.Assembly], ConnectionString);
         builder.Services.AddRepliesModule(builder.Configuration);
+        builder.Services.AddOrdersModule(builder.Configuration);
         _host = builder.Build();
 
         await _host.Services.PrepareRepliesDatabaseAsync();
+        await _host.Services.PrepareOrdersDatabaseAsync();
         await _host.StartAsync();
         Contexts = _host.Services.GetRequiredService<IDbContextFactory<RepliesDbContext>>();
     }

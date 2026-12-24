@@ -1,3 +1,4 @@
+using HitlSendReply.Common.Application.Orders;
 using HitlSendReply.Modules.Replies.Domain.Abstractions.Repositories;
 using HitlSendReply.Modules.Replies.Domain.Tickets;
 using HitlSendReply.Modules.Replies.Infrastructure.Database;
@@ -5,12 +6,24 @@ using Microsoft.EntityFrameworkCore;
 
 namespace HitlSendReply.Modules.Replies.Infrastructure.Repositories;
 
-/// <summary>Every ticket of a language, from the seeded table.</summary>
-internal sealed class TicketDirectory(IDbContextFactory<RepliesDbContext> contexts) : ITicketDirectory
+/// <summary>
+/// Every ticket of a language from the tickets table, each with the orders its customer has in the
+/// order catalog at that moment (one read for all of them).
+/// </summary>
+internal sealed class TicketDirectory(IDbContextFactory<RepliesDbContext> contexts, IOrderCatalog catalog) : ITicketDirectory
 {
     public async Task<IReadOnlyList<Ticket>> ForAsync(Language language, CancellationToken cancellationToken = default)
     {
         await using var db = await contexts.CreateDbContextAsync(cancellationToken);
-        return await db.Tickets.AsNoTracking().Where(t => t.Language == language).OrderBy(t => t.Id).ToListAsync(cancellationToken);
+        var tickets = await db.Tickets.AsNoTracking().Where(t => t.Language == language).OrderBy(t => t.Id).ToListAsync(cancellationToken);
+        var orders = await catalog.ForCustomersAsync([.. tickets.Select(t => t.CustomerAddress)], cancellationToken);
+        return [.. tickets.Select(t => t.WithOrdersFrom(orders))];
+    }
+
+    public async Task AddAsync(Ticket ticket, CancellationToken cancellationToken = default)
+    {
+        await using var db = await contexts.CreateDbContextAsync(cancellationToken);
+        db.Tickets.Add(ticket);
+        await db.SaveChangesAsync(cancellationToken);
     }
 }

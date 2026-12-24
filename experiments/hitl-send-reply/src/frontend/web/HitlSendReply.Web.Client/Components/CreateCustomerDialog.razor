@@ -1,0 +1,62 @@
+@* A new customer: who they are, where they are answered and in which language. Creating one opens
+   their ticket (the Replies module hears of it), so their first email finds it. *@
+@inject OrdersApiClient Api
+
+<MudDialog>
+    <DialogContent>
+        <div class="order-form" data-testid="customer-dialog">
+            <MudTextField @bind-Value="_name" Label="@Text.Name" Variant="Variant.Outlined" Margin="Margin.Dense" Immediate="true"
+                          AutoFocus="true" data-testid="customer-name" />
+            <MudTextField @bind-Value="_address" Label="@Text.Email" Variant="Variant.Outlined" Margin="Margin.Dense" Immediate="true"
+                          InputType="InputType.Email" data-testid="customer-address" />
+            <MudSelect T="string" @bind-Value="_language" Label="@Text.Language" Variant="Variant.Outlined" Margin="Margin.Dense"
+                       data-testid="customer-language">
+                <MudSelectItem T="string" Value="@("en")">@Text.English</MudSelectItem>
+                <MudSelectItem T="string" Value="@("es")">@Text.Spanish</MudSelectItem>
+            </MudSelect>
+            @if (_error is not null)
+            {
+                <MudAlert Severity="Severity.Error" Dense="true" data-testid="dialog-error">@_error</MudAlert>
+            }
+        </div>
+    </DialogContent>
+    <DialogActions>
+        <MudButton OnClick="() => Dialog?.Cancel()" data-testid="dialog-cancel">@Text.Cancel</MudButton>
+        <MudButton Color="Color.Primary" Variant="Variant.Filled" DropShadow="false" Disabled="@(!CanCreate)" OnClick="CreateAsync"
+                   data-testid="dialog-create">@Text.Create</MudButton>
+    </DialogActions>
+</MudDialog>
+
+@code {
+    [CascadingParameter] private IMudDialogInstance? Dialog { get; set; }
+
+    [Parameter, EditorRequired] public OrderLabels Text { get; set; } = OrderLabels.En;
+
+    /// <summary>The language the screen is in: the likeliest for a customer created from it.</summary>
+    [Parameter] public string Language { get; set; } = "en";
+
+    private string _name = "";
+    private string _address = "";
+    private string _language = "en";
+    private string? _error;
+    private bool _busy;
+
+    private bool CanCreate => !_busy && !string.IsNullOrWhiteSpace(_name) && !string.IsNullOrWhiteSpace(_address);
+
+    protected override void OnInitialized() => _language = Language == "es" ? "es" : "en";
+
+    private async Task CreateAsync()
+    {
+        _busy = true;
+        var created = await Api.CreateCustomerAsync(new CreateCustomerRequest(_name.Trim(), _address.Trim(), _language));
+        _busy = false;
+        if (created.Value is { } customer)
+        {
+            Dialog?.Close(DialogResult.Ok(customer));
+        }
+        else
+        {
+            _error = created.Error;
+        }
+    }
+}

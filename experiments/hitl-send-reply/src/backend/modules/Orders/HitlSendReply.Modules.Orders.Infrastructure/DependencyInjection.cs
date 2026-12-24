@@ -1,4 +1,6 @@
+using HitlSendReply.Common.Application.Orders;
 using HitlSendReply.Modules.Orders.Domain.Abstractions.Repositories;
+using HitlSendReply.Modules.Orders.Infrastructure.Catalog;
 using HitlSendReply.Modules.Orders.Infrastructure.Database;
 using HitlSendReply.Modules.Orders.Infrastructure.Repositories;
 using Microsoft.EntityFrameworkCore;
@@ -33,6 +35,9 @@ public static class DependencyInjection
 
         services.TryAddSingleton<ICustomerRepository, InMemoryCustomerRepository>();
         services.TryAddSingleton<IOrderRepository, InMemoryOrderRepository>();
+
+        // What other modules read orders through.
+        services.TryAddSingleton<IOrderCatalog, OrderCatalog>();
 
         return services;
     }

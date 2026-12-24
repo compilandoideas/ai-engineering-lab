@@ -5,6 +5,7 @@ using HitlSendReply.Common.Presentation.Exceptions;
 using HitlSendReply.Modules.Notifications.Infrastructure;
 using HitlSendReply.Modules.Orders.Infrastructure;
 using HitlSendReply.Modules.Replies.Infrastructure;
+using HitlSendReply.Modules.Replies.Presentation.Tickets;
 using Scalar.AspNetCore;
 
 // Composition only: the common CQRS pipeline and event bus, then each module's use cases, adapters and endpoints.
@@ -15,6 +16,17 @@ builder.AddServiceDefaults();
 builder.Services.AddOpenApi();
 builder.Services.AddProblemDetails();
 builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
+
+// The customer's mail client is a static app on another origin: it may read its own ticket (one
+// GET route, see TicketsEndpoints) and nothing else. No origin configured: no cross-origin access.
+var customerOrigin = builder.Configuration[CustomerCors.OriginKey];
+builder.Services.AddCors(cors => cors.AddPolicy(CustomerCors.Policy, policy =>
+{
+    if (!string.IsNullOrWhiteSpace(customerOrigin))
+    {
+        policy.WithOrigins(customerOrigin).WithMethods("GET");
+    }
+}));
 
 // One assembly per module: its handlers and validators are scanned and decorated.
 builder.Services.AddApplication(
@@ -52,6 +64,7 @@ await app.Services.PrepareNotificationsDatabaseAsync();
 await app.Services.PrepareOrdersDatabaseAsync();
 
 app.UseExceptionHandler();
+app.UseCors();
 app.MapDefaultEndpoints();
 app.MapOpenApi();
 app.MapEndpoints();

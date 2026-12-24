@@ -1,0 +1,111 @@
+@* A new order for a customer: its status and dates, and its products one by one, with the total
+   adding up as they are written. What the API refuses shows here as the API said it. *@
+@inject OrdersApiClient Api
+
+<MudDialog>
+    <DialogContent>
+        <div class="order-form" data-testid="order-dialog">
+            <MudSelect T="Guid?" @bind-Value="_draft.CustomerId" Label="@Text.Customer" Variant="Variant.Outlined" Margin="Margin.Dense"
+                       data-testid="order-customer">
+                @foreach (var customer in Customers)
+                {
+                    <MudSelectItem T="Guid?" Value="@customer.Id">@customer.Name · @customer.Address</MudSelectItem>
+                }
+            </MudSelect>
+            <div class="order-form-row">
+                <MudTextField @bind-Value="_draft.Number" Label="@Text.Number" HelperText="@Text.NumberHint" Variant="Variant.Outlined"
+                              Margin="Margin.Dense" Immediate="true" data-testid="order-number" />
+                <MudSelect T="string" @bind-Value="_draft.Status" Label="@Text.Status" Variant="Variant.Outlined" Margin="Margin.Dense"
+                           data-testid="order-status">
+                    @foreach (var status in OrderDraft.Statuses)
+                    {
+                        <MudSelectItem T="string" Value="@status">@Text.StatusName(status)</MudSelectItem>
+                    }
+                </MudSelect>
+            </div>
+            <div class="order-form-row">
+                @if (_draft.AsksShipDate)
+                {
+                    <MudTextField T="DateOnly?" @bind-Value="_draft.ShippedOn" Label="@Text.ShippedOn" InputType="InputType.Date" Format="yyyy-MM-dd"
+                                  Variant="Variant.Outlined" Margin="Margin.Dense" data-testid="order-shipped" />
+                }
+                <MudTextField T="DateOnly?" @bind-Value="_draft.EstimatedDelivery" Label="@Text.EstimatedDelivery" InputType="InputType.Date" Format="yyyy-MM-dd"
+                              Variant="Variant.Outlined" Margin="Margin.Dense" data-testid="order-delivery" />
+            </div>
+
+            <div class="order-lines-head">
+                <span>@Text.Products</span>
+                <MudButton Size="Size.Small" StartIcon="@Icons.Material.Outlined.Add" OnClick="_draft.AddLine" data-testid="order-add-line">@Text.AddProduct</MudButton>
+            </div>
+            @foreach (var line in _draft.Lines)
+            {
+                <div class="order-line-edit" data-testid="order-line">
+                    <MudTextField @bind-Value="line.Name" Label="@Text.Product" Variant="Variant.Outlined" Margin="Margin.Dense" Immediate="true"
+                                  data-testid="line-name" />
+                    <MudNumericField T="int" @bind-Value="line.Quantity" Label="@Text.Quantity" Min="1" Variant="Variant.Outlined" Margin="Margin.Dense"
+                                     Immediate="true" HideSpinButtons="true" data-testid="line-quantity" />
+                    <MudNumericField T="decimal" @bind-Value="line.UnitPrice" Label="@Text.UnitPrice" Min="0" Format="0.00" Variant="Variant.Outlined"
+                                     Margin="Margin.Dense" Immediate="true" HideSpinButtons="true" Culture="System.Globalization.CultureInfo.InvariantCulture"
+                                     data-testid="line-price" />
+                    <MudIconButton Icon="@Icons.Material.Outlined.Close" Size="Size.Small" Class="tool-btn" aria-label="@Text.RemoveProduct"
+                                   OnClick="() => _draft.RemoveLine(line)" data-testid="line-remove" />
+                </div>
+            }
+            <div class="order-total" data-testid="order-total">
+                <span>@Text.Total</span>
+                <strong>@_draft.Total.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture) USD</strong>
+            </div>
+
+            @if ((_error ?? Missing) is { } message)
+            {
+                <MudAlert Severity="@(_error is null ? Severity.Info : Severity.Error)" Dense="true" data-testid="dialog-error">@message</MudAlert>
+            }
+        </div>
+    </DialogContent>
+    <DialogActions>
+        <MudButton OnClick="() => Dialog?.Cancel()" data-testid="dialog-cancel">@Text.Cancel</MudButton>
+        <MudButton Color="Color.Primary" Variant="Variant.Filled" DropShadow="false" Disabled="@(_busy || _draft.Problem is not null)"
+                   OnClick="CreateAsync" data-testid="dialog-create">@Text.Create</MudButton>
+    </DialogActions>
+</MudDialog>
+
+@code {
+    [CascadingParameter] private IMudDialogInstance? Dialog { get; set; }
+
+    [Parameter, EditorRequired] public OrderLabels Text { get; set; } = OrderLabels.En;
+
+    [Parameter, EditorRequired] public IReadOnlyList<CustomerDto> Customers { get; set; } = [];
+
+    /// <summary>The customer the list is filtered by, if any: the order starts as theirs.</summary>
+    [Parameter] public Guid? CustomerId { get; set; }
+
+    private readonly OrderDraft _draft = new();
+    private string? _error;
+    private bool _busy;
+
+    private string? Missing => _draft.Problem switch
+    {
+        OrderDraftProblem.NoCustomer => Text.NeedsCustomer,
+        OrderDraftProblem.NoProducts => Text.NeedsProduct,
+        OrderDraftProblem.NoShipDate => Text.NeedsShipDate,
+        _ => null,
+    };
+
+    protected override void OnInitialized() => _draft.CustomerId = CustomerId;
+
+    private async Task CreateAsync()
+    {
+        _busy = true;
+        _error = null;
+        var created = await Api.CreateOrderAsync(_draft.ToRequest());
+        _busy = false;
+        if (created.Value is { } order)
+        {
+            Dialog?.Close(DialogResult.Ok(order));
+        }
+        else
+        {
+            _error = created.Error;
+        }
+    }
+}

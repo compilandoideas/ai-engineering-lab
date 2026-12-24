@@ -43,7 +43,7 @@ public class InboundEmailTests
     public InboundEmailTests() => _handler = Handler(new RunSessionFactory(new LiveModels(null)));
 
     private ReceiveInboundEmailCommandHandler Handler(IRunSessionFactory sessions) =>
-        new(new InMemoryInboundEmailLog(), _runs, _active, sessions, new TicketMatcher(new SampleTicketDirectory()),
+        new(new InMemoryInboundEmailLog(), _runs, _active, sessions, new TicketMatcher(new InMemoryTicketDirectory()),
             NullLogger<ReceiveInboundEmailCommandHandler>.Instance);
 
     private static InboundEmailResult Receive(ReceiveInboundEmailCommandHandler handler, InboundEmailRequest email) =>

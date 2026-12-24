@@ -1,3 +1,4 @@
+using HitlSendReply.Common.Application.Orders;
 using HitlSendReply.Modules.Replies.Application.Abstractions.Approval;
 using HitlSendReply.Modules.Replies.Application.Abstractions.Audit;
 using HitlSendReply.Modules.Replies.Application.Abstractions.Runs;
@@ -48,7 +49,8 @@ public static class DependencyInjection
         services.AddSingleton<IActiveRuns, InMemoryActiveRuns>();
         services.TryAddSingleton<IRunRepository, InMemoryRunRepository>();
         services.TryAddSingleton<IInboundEmailLog, InMemoryInboundEmailLog>();
-        services.TryAddSingleton<ITicketDirectory, SampleTicketDirectory>();
+        // With the Orders module in the container the tickets carry its orders; alone, the sample ones.
+        services.TryAddSingleton<ITicketDirectory>(sp => new InMemoryTicketDirectory(sp.GetService<IOrderCatalog>()));
         services.TryAddSingleton<IAuditTrail, InMemoryAuditTrail>();
         services.AddSingleton<ITicketMatcher, TicketMatcher>();
 
@@ -108,7 +110,10 @@ public static class DependencyInjection
     public static IServiceCollection AddRunScope(this IServiceCollection services)
     {
         services.AddScoped<RunContext>();
-        services.TryAddScoped<ITicketRepository>(sp => SampleTickets.Store(Context(sp).Language));
+        // Outside a host (tests, evals) there is no directory: the run reaches the sample tickets.
+        services.TryAddScoped<ITicketRepository>(sp => sp.GetService<ITicketDirectory>() is { } directory
+            ? new DirectoryTicketRepository(directory, Context(sp).Language)
+            : SampleTickets.Store(Context(sp).Language));
         services.TryAddScoped<IReplyGateway>(sp => new InMemoryReplyGateway(Context(sp).Clock));
         services.TryAddScoped<IApprovalLedger, InMemoryApprovalLedger>();
         services.TryAddScoped<IAuditLog>(sp => new InMemoryAuditLog(Context(sp).Clock, Context(sp).AuditPath));
@@ -134,10 +139,11 @@ public static class DependencyInjection
 
         services.AddSingleton<IRunRepository, RunRepository>();
         services.AddSingleton<IInboundEmailLog, InboundEmailLog>();
-        services.AddSingleton<ITicketDirectory, TicketDirectory>();
+        // Tickets come with their customer's orders, read from the Orders module through its catalog.
+        services.AddSingleton<ITicketDirectory>(sp => new TicketDirectory(Contexts(sp), sp.GetRequiredService<IOrderCatalog>()));
         services.AddSingleton<IAuditTrail, AuditTrail>();
 
-        services.AddScoped<ITicketRepository>(sp => new TicketRepository(Contexts(sp), Context(sp).Language));
+        services.AddScoped<ITicketRepository>(sp => new TicketRepository(Contexts(sp), sp.GetRequiredService<IOrderCatalog>(), Context(sp).Language));
         services.AddScoped<IReplyGateway>(sp => new ReplyGateway(Contexts(sp), Context(sp).RunId, Context(sp).Clock));
         services.AddScoped<IApprovalLedger>(sp => new ApprovalLedger(Contexts(sp), Context(sp).RunId));
         services.AddScoped<IAuditLog>(sp => new AuditLog(Contexts(sp), Context(sp).RunId, Context(sp).Clock));

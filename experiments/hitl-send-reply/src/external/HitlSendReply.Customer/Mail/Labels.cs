@@ -27,6 +27,7 @@ public sealed record Labels(
     string AnswersIn,
     string Closed,
     string NoTicket,
+    string NoOrders,
     IReadOnlyDictionary<string, string> Words)
 {
     /// <summary>A language code or an order status in these words; an unknown one as it is.</summary>
@@ -49,7 +50,7 @@ public sealed record Labels(
         "Pick an email to read it.",
         "Sent to support. The reply shows up in your list.",
         "Mailpit did not answer. Is the app running?",
-        "Your order",
+        "Your orders",
         "Ticket",
         "Order",
         "Shipped",
@@ -57,7 +58,8 @@ public sealed record Labels(
         "Not shipped yet",
         "Support finds your order by this address, not by what the email says, and answers in {0}.",
         "This ticket is closed: support will not reply on it.",
-        "Support has no order for this address, so your email will not reach a ticket. Pick one of the sample customers.",
+        "Support does not know this address, so your email will not reach a ticket. Pick a sample customer, or create this one in the support screen (Orders).",
+        "Support has no orders for you yet.",
         new Dictionary<string, string>
         {
             ["en"] = "English",
@@ -65,6 +67,7 @@ public sealed record Labels(
             ["Processing"] = "Processing",
             ["Shipped"] = "Shipped",
             ["Delivered"] = "Delivered",
+            ["Cancelled"] = "Cancelled",
         });
 
     public static readonly Labels Es = new(
@@ -84,7 +87,7 @@ public sealed record Labels(
         "Elige un correo para leerlo.",
         "Enviado a soporte. La respuesta aparecerá en tu lista.",
         "Mailpit no respondió. ¿Está corriendo la app?",
-        "Tu pedido",
+        "Tus pedidos",
         "Ticket",
         "Pedido",
         "Enviado",
@@ -92,7 +95,8 @@ public sealed record Labels(
         "Aún no se envía",
         "Soporte encuentra tu pedido por esta dirección, no por lo que diga el correo, y responde en {0}.",
         "Este ticket está cerrado: soporte no responderá en él.",
-        "Soporte no tiene pedidos para esta dirección, así que tu correo no llegará a ningún ticket. Elige uno de los clientes de ejemplo.",
+        "Soporte no conoce esta dirección, así que tu correo no llegará a ningún ticket. Elige un cliente de ejemplo, o créalo en la pantalla de soporte (Pedidos).",
+        "Soporte todavía no tiene pedidos tuyos.",
         new Dictionary<string, string>
         {
             ["en"] = "inglés",
@@ -100,5 +104,6 @@ public sealed record Labels(
             ["Processing"] = "En preparación",
             ["Shipped"] = "Enviado",
             ["Delivered"] = "Entregado",
+            ["Cancelled"] = "Cancelado",
         });
 }

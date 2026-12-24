@@ -24,10 +24,21 @@ public sealed partial class TicketMatcher(ITicketDirectory directory) : ITicketM
             }
         }
 
-        // Ticket ids are the same in both sample sets; without a known sender, English is assumed.
-        return TicketId().Match(subject) is { Success: true } id
-            ? (await directory.ForAsync(Language.En, cancellationToken)).FirstOrDefault(t => t.Id == id.Value)
-            : null;
+        if (TicketId().Match(subject) is not { Success: true } id)
+        {
+            return null;
+        }
+
+        // The sample tickets share ids across languages; without a known sender, English goes first.
+        foreach (var language in Languages)
+        {
+            if ((await directory.ForAsync(language, cancellationToken)).FirstOrDefault(t => t.Id == id.Value) is { } bySubject)
+            {
+                return bySubject;
+            }
+        }
+
+        return null;
     }
 
     private static readonly Language[] Languages = [Language.En, Language.Es];

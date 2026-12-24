@@ -10,42 +10,16 @@
 @* Laid out like a mail client: the sidebar with the categories, the list, and the open email with
    the agent's draft in the reply composer under it. On a phone the list and the email take turns. *@
 <div class="@($"mail-shell {(_sidebar ? "" : "no-sidebar")}")">
-    @* The sidebar: who answers, the main action and the categories with their counts. On a phone it
-       folds into a bar on top. *@
-    <aside class="mail-sidebar" data-testid="sidebar">
-        <div class="side-brand">
-            <span class="side-logo"><MudIcon Icon="@Icons.Material.Outlined.MarkEmailRead" Style="font-size: 18px" /></span>
-            <div class="side-user-text">
-                <div class="side-brand-name">HITL Desk</div>
-                <div class="side-user-mail">@Text.Tagline</div>
-            </div>
-        </div>
-        <nav class="side-nav">
-            <div class="side-label">@Text.MailSection</div>
-            @foreach (var folder in Enum.GetValues<MailFolder>())
-            {
-                <a href="@FolderHref(folder)" class="@($"side-item {(folder == Folder ? "on" : "")}")" data-testid="side-folder" data-folder="@folder">
-                    <MudIcon Icon="@FolderIcon(folder)" Style="font-size: 18px" />
-                    <span class="flex-grow-1">@Text.Folder(folder)</span>
-                    <span class="@($"side-count {(folder == MailFolder.Review && Count(folder) > 0 ? "hot" : "")}")">@Count(folder)</span>
-                </a>
-            }
-        </nav>
-        <div class="side-foot">
-            <a class="side-item" href="https://github.com/compilandoideas/ai-engineering-lab/tree/main/experiments/hitl-send-reply" target="_blank" rel="noopener">
-                <MudIcon Icon="@Icons.Custom.Brands.GitHub" Style="font-size: 18px" />
-                <span class="flex-grow-1">@Text.SourceCode</span>
+    <SideBar>
+        @foreach (var folder in Enum.GetValues<MailFolder>())
+        {
+            <a href="@FolderHref(folder)" class="@($"side-item {(folder == Folder ? "on" : "")}")" data-testid="side-folder" data-folder="@folder">
+                <MudIcon Icon="@FolderIcon(folder)" Style="font-size: 18px" />
+                <span class="flex-grow-1">@Text.Folder(folder)</span>
+                <span class="@($"side-count {(folder == MailFolder.Review && Count(folder) > 0 ? "hot" : "")}")">@Count(folder)</span>
             </a>
-        <div class="side-user">
-            <span class="mail-avatar support"><MudIcon Icon="@Icons.Material.Outlined.SupportAgent" Style="font-size: 17px" /></span>
-            <div class="side-user-text">
-                <div class="side-user-name">@Text.SupportName</div>
-                <div class="side-user-mail">@SupportMailbox.Address</div>
-            </div>
-        </div>
-            <ShellToggles />
-        </div>
-    </aside>
+        }
+    </SideBar>
 
     <section class="@($"mail-panel mail-list {(Selected is null ? "" : "mail-hide-phone")}")" data-testid="inbox">
         <div class="mail-toolbar">

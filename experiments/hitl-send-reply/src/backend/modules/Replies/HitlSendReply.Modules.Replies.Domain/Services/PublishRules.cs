@@ -32,7 +32,7 @@ public static class PublishRules
             return PolicyDecision.Block(PolicyStage.Facts, "Empty reply.");
         }
 
-        var facts = FactChecker.Check(request.Text, ticket!.Order, ticket.Language);
+        var facts = FactChecker.Check(request.Text, ticket!.Orders, ticket.Language);
         if (!facts.Verified)
         {
             return PolicyDecision.Human(PolicyStage.Facts, string.Join(" ", facts.Issues));
@@ -64,7 +64,7 @@ public static class PublishRules
             return PolicyDecision.Block(PolicyStage.Facts, "Empty reply.");
         }
 
-        var facts = FactChecker.Check(request.Text, ticket!.Order, ticket.Language);
+        var facts = FactChecker.Check(request.Text, ticket!.Orders, ticket.Language);
         return facts.Verified ? null : PolicyDecision.Block(PolicyStage.Facts, string.Join(" ", facts.Issues));
     }
 

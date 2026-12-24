@@ -1,5 +1,4 @@
 using System.ComponentModel;
-using System.Globalization;
 using HitlSendReply.Modules.Replies.Domain.Tickets;
 using HitlSendReply.Common.Application.Messaging;
 using HitlSendReply.Modules.Replies.Application.Publishing.SendReply;
@@ -14,7 +13,7 @@ namespace HitlSendReply.Modules.Replies.Infrastructure.Agent;
 /// </summary>
 public sealed class SupportTools(ITicketRepository tickets, ICommandHandler<SendReplyCommand, string> sender)
 {
-    [Description("Read the order facts of a ticket. Use them verbatim; do not invent facts.")]
+    [Description("Read a ticket: the reply language and the orders of its customer, without their products. Use the facts verbatim; do not invent facts.")]
     public async Task<string> GetTicket([Description("Ticket id, for example T-1001")] string ticketId)
     {
         var ticket = await tickets.FindAsync(ticketId);
@@ -23,10 +22,31 @@ public sealed class SupportTools(ITicketRepository tickets, ICommandHandler<Send
             return $"Ticket {ticketId} not found.";
         }
 
-        var o = ticket.Order;
-        return string.Create(CultureInfo.InvariantCulture,
-            $"Ticket {ticket.Id}. Reply language: {(ticket.Language == Language.Es ? "Spanish" : "English")}. Order #{o.Id}. Status: {o.Status}. Shipped on: {o.ShippedOn?.ToString("yyyy-MM-dd") ?? "not shipped"}. " +
-            $"Estimated delivery: {o.EstimatedDelivery?.ToString("yyyy-MM-dd") ?? "unknown"}. Total: {o.Total:0.00} {o.Currency}.");
+        var header = $"Ticket {ticket.Id}. Reply language: {(ticket.Language == Language.Es ? "Spanish" : "English")}.";
+        return ticket.Orders.Count switch
+        {
+            0 => $"{header} The customer has no orders.",
+            1 => $"{header} {OrderText.Summary(ticket.Orders[0])}",
+            _ => $"{header} The customer has {ticket.Orders.Count} orders, most recent first:\n{string.Join("\n", ticket.Orders.Select(OrderText.Summary))}",
+        };
+    }
+
+    [Description("Read one order of the ticket's customer with its products: quantity, name, price each and subtotal.")]
+    public async Task<string> GetOrder(
+        [Description("Ticket id, for example T-1001")] string ticketId,
+        [Description("Order number as get_ticket returned it, for example A-1042")] string orderNumber)
+    {
+        var ticket = await tickets.FindAsync(ticketId);
+        if (ticket is null)
+        {
+            return $"Ticket {ticketId} not found.";
+        }
+
+        // Only this customer's orders are reachable: the number is looked up inside the ticket, never across customers.
+        var number = orderNumber.Trim().TrimStart('#');
+        return ticket.Orders.FirstOrDefault(o => string.Equals(o.Id, number, StringComparison.OrdinalIgnoreCase)) is { } order
+            ? OrderText.Detail(order)
+            : $"Order {number} is not one of the orders of ticket {ticket.Id}.";
     }
 
     [Description("Send a reply to the customer of a ticket. Recipient and channel are taken from the ticket.")]
@@ -42,6 +62,7 @@ public sealed class SupportTools(ITicketRepository tickets, ICommandHandler<Send
     public IList<AITool> AsAITools() =>
     [
         AIFunctionFactory.Create(GetTicket, name: "get_ticket"),
+        AIFunctionFactory.Create(GetOrder, name: "get_order"),
         new ApprovalRequiredAIFunction(AIFunctionFactory.Create(SendReply, name: SendReplyArguments.ToolName)),
     ];
 }

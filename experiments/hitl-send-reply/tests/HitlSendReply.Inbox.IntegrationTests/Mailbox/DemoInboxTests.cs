@@ -11,7 +11,7 @@ namespace HitlSendReply.Inbox.IntegrationTests.Mailbox;
 /// <summary>The demo inbox: the emails the seeder hands to the agent.</summary>
 public sealed class DemoInboxTests
 {
-    private static readonly TicketMatcher Matcher = new(new SampleTicketDirectory());
+    private static readonly TicketMatcher Matcher = new(new InMemoryTicketDirectory());
 
     [Fact]
     public async Task Demo_emails_cover_the_review_cases_and_senders_with_no_ticket()

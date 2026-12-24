@@ -1,0 +1,51 @@
+@* The sidebar every screen shares: who answers, the mail section (each screen fills it), the
+   records behind the replies, and the language and theme at the foot. On a phone it folds into a bar on top. *@
+<aside class="mail-sidebar" data-testid="sidebar">
+    <div class="side-brand">
+        <span class="side-logo"><MudIcon Icon="@Icons.Material.Outlined.MarkEmailRead" Style="font-size: 18px" /></span>
+        <div class="side-user-text">
+            <div class="side-brand-name">HITL Desk</div>
+            <div class="side-user-mail">@Text.Tagline</div>
+        </div>
+    </div>
+    <nav class="side-nav">
+        <div class="side-label">@Text.MailSection</div>
+        @ChildContent
+        <div class="side-label side-label-next">@Orders.RecordsSection</div>
+        <a href="orders" class="@($"side-item {(OnOrders ? "on" : "")}")" data-testid="side-orders">
+            <MudIcon Icon="@Icons.Material.Outlined.Inventory2" Style="font-size: 18px" />
+            <span class="flex-grow-1">@Orders.NavOrders</span>
+        </a>
+    </nav>
+    @* On a phone the links above are folded away: this one goes to the other screen. *@
+    <a href="@(OnOrders ? "inbox" : "orders")" class="side-switch" aria-label="@(OnOrders ? Text.NavInbox : Orders.NavOrders)"
+       title="@(OnOrders ? Text.NavInbox : Orders.NavOrders)" data-testid="side-switch">
+        <MudIcon Icon="@(OnOrders ? Icons.Material.Outlined.Inbox : Icons.Material.Outlined.Inventory2)" Style="font-size: 18px" />
+    </a>
+    <div class="side-foot">
+        <a class="side-item" href="https://github.com/compilandoideas/ai-engineering-lab/tree/main/experiments/hitl-send-reply" target="_blank" rel="noopener">
+            <MudIcon Icon="@Icons.Custom.Brands.GitHub" Style="font-size: 18px" />
+            <span class="flex-grow-1">@Text.SourceCode</span>
+        </a>
+        <div class="side-user">
+            <span class="mail-avatar support"><MudIcon Icon="@Icons.Material.Outlined.SupportAgent" Style="font-size: 17px" /></span>
+            <div class="side-user-text">
+                <div class="side-user-name">@Text.SupportName</div>
+                <div class="side-user-mail">@SupportMailbox.Address</div>
+            </div>
+        </div>
+        <ShellToggles />
+    </div>
+</aside>
+
+@code {
+    [CascadingParameter] public Labels Text { get; set; } = Labels.En;
+
+    /// <summary>The links of the mail section.</summary>
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+
+    /// <summary>True on the orders screen: its link shows as the current one.</summary>
+    [Parameter] public bool OnOrders { get; set; }
+
+    private OrderLabels Orders => OrderLabels.For(Text.Code);
+}
