@@ -4,9 +4,11 @@
 
 - **Value check, not meaning check** (see below). The fact checker confirms that a stated date exists in the
   record, not that it is attached to the right field ("shipped on" vs "arrives on").
-- **Several orders, one reply.** A reply that names an order is checked against that order; one that
-  names none is checked against all of the customer's orders, so "your order has shipped" passes if
-  any of them has. The agent is told to name the order; the checker cannot tell which one was meant.
+- **Several orders, one reply.** Each sentence is checked against the orders it names; a sentence
+  that names none, against the orders the rest of the reply names, or all of the customer's when
+  the reply names none. So "your order has shipped", with no order id anywhere, passes if any of
+  them has, and a sentence that names two orders is checked against both together. The agent is
+  told to name the order; the checker cannot tell which one was meant beyond that.
 - **Products by exact name.** "2 Spare ear cushions" is checked (product and quantity); "two
   cushions" or a product the customer never bought, written without a number, is not recognized and
   is left to the judge. A product name that contains digits escalates as an unverifiable number.

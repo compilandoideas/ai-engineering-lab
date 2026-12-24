@@ -42,6 +42,12 @@ public class FactCheckerOrdersTests
     [InlineData("Your order #A-2002 was delivered.", "contradicts the record")]
     [InlineData("The total of order #A-2002 is $105.00.", "has no source")]
     [InlineData("Order #A-2002 includes a Desk lamp.", "Product 'Desk lamp' is not in order #A-2002")]
+    // Two orders named: each claim is read against the order of its own sentence.
+    [InlineData("Order #A-2001 is being prepared; order #A-2002 was delivered on December 5.", "contradicts the record")]
+    [InlineData("Order #A-2001 costs $105.00. Order #A-2002 costs $105.00.", "has no source")]
+    // A quantity that cannot be read does not pass.
+    [InlineData("Your order #A-2001 has 99999999999999999999 Desk lamp.", "Quantity 99999999999999999999 of 'Desk lamp'")]
+    [InlineData("Your order #A-2001 has ٣ Desk lamp.", "Quantity ٣ of 'Desk lamp'")]
     // Products and quantities.
     [InlineData("Your order #A-2001 has 2 Desk lamp.", "Quantity 2 of 'Desk lamp'")]
     [InlineData("Your order #A-2001 has 3 Floor lamp.", "Unverifiable number")]

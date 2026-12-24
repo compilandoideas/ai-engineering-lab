@@ -15,6 +15,9 @@ internal sealed class ClaimPatterns
     /// <summary>An order id written without "#" ("order A-1042", "pedido número A-1042"): letters, a dash, digits.</summary>
     public static readonly Regex BareOrderId = new(@"\b(?<id>[A-Z]+-\d+)\b", Opts);
     public static readonly Regex IsoDate = new(@"\b\d{4}-\d{2}-\d{2}\b", Opts);
+    /// <summary>Where a sentence ends: after ". ; ! ?" followed by space, or at a line break. "30.00" and "A-1042." stay whole.</summary>
+    public static readonly Regex Sentence = new(@"(?<=[.;!?])\s+|\r?\n", Opts);
+
     public static readonly Regex LeftoverNumber = new(@"\d+(?:[.,]\d+)?", Opts);
 
     public required IReadOnlyList<Regex> Dates { get; init; }

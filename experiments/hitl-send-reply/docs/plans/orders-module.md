@@ -236,7 +236,9 @@ Status: Complete
 - `dotnet test HitlSendReply.slnx` completo (Docker) → todo verde; el total coincide con `tests/last-run.txt`.
 
 ### Phase Summary
-Hecho el 2026-12-24. Suite completa: 402 pasan, 2 omitidas (evals con clave), igual que el
+Hecho el 2026-12-24. Después del commit, la revisión de seguridad pidió dos ajustes al verificador
+(hechos): el alcance se decide por oración (cada afirmación se compara con el pedido que nombra su
+propia oración) y una cantidad que no se puede leer escala en vez de pasar. Suite completa: 406 pasan, 2 omitidas (evals con clave), igual que el
 encabezado de `tests/last-run.txt`. El `git grep` no devuelve nada.
 
 ## Final Recap

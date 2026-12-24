@@ -26,8 +26,30 @@ public static class FactChecker
 
     public static FactCheckResult Check(string text, IReadOnlyList<Order> orders, Language language = Language.En)
     {
-        var rules = ClaimPatterns.For(language);
         var issues = new List<string>();
+
+        // Each sentence is checked against the orders it names itself, so "#A-1 was delivered; #A-2 is
+        // being prepared" is not verified by reading the first claim against the second order. A
+        // sentence that names none falls back to the orders the whole reply names, then to all.
+        var namedAnywhere = Named(text, orders);
+        foreach (var sentence in ClaimPatterns.Sentence.Split(text))
+        {
+            CheckSentence(sentence, orders, namedAnywhere, ClaimPatterns.For(language), language, issues);
+        }
+
+        return FactCheckResult.Create(issues);
+    }
+
+    private static List<Order> Named(string text, IReadOnlyList<Order> orders) =>
+    [
+        .. orders.Where(o =>
+            ClaimPatterns.OrderRef.Matches(text).Concat(ClaimPatterns.BareOrderId.Matches(text))
+                .Any(m => string.Equals(m.Groups["id"].Value, o.Id, StringComparison.OrdinalIgnoreCase))),
+    ];
+
+    private static void CheckSentence(
+        string text, IReadOnlyList<Order> orders, IReadOnlyList<Order> namedAnywhere, ClaimPatterns rules, Language language, List<string> issues)
+    {
         var masked = text;
         var named = new List<Order>();
 
@@ -68,8 +90,8 @@ public static class FactChecker
             return " ";
         });
 
-        // The orders the reply talks about: the ones it names, or all of them when it names none.
-        IReadOnlyList<Order> scope = named.Count > 0 ? named : orders;
+        // The orders this sentence talks about: the ones it names, else the ones the reply names, else all.
+        IReadOnlyList<Order> scope = named.Count > 0 ? named : namedAnywhere.Count > 0 ? namedAnywhere : orders;
         var years = Years(scope);
 
         masked = Consume(masked, ClaimPatterns.IsoDate, m =>
@@ -120,8 +142,6 @@ public static class FactChecker
         {
             issues.Add($"Unverifiable number '{m.Value}'.");
         }
-
-        return FactCheckResult.Create(issues);
     }
 
     // Shipped → Delivered is a progression: "it shipped on the 3rd and was delivered on the 7th"
@@ -171,11 +191,16 @@ public static class FactChecker
             return;
         }
 
-        if (m.Groups["qty"].Success
-            && int.TryParse(m.Groups["qty"].Value, NumberStyles.None, CultureInfo.InvariantCulture, out var quantity)
-            && lines.All(l => l.Quantity != quantity))
+        if (!m.Groups["qty"].Success)
         {
-            issues.Add($"Quantity {quantity} of '{name}' does not match the order record ({string.Join(", ", lines.Select(l => l.Quantity).Distinct())}).");
+            return;
+        }
+
+        // A quantity that cannot be read (too long, digits of another script) is not a match: it escalates.
+        var raw = m.Groups["qty"].Value;
+        if (!int.TryParse(raw, NumberStyles.None, CultureInfo.InvariantCulture, out var quantity) || lines.All(l => l.Quantity != quantity))
+        {
+            issues.Add($"Quantity {raw} of '{name}' does not match the order record ({string.Join(", ", lines.Select(l => l.Quantity).Distinct())}).");
         }
     }
 
