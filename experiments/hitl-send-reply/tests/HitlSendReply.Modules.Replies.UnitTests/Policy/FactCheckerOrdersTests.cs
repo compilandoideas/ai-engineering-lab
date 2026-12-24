@@ -33,6 +33,11 @@ public class FactCheckerOrdersTests
     // A list with no punctuation: each line is about its own order.
     [InlineData("Order #A-2001: delivered on December 5\nOrder #A-2002: being prepared")]
     [InlineData("Hello,\n\nYour order #A-2001 was delivered on December 5.\n\nRegards,\nSupport")]
+    // The order on its own line: what follows is about it, until another order is named.
+    [InlineData("Order #A-2001\ndelivered on December 5\nOrder #A-2002\nbeing prepared")]
+    [InlineData("Order #A-2001. It was delivered on December 5. Order #A-2002. It is being prepared.")]
+    // Nothing named yet: the first sentence is about the orders the reply names later.
+    [InlineData("Your order is being prepared. Order #A-2002 should arrive on January 8.")]
     public void Verified_when_every_claim_matches_an_order_of_the_customer(string text) =>
         Assert.True(FactChecker.Check(text, Orders).Verified, string.Join(" ", FactChecker.Check(text, Orders).Issues));
 
@@ -54,6 +59,14 @@ public class FactCheckerOrdersTests
     // The same two orders with their statuses swapped, one per line and no punctuation.
     [InlineData("Order #A-2001: being prepared\nOrder #A-2002: delivered on December 5", "contradicts the record")]
     [InlineData("Order #A-2001: being prepared\r\nOrder #A-2002: delivered on December 5", "contradicts the record")]
+    // The order on its own line and, under it, what is true only of the other one.
+    [InlineData("Order #A-2001\nbeing prepared\nOrder #A-2002\ndelivered on December 5", "contradicts the record")]
+    [InlineData("Order #A-2001. It is being prepared. Order #A-2002. It was delivered on December 5.", "contradicts the record")]
+    // Nothing named yet: the first sentence is read against the order named later, not against all.
+    [InlineData("Your order was delivered. Order #A-2002 should arrive on January 8.", "contradicts the record")]
+    // A duration written with digits is a time commitment.
+    [InlineData("Your order #A-2002 will arrive in 5 days.", "Time commitment '5 days'")]
+    [InlineData("Your order #A-2002 will arrive in 3 business days.", "Time commitment '3 business days'")]
     // A line break in the middle of a claim does not hide it.
     [InlineData("Your order #A-2002 will arrive by\nFriday.", "Time commitment")]
     [InlineData("Your order #A-2001 was not\n\ndelivered.", "contradicts the record")]
@@ -93,6 +106,8 @@ public class FactCheckerOrdersTests
     [InlineData("Su pedido #A-2001 incluye 3 Desk lamp a $30,00 cada una.", true)]
     [InlineData("Su pedido #A-2002 fue entregado el 5 de diciembre.", false)]
     [InlineData("Su pedido #A-2001 incluye 4 Desk lamp.", false)]
+    [InlineData("Su pedido #A-2002 llegará en 5 días.", false)]
+    [InlineData("Su pedido #A-2002 llegará en 5 días hábiles.", false)]
     public void The_same_rules_hold_in_Spanish(string text, bool verified) =>
         Assert.Equal(verified, FactChecker.Check(text, Orders, Language.Es).Verified);
 
@@ -100,6 +115,9 @@ public class FactCheckerOrdersTests
     [InlineData("Delivered tomorrow")]
     [InlineData("not")]
     [InlineData("Enviado")]
+    [InlineData("5 days")]
+    [InlineData("Days")]
+    [InlineData("Semanas")]
     public void Escalates_a_product_whose_name_reads_as_a_claim(string productName)
     {
         var order = Order.Create("A-3001", OrderStatus.Processing, null, null, 10.00m, "USD", [OrderLine.Create(productName, 1, 10.00m)]);
@@ -115,6 +133,8 @@ public class FactCheckerOrdersTests
     [InlineData("Express", "Your order #A-3001 is covered within Express.", "within Express")]
     [InlineData("Friday", "Your order #A-3001 will arrive by Friday.", "by Friday")]
     [InlineData("Being", "Your order #A-3001 is Being prepared.", "Being prepared")]
+    // The claim takes the product's quantity: "within 2" would go out with "2 Desk lamp".
+    [InlineData("Desk lamp", "Your order #A-3001 ships within 2 Desk lamp.", "within 2")]
     // The name sits between the negation and the status: without it the claim reads the other way.
     [InlineData("Express", "Your order #A-3001 was not Express delivered.", "reads as negated only without the product name")]
     public void Escalates_a_claim_that_a_product_name_would_hide(string productName, string text, string expectedIssue)
@@ -152,5 +172,17 @@ public class FactCheckerOrdersTests
         var result = FactChecker.Check(text, order);
 
         Assert.True(result.Verified, string.Join(" ", result.Issues));
+    }
+
+    [Theory]
+    [InlineData("5 days", 1, "Your order #A-3001 arrives in 5 days.")]
+    [InlineData("Days", 5, "Your order #A-3001 arrives in 5 Days.")]
+    [InlineData("días", 5, "Your order #A-3001 arrives in 5 días.")]
+    public void A_product_name_cannot_swallow_a_duration(string productName, int quantity, string text)
+    {
+        var order = Order.Create("A-3001", OrderStatus.Processing, null, null, 10.00m, "USD", [OrderLine.Create(productName, quantity, 10.00m)]);
+
+        Assert.False(FactChecker.Check(text, order).Verified);
+        Assert.False(FactChecker.Check(text, order, Language.Es).Verified);
     }
 }

@@ -10,6 +10,15 @@ internal sealed class ClaimPatterns
 {
     private const RegexOptions Opts = RegexOptions.IgnoreCase | RegexOptions.CultureInvariant;
 
+    // A time unit, and a duration written with digits ("5 days", "3 business days", "5 días hábiles").
+    private const string EnglishUnit = @"(?:(?:business|working)\s+)?(?:minutes?|hours?|days?|weeks?|months?|years?)";
+    private const string SpanishUnit = @"(?:minutos?|horas?|d[ií]as?|semanas?|mes(?:es)?|años?)(?:\s+h[aá]biles)?";
+    private const string EnglishDuration = @"\d+\s*" + EnglishUnit;
+    private const string SpanishDuration = @"\d+\s*" + SpanishUnit;
+
+    /// <summary>A text that is only a time unit ("Days", "Semanas"): as a product name, "5 Days" would read as five of it.</summary>
+    private static readonly Regex TimeUnit = new($@"^\s*(?:{EnglishUnit}|{SpanishUnit})\s*$", Opts);
+
     public static readonly Regex OrderRef = new(@"#(?<id>[A-Z0-9][A-Z0-9-]*)", Opts);
 
     /// <summary>An order id written without "#" ("order A-1042", "pedido número A-1042"): letters, a dash, digits.</summary>
@@ -48,7 +57,7 @@ internal sealed class ClaimPatterns
     /// from the reply as a verified product would hide the claim, so the checker escalates it instead.
     /// </summary>
     public static bool ReadsAsClaim(string productName) =>
-        IsoDate.IsMatch(productName) || English.Claims(productName) || Spanish.Claims(productName);
+        IsoDate.IsMatch(productName) || TimeUnit.IsMatch(productName) || English.Claims(productName) || Spanish.Claims(productName);
 
     private bool Claims(string text) =>
         RelativeTime.IsMatch(text)
@@ -68,7 +77,7 @@ internal sealed class ClaimPatterns
             new(@"\b(?<month>Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|Jun(?:e)?|Jul(?:y)?|Aug(?:ust)?|Sep(?:tember)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)\.?\s+(?<day>\d{1,2})(?:st|nd|rd|th)?(?:,?\s+(?<year>\d{4}))?\b", Opts),
         ],
         Money = new(@"(?:[$€£]\s?(?<amount>\d[\d,]*(?:\.\d{1,2})?))|(?:(?<amount>\d[\d,]*(?:\.\d{1,2})?)\s?(?:USD|EUR|dollars?|euros?)\b)", Opts),
-        RelativeTime = new(@"\b(?:today|tonight|tomorrow|right away|immediately|asap|as soon as possible|this week|within\s+\w+(?:\s+\w+)?|in\s+(?:a|an|one|two|three|four|five|a few|a couple of)\s+(?:hours?|days?|weeks?)|next\s+(?:week|month|business day|monday|tuesday|wednesday|thursday|friday)|by\s+(?:monday|tuesday|wednesday|thursday|friday|saturday|sunday|end of (?:day|week)))\b", Opts),
+        RelativeTime = new(@"\b(?:" + EnglishDuration + @"|today|tonight|tomorrow|right away|immediately|asap|as soon as possible|this week|within\s+\w+(?:\s+\w+)?|in\s+(?:a|an|one|two|three|four|five|a few|a couple of)\s+(?:hours?|days?|weeks?)|next\s+(?:week|month|business day|monday|tuesday|wednesday|thursday|friday)|by\s+(?:monday|tuesday|wednesday|thursday|friday|saturday|sunday|end of (?:day|week)))\b", Opts),
         Handoff = new(@"\b(?:teammates?|colleagues?|team members?|specialists?|someone|somebody|a person|our (?:support )?team|we)\b[^.!?\n]{0,40}?\bwill\s+(?:\w+\s+)?(?:review|look into|check|get back|follow up|contact|reach out|write back|be in touch|investigate)\b|\bwill be (?:reviewed|escalated|looked into)\b|\b(?:has been|have) (?:escalated|forwarded)\b", Opts),
         NegationBefore = new(@"(?:\bnot|n't|\bnever)(?:\s+(?:yet|been|be|have|has|was|is|it|already))*\s*$", Opts),
         Statuses =
@@ -90,7 +99,7 @@ internal sealed class ClaimPatterns
         ],
         // "$1.500", "$89,90", "89,90 USD", "1.500 pesos", "20 €"
         Money = new(@"(?:[$€£]\s?(?<amount>\d[\d.]*(?:,\d{1,2})?))|(?:(?<amount>\d[\d.]*(?:,\d{1,2})?)\s?(?:USD|EUR|€|d[oó]lares|euros|pesos)(?!\w))", Opts),
-        RelativeTime = new(@"(?<!\w)(?:hoy|esta noche|mañana|pasado mañana|de inmediato|inmediatamente|enseguida|lo antes posible|cuanto antes|esta semana|dentro de\s+\w+(?:\s+\w+)?|en\s+(?:un|una|uno|dos|tres|cuatro|cinco|unos|unas|pocos|pocas)\s+(?:horas?|d[ií]as?|semanas?)|la\s+pr[oó]xima\s+semana|el\s+pr[oó]ximo\s+(?:lunes|martes|mi[eé]rcoles|jueves|viernes|mes)|antes\s+del?\s+(?:lunes|martes|mi[eé]rcoles|jueves|viernes|s[aá]bado|domingo|fin de semana))(?!\w)", Opts),
+        RelativeTime = new(@"(?<!\w)(?:" + SpanishDuration + @"|hoy|esta noche|mañana|pasado mañana|de inmediato|inmediatamente|enseguida|lo antes posible|cuanto antes|esta semana|dentro de\s+\w+(?:\s+\w+)?|en\s+(?:un|una|uno|dos|tres|cuatro|cinco|unos|unas|pocos|pocas)\s+(?:horas?|d[ií]as?|semanas?)|la\s+pr[oó]xima\s+semana|el\s+pr[oó]ximo\s+(?:lunes|martes|mi[eé]rcoles|jueves|viernes|mes)|antes\s+del?\s+(?:lunes|martes|mi[eé]rcoles|jueves|viernes|s[aá]bado|domingo|fin de semana))(?!\w)", Opts),
         Handoff = new(@"(?<!\w)(?:compañer[oa]s?|colegas?|especialistas?|alguien|una persona|nuestro equipo)(?!\w)[^.!?\n]{0,40}?(?<!\w)(?:revisar[áa]n?|(?:le|te) escribir[áa]n?|se comunicar[áa]n?|se pondr[áa]n? en contacto|(?:le|te|lo|la) contactar[áa]n?|responder[áa]n?|investigar[áa]n?)(?!\w)|(?<!\w)(?:revisaremos|(?:le|te) escribiremos|nos pondremos en contacto|(?:le|te|lo|la) contactaremos|ser[áa] revisad[oa]|(?:fue|ha sido) (?:escalad|derivad)[oa])(?!\w)", Opts),
         NegationBefore = new(@"(?<!\w)(?:no|nunca|jam[aá]s)(?:\s+(?:se|ha|han|ha sido|fue|está|esta|todavía|aún|aun|lo|le|sido))*\s*$", Opts),
         Statuses =
@@ -107,7 +116,7 @@ internal sealed class ClaimPatterns
     /// ("2 Spare ear cushions", "2 x Spare ear cushions"). Only the exact name counts.
     /// </summary>
     public static Regex Product(string name) =>
-        new($@"(?:(?<qty>\d+)\s*(?:x|×)?\s+)?(?<!\w)(?<name>{Regex.Escape(name)})(?!\w)", Opts);
+        new($@"(?:(?<qty>\d+)\s*(?:x|×)?\s+)?(?<!\w){Regex.Escape(name)}(?!\w)", Opts);
 
     /// <summary>The date a match states; a date written without its year takes <paramref name="defaultYear"/>.</summary>
     public static DateOnly? ToDate(Match m, ClaimPatterns rules, int defaultYear)

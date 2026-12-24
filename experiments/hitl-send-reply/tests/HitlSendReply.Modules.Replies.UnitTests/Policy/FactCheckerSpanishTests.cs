@@ -42,7 +42,7 @@ public class FactCheckerSpanishTests
     [InlineData("Le responderemos hoy.", "cannot be verified")]
     [InlineData("Llegará dentro de tres días hábiles.", "cannot be verified")]
     [InlineData("Llegará en dos días.", "cannot be verified")]
-    [InlineData("Llegará en 3 días.", "Unverifiable number")]
+    [InlineData("Llegará en 3 días.", "Time commitment")]
     [InlineData("Su pedido fue entregado.", "contradicts the record")]
     [InlineData("Se despachó el 31 de febrero.", "not a valid date")]
     public void Escala_lo_que_no_puede_verificar(string text, string expectedIssue)

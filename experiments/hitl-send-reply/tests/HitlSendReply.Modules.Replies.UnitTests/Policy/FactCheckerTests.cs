@@ -29,7 +29,7 @@ public class FactCheckerTests
     [InlineData("We will refund $500.", "has no source")]
     [InlineData("It will arrive tomorrow.", "cannot be verified")]
     [InlineData("It will arrive within two days.", "cannot be verified")]
-    [InlineData("It will arrive in 3 days.", "Unverifiable number")]
+    [InlineData("It will arrive in 3 days.", "Time commitment")]
     [InlineData("Your order has been delivered.", "contradicts the record")]
     [InlineData("Your order shipped on February 30.", "not a valid date")]
     public void Escalates_claims_it_cannot_verify(string text, string expectedIssue)
