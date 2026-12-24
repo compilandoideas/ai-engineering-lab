@@ -15,8 +15,12 @@ internal sealed class ClaimPatterns
     /// <summary>An order id written without "#" ("order A-1042", "pedido número A-1042"): letters, a dash, digits.</summary>
     public static readonly Regex BareOrderId = new(@"\b(?<id>[A-Z]+-\d+)\b", Opts);
     public static readonly Regex IsoDate = new(@"\b\d{4}-\d{2}-\d{2}\b", Opts);
-    /// <summary>Where a sentence ends: after ". ; ! ?" followed by space, or at a line break. "30.00" and "A-1042." stay whole.</summary>
-    public static readonly Regex Sentence = new(@"(?<=[.;!?])\s+|\r?\n", Opts);
+    /// <summary>
+    /// Where a sentence ends: after ". ; ! ?" followed by space. "30.00" and "A-1042." stay whole. A line
+    /// break is not an end: "by\nFriday" and "not\ndelivered" must reach the checks in one piece.
+    /// </summary>
+    public static readonly Regex Sentence = new(@"(?<=[.;!?])\s+", Opts);
+    public static readonly Regex Whitespace = new(@"\s+", Opts);
 
     public static readonly Regex LeftoverNumber = new(@"\d+(?:[.,]\d+)?", Opts);
 
@@ -31,6 +35,21 @@ internal sealed class ClaimPatterns
 
     /// <summary>A negation ending right before a status phrase (at most two words in between).</summary>
     public required Regex NegationBefore { get; init; }
+
+    /// <summary>
+    /// A product name that is itself a claim in either language ("Delivered today", "not"). Removing it
+    /// from the reply as a verified product would hide the claim, so the checker escalates it instead.
+    /// </summary>
+    public static bool ReadsAsClaim(string productName) =>
+        IsoDate.IsMatch(productName) || English.Claims(productName) || Spanish.Claims(productName);
+
+    private bool Claims(string text) =>
+        RelativeTime.IsMatch(text)
+        || Handoff.IsMatch(text)
+        || Money.IsMatch(text)
+        || NegationBefore.IsMatch(text)
+        || Dates.Any(d => d.IsMatch(text))
+        || Statuses.Any(s => s.Pattern.IsMatch(text));
 
     public static ClaimPatterns For(Language language) => language == Language.Es ? Spanish : English;
 

@@ -31,6 +31,8 @@ public static class FactChecker
         // Each sentence is checked against the orders it names itself, so "#A-1 was delivered; #A-2 is
         // being prepared" is not verified by reading the first claim against the second order. A
         // sentence that names none falls back to the orders the whole reply names, then to all.
+        // Line breaks become spaces first: a break in the middle of a claim must not hide it.
+        text = ClaimPatterns.Whitespace.Replace(text, " ");
         var namedAnywhere = Named(text, orders);
         foreach (var sentence in ClaimPatterns.Sentence.Split(text))
         {
@@ -118,7 +120,10 @@ public static class FactChecker
         // Longest names first, so "Laptop sleeve" is not read as "Laptop".
         foreach (var name in orders.SelectMany(o => o.Lines).Select(l => l.Name).Distinct(StringComparer.OrdinalIgnoreCase).OrderByDescending(n => n.Length))
         {
-            masked = Consume(masked, ClaimPatterns.Product(name), m => CheckProduct(m, name, scope, issues));
+            // A name that reads as a claim ("Delivered today") is not taken as a verified product.
+            masked = ClaimPatterns.ReadsAsClaim(name)
+                ? Consume(masked, ClaimPatterns.Product(name), _ => issues.Add($"Product name '{name}' reads as a claim and cannot be verified."))
+                : Consume(masked, ClaimPatterns.Product(name), m => CheckProduct(m, name, scope, issues));
         }
 
         masked = Consume(masked, rules.RelativeTime, m =>

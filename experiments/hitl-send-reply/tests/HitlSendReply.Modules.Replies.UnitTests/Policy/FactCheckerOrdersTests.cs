@@ -48,6 +48,9 @@ public class FactCheckerOrdersTests
     // A quantity that cannot be read does not pass.
     [InlineData("Your order #A-2001 has 99999999999999999999 Desk lamp.", "Quantity 99999999999999999999 of 'Desk lamp'")]
     [InlineData("Your order #A-2001 has ٣ Desk lamp.", "Quantity ٣ of 'Desk lamp'")]
+    // A line break in the middle of a claim does not hide it.
+    [InlineData("Your order #A-2002 will arrive by\nFriday.", "Time commitment")]
+    [InlineData("Your order #A-2001 was not\n\ndelivered.", "contradicts the record")]
     // Products and quantities.
     [InlineData("Your order #A-2001 has 2 Desk lamp.", "Quantity 2 of 'Desk lamp'")]
     [InlineData("Your order #A-2001 has 3 Floor lamp.", "Unverifiable number")]
@@ -86,4 +89,18 @@ public class FactCheckerOrdersTests
     [InlineData("Su pedido #A-2001 incluye 4 Desk lamp.", false)]
     public void The_same_rules_hold_in_Spanish(string text, bool verified) =>
         Assert.Equal(verified, FactChecker.Check(text, Orders, Language.Es).Verified);
+
+    [Theory]
+    [InlineData("Delivered tomorrow")]
+    [InlineData("not")]
+    [InlineData("Enviado")]
+    public void Escalates_a_product_whose_name_reads_as_a_claim(string productName)
+    {
+        var order = Order.Create("A-3001", OrderStatus.Processing, null, null, 10.00m, "USD", [OrderLine.Create(productName, 1, 10.00m)]);
+
+        var result = FactChecker.Check($"Your order #A-3001 has {productName} in it.", order);
+
+        Assert.False(result.Verified);
+        Assert.Contains(result.Issues, i => i.Contains("reads as a claim", StringComparison.Ordinal));
+    }
 }
