@@ -28,9 +28,7 @@ public sealed class AgentApiClient(HttpClient http)
     private static async Task<ApiResult<T>> ReadAsync<T>(HttpResponseMessage response, CancellationToken cancellationToken)
     {
         if (response.IsSuccessStatusCode)
-        {
             return new ApiResult<T>(await response.Content.ReadFromJsonAsync<T>(cancellationToken), null);
-        }
 
         var problem = await TryReadProblemAsync(response, cancellationToken);
         return new ApiResult<T>(default, problem?.Detail ?? problem?.Title ?? $"HTTP {(int)response.StatusCode}", (int)response.StatusCode);

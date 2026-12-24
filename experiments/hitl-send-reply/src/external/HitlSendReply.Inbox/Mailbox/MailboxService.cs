@@ -70,14 +70,10 @@ public sealed partial class MailboxService(
     {
         var email = await db.Emails.FindAsync([id], cancellationToken);
         if (email is null)
-        {
             return null;
-        }
 
         if (email.Status is EmailStatus.NotifyFailed or EmailStatus.Received)
-        {
             await NotifyAsync(email, cancellationToken);
-        }
 
         return (await ToRowsAsync([email], cancellationToken))[0];
     }
@@ -102,9 +98,7 @@ public sealed partial class MailboxService(
     {
         var email = await db.Emails.FindAsync([id], cancellationToken);
         if (email is null)
-        {
             return null;
-        }
 
         await RefreshAsync([email], cancellationToken);
         return (await ToRowsAsync([email], cancellationToken))[0];
@@ -216,9 +210,7 @@ public sealed partial class MailboxService(
 
         await db.SaveChangesAsync(CancellationToken.None);
         if (email.Status == EmailStatus.Notified)
-        {
             await RefreshAsync([email], cancellationToken);
-        }
     }
 
     // Rows whose run is still going are read back from the Agent API. If the API is down or no
@@ -255,9 +247,7 @@ public sealed partial class MailboxService(
         }
 
         if (changed)
-        {
             await db.SaveChangesAsync(cancellationToken);
-        }
     }
 
     // A review the policy sent to a person is stored once as Pending; a person's verdict moves it
@@ -289,9 +279,7 @@ public sealed partial class MailboxService(
         foreach (var verdict in state.Verdicts ?? [])
         {
             if (known.TryGetValue(verdict.CallId, out var reply))
-            {
                 changed |= reply.Decide(verdict.Approved, verdict.Reason, verdict.Reviewer, verdict.At, verdict.Edited, verdict.FinalText);
-            }
         }
 
         return changed;

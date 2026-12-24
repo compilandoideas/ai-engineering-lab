@@ -21,8 +21,6 @@ internal sealed class CustomerCreatedIntegrationEventHandler(ICommandHandler<Ope
                 integrationEvent.Language),
             cancellationToken);
         if (opened.IsFailure)
-        {
             throw new HitlSendReplyException(nameof(OpenTicketCommand), opened.Error);
-        }
     }
 }

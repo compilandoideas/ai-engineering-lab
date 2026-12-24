@@ -20,9 +20,7 @@ public sealed class InMemoryInboundEmailLog : IInboundEmailLog
         try
         {
             if (_handled.TryGetValue(emailId, out var first))
-            {
                 return (first, true);
-            }
 
             return (_handled[emailId] = await register(), false);
         }

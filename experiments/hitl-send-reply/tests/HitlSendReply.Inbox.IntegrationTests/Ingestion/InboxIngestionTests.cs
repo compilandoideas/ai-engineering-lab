@@ -38,9 +38,7 @@ public sealed class InboxIngestionTests : IAsyncLifetime
     public async Task DisposeAsync()
     {
         if (new DockerFactAttribute().Skip is null)
-        {
             await _postgres.DisposeAsync();
-        }
     }
 
     private MailboxDbContext NewDb() =>

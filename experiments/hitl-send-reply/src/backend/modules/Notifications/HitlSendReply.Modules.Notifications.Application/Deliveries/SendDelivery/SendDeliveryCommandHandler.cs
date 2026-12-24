@@ -17,23 +17,17 @@ internal sealed class SendDeliveryCommandHandler(IDeliveryRepository deliveries,
     public async Task<Result<DeliveryStatus>> Handle(SendDeliveryCommand command, CancellationToken cancellationToken)
     {
         if (await deliveries.FindAsync(command.DeliveryId, cancellationToken) is not { } delivery)
-        {
             return Result.Failure<DeliveryStatus>(DeliveryErrors.NotFound(command.DeliveryId));
-        }
 
         if (delivery.Status != DeliveryStatus.Queued)
-        {
             return delivery.Status;
-        }
 
         var sent = await sender.SendAsync(delivery, cancellationToken);
         var recorded = sent.IsSuccess
             ? delivery.MarkDelivered(time.GetUtcNow())
             : delivery.RecordFailure(sent.Error.Description);
         if (recorded.IsFailure)
-        {
             return Result.Failure<DeliveryStatus>(recorded.Error);
-        }
 
         await deliveries.UpdateAsync(delivery, cancellationToken);
 

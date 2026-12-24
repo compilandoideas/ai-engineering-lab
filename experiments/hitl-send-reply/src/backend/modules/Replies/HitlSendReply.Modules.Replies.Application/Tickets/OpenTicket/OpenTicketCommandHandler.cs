@@ -20,9 +20,7 @@ internal sealed class OpenTicketCommandHandler(ITicketDirectory directory) : ICo
     {
         var address = command.CustomerAddress.Trim();
         if (address.Length == 0)
-        {
             return Result.Failure<string>(TicketErrors.AddressRequired);
-        }
 
         IReadOnlyList<Ticket> all =
         [
@@ -30,9 +28,7 @@ internal sealed class OpenTicketCommandHandler(ITicketDirectory directory) : ICo
             .. await directory.ForAsync(Language.Es, cancellationToken),
         ];
         if (all.FirstOrDefault(t => string.Equals(t.CustomerAddress, address, StringComparison.OrdinalIgnoreCase)) is { } existing)
-        {
             return existing.Id;
-        }
 
         var language = string.Equals(command.Language, "es", StringComparison.OrdinalIgnoreCase) ? Language.Es : Language.En;
         var ticket = Ticket.Create(NextId(all), address, Channel.Email, isClosed: false, orders: [], language);

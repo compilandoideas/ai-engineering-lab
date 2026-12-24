@@ -47,30 +47,20 @@ public sealed class Order : AggregateRoot<Guid>
         DateTimeOffset createdAt)
     {
         if (string.IsNullOrWhiteSpace(number))
-        {
             return Result.Failure<Order>(OrderErrors.NumberRequired);
-        }
 
         if (lines.Count == 0)
-        {
             return Result.Failure<Order>(OrderErrors.NoLines);
-        }
 
         // An order on its way, or arrived, left on a known day; one still being prepared did not leave.
         if (status is OrderStatus.Shipped or OrderStatus.Delivered && shippedOn is null)
-        {
             return Result.Failure<Order>(OrderErrors.ShippedWithoutDate(status));
-        }
 
         if (status is OrderStatus.Processing && shippedOn is not null)
-        {
             return Result.Failure<Order>(OrderErrors.ProcessingWithShipDate);
-        }
 
         if (shippedOn is { } shipped && estimatedDelivery is { } delivery && delivery < shipped)
-        {
             return Result.Failure<Order>(OrderErrors.DeliveryBeforeShipping);
-        }
 
         var order = new Order
         {

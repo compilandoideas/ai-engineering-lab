@@ -85,9 +85,7 @@ public sealed class Delivery : AggregateRoot<Guid>
     public Result MarkDelivered(DateTimeOffset deliveredAt)
     {
         if (Status != DeliveryStatus.Queued)
-        {
             return Result.Failure(DeliveryErrors.NotQueued(Id, Status));
-        }
 
         Attempts++;
         Status = DeliveryStatus.Delivered;
@@ -105,9 +103,7 @@ public sealed class Delivery : AggregateRoot<Guid>
     public Result RecordFailure(string error)
     {
         if (Status != DeliveryStatus.Queued)
-        {
             return Result.Failure(DeliveryErrors.NotQueued(Id, Status));
-        }
 
         Attempts++;
         LastError = error;

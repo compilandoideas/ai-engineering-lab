@@ -53,9 +53,7 @@ public sealed partial class DemoMailboxSeeder(
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
         if (!configuration.GetValue<bool>("Mailbox:DemoSeed"))
-        {
             return;
-        }
 
         try
         {
@@ -104,14 +102,10 @@ public sealed partial class DemoMailboxSeeder(
             {
                 var row = await mailbox.GetByMessageIdAsync(messageId, cancellationToken);
                 if (row is { Status: EmailStatus.NotifyFailed or EmailStatus.Received })
-                {
                     row = await mailbox.HandOverAsync(row.Id, cancellationToken);
-                }
 
                 if (row is null or { Status: EmailStatus.NotifyFailed or EmailStatus.Received })
-                {
                     pending.Add(messageId);
-                }
             }
 
             waiting = pending;

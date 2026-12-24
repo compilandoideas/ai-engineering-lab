@@ -46,9 +46,7 @@ public static class DependencyInjection
     public static async Task PrepareOrdersDatabaseAsync(this IServiceProvider services, CancellationToken cancellationToken = default)
     {
         if (services.GetService<IDbContextFactory<OrdersDbContext>>() is not { } contexts)
-        {
             return;
-        }
 
         await using var db = await contexts.CreateDbContextAsync(cancellationToken);
         await db.Database.MigrateAsync(cancellationToken);

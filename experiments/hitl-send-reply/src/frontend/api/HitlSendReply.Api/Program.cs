@@ -23,9 +23,7 @@ var customerOrigin = builder.Configuration[CustomerCors.OriginKey];
 builder.Services.AddCors(cors => cors.AddPolicy(CustomerCors.Policy, policy =>
 {
     if (!string.IsNullOrWhiteSpace(customerOrigin))
-    {
         policy.WithOrigins(customerOrigin).WithMethods("GET");
-    }
 }));
 
 // One assembly per module: its handlers and validators are scanned and decorated.
@@ -71,8 +69,6 @@ app.MapEndpoints();
 
 // Interactive API documentation over /openapi/v1.json, only in development: /scalar.
 if (app.Environment.IsDevelopment())
-{
     app.MapScalarApiReference();
-}
 
 await app.RunAsync();

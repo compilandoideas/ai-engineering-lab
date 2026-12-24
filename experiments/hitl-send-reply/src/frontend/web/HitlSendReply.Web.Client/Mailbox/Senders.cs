@@ -16,17 +16,13 @@ public static class Senders
     {
         var at = address.IndexOf('@');
         if (at <= 0)
-        {
             return address;
-        }
 
         var local = address[..at];
         var domain = address[(at + 1)..].Split('.')[0];
         var words = local.Split(['.', '_', '-'], StringSplitOptions.RemoveEmptyEntries);
         if (words.Length == 1 && Generic.Contains(local.ToLowerInvariant()))
-        {
             words = [domain, local];
-        }
 
         return string.Join(' ', words.Select(Title));
     }
@@ -42,9 +38,7 @@ public static class Senders
         var culture = CultureInfo.GetCultureInfo(language == "es" ? "es-CL" : "en-US");
         var local = at.ToLocalTime();
         if (local.Date == DateTime.Today)
-        {
             return local.ToString(language == "es" ? "HH:mm" : "h:mm tt", culture);
-        }
 
         return local.ToString(language == "es" ? "d MMM" : "MMM d", culture).Replace(".", "");
     }

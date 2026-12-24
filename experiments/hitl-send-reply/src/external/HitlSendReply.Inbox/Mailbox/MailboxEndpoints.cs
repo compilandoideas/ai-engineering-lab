@@ -27,9 +27,7 @@ public static class MailboxEndpoints
     private static async Task<IResult> SendAsync(SendCustomerEmailRequest email, DemoMailer mailer, TimeProvider clock, CancellationToken cancellationToken)
     {
         if (OutgoingEmail.Problem(email) is { } problem)
-        {
             return TypedResults.Problem(problem, statusCode: StatusCodes.Status400BadRequest);
-        }
 
         await mailer.SendAsync(email.From.Trim(), email.Subject.Trim(), email.Body.Trim(), clock.GetUtcNow(), cancellationToken);
         return TypedResults.Accepted((string?)null);

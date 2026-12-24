@@ -99,9 +99,7 @@
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
         if (!firstRender)
-        {
             return;
-        }
 
         _prefs = await JS.InvokeAsync<IJSObjectReference>("import", "./prefs.js");
         var prefs = await _prefs.InvokeAsync<Prefs>("load");
@@ -129,9 +127,7 @@
     private async Task SaveAsync()
     {
         if (_prefs is not null)
-        {
             await _prefs.InvokeVoidAsync("save", _lang, _dark);
-        }
     }
 
     public async ValueTask DisposeAsync()

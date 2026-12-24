@@ -25,9 +25,7 @@ public sealed class OrdersApiClient(HttpClient http)
     private static async Task<ApiResult<T>> ReadAsync<T>(HttpResponseMessage response, CancellationToken cancellationToken)
     {
         if (response.IsSuccessStatusCode)
-        {
             return new ApiResult<T>(await response.Content.ReadFromJsonAsync<T>(cancellationToken), null);
-        }
 
         Problem? problem = null;
         try

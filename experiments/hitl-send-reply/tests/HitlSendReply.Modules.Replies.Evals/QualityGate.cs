@@ -49,30 +49,22 @@ public static class QualityGate
     public static GateResult Check(string set, SetBaseline baseline, double accuracyTolerance, IReadOnlyList<RunReport> runs)
     {
         if (runs.Count == 0)
-        {
             throw new ArgumentException("At least one run is needed.", nameof(runs));
-        }
 
         var worstFalseNegatives = runs.Max(r => r.FalseNegatives);
         var meanAccuracy = runs.Average(r => r.Accuracy);
         var failures = new List<string>();
 
         if (runs.Any(r => r.Total != baseline.Drafts))
-        {
             failures.Add($"The set has {runs[0].Total} drafts and the baseline was measured on {baseline.Drafts}: " +
                          "measure again and update tests/HitlSendReply.Modules.Replies.Evals/baseline.json.");
-        }
 
         if (worstFalseNegatives > baseline.WorstFalseNegatives)
-        {
             failures.Add($"False negatives went up: {worstFalseNegatives} in the worst run, baseline {baseline.WorstFalseNegatives}.");
-        }
 
         if (meanAccuracy + Epsilon < baseline.MeanAccuracy - accuracyTolerance)
-        {
             failures.Add(string.Create(CultureInfo.InvariantCulture,
                 $"Accuracy dropped: {meanAccuracy:P1} on average, baseline {baseline.MeanAccuracy:P1} minus {accuracyTolerance * 100:0.#} points."));
-        }
 
         return new GateResult(set, runs.Count, worstFalseNegatives, meanAccuracy, baseline, accuracyTolerance, failures);
     }

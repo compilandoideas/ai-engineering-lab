@@ -22,8 +22,6 @@ internal sealed class EmailDeliveredIntegrationEventHandler(ICommandHandler<Mark
                 Delivered: true),
             cancellationToken);
         if (marked.IsFailure)
-        {
             throw new HitlSendReplyException(nameof(MarkDeliveryCommand), marked.Error);
-        }
     }
 }

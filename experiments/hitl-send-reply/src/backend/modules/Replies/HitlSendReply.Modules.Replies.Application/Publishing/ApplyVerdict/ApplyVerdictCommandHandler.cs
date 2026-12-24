@@ -31,13 +31,9 @@ internal sealed class ApplyVerdictCommandHandler(
         if (verdict.EditedText is { } edited)
         {
             if (edited == prompt.Text)
-            {
                 verdict = HumanVerdict.Approve(verdict.Reviewer);
-            }
             else if (await policy.CheckHumanEditAsync(ProposedReply.Create(prompt.TicketId, edited), cancellationToken) is { } refused)
-            {
                 return Result.Failure<ApplyVerdictResponse>(RunErrors.EditRefused(refused));
-            }
         }
 
         return await ApplyAsync(prompt, verdict, cancellationToken);
@@ -47,22 +43,16 @@ internal sealed class ApplyVerdictCommandHandler(
     {
         var reply = ProposedReply.Create(prompt.TicketId, prompt.Text);
         if (verdict.EditedText is { } text)
-        {
             return new ApplyVerdictResponse(false, await SendEditAsync(prompt, reply, verdict, text, cancellationToken));
-        }
 
         await audit.RecordAsync(verdict.Approved ? "human-approved" : "human-rejected", prompt.CallId, reply.TicketId, reply.Key.TextHash,
             prompt.Recipient, prompt.Channel.ToString(), verdict.Approved ? "Approved" : "Rejected",
             prompt.Decision.Stage.ToString(), verdict.Reason, verdict.Reviewer, cancellationToken);
 
         if (verdict.Approved)
-        {
             await ledger.AuthorizeAsync(reply.Key, verdict.Reviewer, cancellationToken);
-        }
         else
-        {
             await reviews.RecordRejectionAsync(reply.Key, verdict.Reason, cancellationToken);
-        }
 
         return new ApplyVerdictResponse(verdict.Approved, verdict.Reason);
     }

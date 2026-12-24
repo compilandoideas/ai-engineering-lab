@@ -29,9 +29,7 @@ public sealed class InMemoryRunRepository(IServiceScopeFactory? scopes = null) :
     private async Task DispatchAsync(Run run, CancellationToken cancellationToken)
     {
         if (scopes is null)
-        {
             return;
-        }
 
         await using var scope = scopes.CreateAsyncScope();
         await scope.ServiceProvider.GetRequiredService<IDomainEventDispatcher>().DispatchAsync(run, cancellationToken);

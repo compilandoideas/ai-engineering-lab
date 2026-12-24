@@ -38,9 +38,7 @@
         var decided = Array.IndexOf(Stages, Decision.Stage);
         var index = Array.IndexOf(Stages, stage);
         if (decided < 0)
-        {
             return StageState.NotReached;
-        }
 
         return index < decided ? StageState.Passed : index == decided ? StageState.Decided : StageState.NotReached;
     }

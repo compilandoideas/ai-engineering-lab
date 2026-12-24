@@ -14,15 +14,11 @@ internal sealed class CreateCustomerCommandHandler(ICustomerRepository customers
     {
         var address = command.Address.Trim().ToLowerInvariant();
         if (await customers.FindByAddressAsync(address, cancellationToken) is not null)
-        {
             return Result.Failure<CustomerDto>(CustomerErrors.AddressTaken);
-        }
 
         var created = Customer.Create(Guid.CreateVersion7(), command.Name, address, command.Language, time.GetUtcNow());
         if (created.IsFailure)
-        {
             return Result.Failure<CustomerDto>(created.Error);
-        }
 
         await customers.AddAsync(created.Value, cancellationToken);
 

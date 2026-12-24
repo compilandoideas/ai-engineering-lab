@@ -56,9 +56,7 @@ public static class SupportAgent
     {
         var call = context.FunctionCallContent;
         if (call.Name != SendReplyArguments.ToolName)
-        {
             return false;
-        }
 
         var decision = await gate.EvaluateAsync(call.CallId, SendReplyArguments.TryRead(call));
         return decision.Outcome == PolicyOutcome.AutoSend;

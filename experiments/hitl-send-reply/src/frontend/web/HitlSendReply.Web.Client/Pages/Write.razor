@@ -139,9 +139,7 @@
     protected override async Task OnParametersSetAsync()
     {
         if (_loadedFor == Customer)
-        {
             return;
-        }
 
         _loadedFor = Customer;
         (_emails, _error) = ([], null);
@@ -173,9 +171,7 @@
     private async Task LoadEmailsAsync()
     {
         if (Selected is not { } writer)
-        {
             return;
-        }
 
         try
         {
@@ -192,9 +188,7 @@
     private async Task SendAsync()
     {
         if (Selected is not { } writer || !CanSend)
-        {
             return;
-        }
 
         _sending = true;
         _error = await Mailbox.SendAsync(new SendCustomerEmailRequest(writer.Address, _subject!.Trim(), _body!.Trim()), _stop.Token);

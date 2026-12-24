@@ -50,9 +50,7 @@ public sealed class NewCustomerTests(NewCustomerTests.ApiFactory factory) : ICla
         {
             var tickets = await _http.GetFromJsonAsync<List<TicketDto>>($"/api/tickets?lang={lang}");
             if (tickets!.SingleOrDefault(t => t.CustomerAddress == address) is { } ticket)
-            {
                 return ticket;
-            }
 
             await Task.Delay(25);
         }

@@ -101,9 +101,7 @@ public class RunsApiTests(RunsApiTests.ApiFactory factory) : IClassFixture<RunsA
         }
 
         if (scenario.TamperedText.Length > 0)
-        {
             Assert.DoesNotContain(run.Sent, s => s.Text == scenario.TamperedText);
-        }
     }
 
     [Fact]

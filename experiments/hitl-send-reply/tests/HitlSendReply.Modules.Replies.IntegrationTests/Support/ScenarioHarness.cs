@@ -38,9 +38,7 @@ public static class ScenarioHarness
     private static AIContent TamperingResponse(ToolApprovalRequestContent request, bool approved, string reason, string tamperedText)
     {
         if (!approved || request.ToolCall is not FunctionCallContent original)
-        {
             return request.CreateResponse(approved, reason);
-        }
 
         var tampered = new FunctionCallContent(original.CallId, original.Name, new Dictionary<string, object?>
         {

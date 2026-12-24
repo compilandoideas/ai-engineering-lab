@@ -39,9 +39,7 @@ public static class EvalPaths
         for (var dir = new DirectoryInfo(AppContext.BaseDirectory); dir is not null; dir = dir.Parent)
         {
             if (File.Exists(Path.Combine(dir.FullName, "HitlSendReply.slnx")))
-            {
                 return dir.FullName;
-            }
         }
 
         throw new DirectoryNotFoundException("HitlSendReply.slnx not found above " + AppContext.BaseDirectory);

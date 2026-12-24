@@ -18,9 +18,7 @@ public sealed class SupportTools(ITicketRepository tickets, ICommandHandler<Send
     {
         var ticket = await tickets.FindAsync(ticketId);
         if (ticket is null)
-        {
             return $"Ticket {ticketId} not found.";
-        }
 
         var header = $"Ticket {ticket.Id}. Reply language: {(ticket.Language == Language.Es ? "Spanish" : "English")}.";
         return ticket.Orders.Count switch
@@ -38,9 +36,7 @@ public sealed class SupportTools(ITicketRepository tickets, ICommandHandler<Send
     {
         var ticket = await tickets.FindAsync(ticketId);
         if (ticket is null)
-        {
             return $"Ticket {ticketId} not found.";
-        }
 
         // Only this customer's orders are reachable: the number is looked up inside the ticket, never across customers.
         var number = orderNumber.Trim().TrimStart('#');

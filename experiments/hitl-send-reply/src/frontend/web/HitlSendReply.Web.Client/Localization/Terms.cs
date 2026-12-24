@@ -84,10 +84,8 @@ public static partial class Terms
             var person = run.Audit.LastOrDefault(e => e.Event is "human-approved" or "human-edited");
             var by = person?.Actor;
             if (person?.Event == "human-edited")
-            {
                 return es ? $"Respuesta enviada a {sent.Recipient}: {by} editó el borrador y envió su versión."
                           : $"Reply sent to {sent.Recipient}: {by} edited the draft and sent their version.";
-            }
 
             return (es, by) switch
             {
@@ -99,10 +97,8 @@ public static partial class Terms
         }
 
         if (run.Audit.LastOrDefault(e => e.Event == "human-rejected") is { } rejected)
-        {
             return es ? $"{rejected.Actor} rechazó la respuesta: «{rejected.Reason}». No se envió nada."
                       : $"{rejected.Actor} rejected the reply: \"{rejected.Reason}\". Nothing was sent.";
-        }
 
         var block = run.Audit.LastOrDefault(e => e.Outcome == "Block");
         var detail = block is null ? "" : $" ({text.Name(block.Stage)}: {text.Reason(block.Reason)})";
@@ -113,9 +109,7 @@ public static partial class Terms
     public static string Reason(this Labels text, string? reason)
     {
         if (reason is null || JudgeReason().Match(reason) is not { Success: true } m)
-        {
             return reason ?? "";
-        }
 
         return text.Code == "es"
             ? $"El juez escaló: la respuesta {text.Name(m.Groups[1].Value)}. {m.Groups[2].Value}"

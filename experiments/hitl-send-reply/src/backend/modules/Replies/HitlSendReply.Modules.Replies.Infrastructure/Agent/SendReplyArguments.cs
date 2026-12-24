@@ -12,9 +12,7 @@ public static class SendReplyArguments
     public static ProposedReply? TryRead(FunctionCallContent call)
     {
         if (call.Name != ToolName || call.Arguments is null)
-        {
             return null;
-        }
 
         var ticketId = ReadString(call.Arguments, "ticketId");
         var text = ReadString(call.Arguments, "text");

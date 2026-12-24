@@ -41,9 +41,7 @@ public static class DependencyInjection
     public static IServiceCollection AddRepliesModule(this IServiceCollection services, IConfiguration configuration)
     {
         if (configuration.GetConnectionString(DatabaseName) is { Length: > 0 } connectionString)
-        {
             services.AddRepliesDatabase(connectionString);
-        }
 
         // The runs this process drives stay in memory: an agent session cannot be saved.
         services.AddSingleton<IActiveRuns, InMemoryActiveRuns>();
@@ -84,9 +82,7 @@ public static class DependencyInjection
     public static async Task PrepareRepliesDatabaseAsync(this IServiceProvider services, CancellationToken cancellationToken = default)
     {
         if (services.GetService<IDbContextFactory<RepliesDbContext>>() is not { } contexts)
-        {
             return;
-        }
 
         await using var db = await contexts.CreateDbContextAsync(cancellationToken);
         await db.Database.MigrateAsync(cancellationToken);

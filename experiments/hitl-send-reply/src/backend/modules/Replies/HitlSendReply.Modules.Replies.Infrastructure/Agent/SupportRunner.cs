@@ -79,9 +79,7 @@ public sealed class SupportRunner(
         var answer = applied.IsSuccess ? applied.Value : throw new EditRefusedException(applied.Error);
 
         if (!run.TryTakeAwaiting(callId, out var request, out _))
-        {
             throw new InvalidOperationException($"No pending review '{callId}' on this run.");
-        }
 
         run.Answer(CreateResponse(request, answer.Approved, answer.Reason));
         return await ContinueAsync(run, cancellationToken);
@@ -96,9 +94,7 @@ public sealed class SupportRunner(
     private async Task<ApprovalRun> ContinueAsync(ApprovalRun run, CancellationToken cancellationToken)
     {
         if (run.Status == ReplyRunStatus.AwaitingReview)
-        {
             return run;
-        }
 
         var response = await agent.RunAsync([new ChatMessage(ChatRole.User, run.TakeAnswers())], run.Session, cancellationToken: cancellationToken);
         await AdvanceAsync(run, response, cancellationToken);
@@ -112,27 +108,19 @@ public sealed class SupportRunner(
         {
             var pending = response.Messages.SelectMany(m => m.Contents).OfType<ToolApprovalRequestContent>().ToList();
             if (pending.Count == 0)
-            {
                 break;
-            }
 
             run.ApprovalRounds++;
             foreach (var request in pending)
             {
                 if (await ResolveWithoutHumanAsync(request, cancellationToken) is { } answer)
-                {
                     run.Answer(answer);
-                }
                 else
-                {
                     run.Await(request, await PromptForAsync(request, cancellationToken));
-                }
             }
 
             if (run.Status == ReplyRunStatus.AwaitingReview)
-            {
                 return;
-            }
 
             response = await agent.RunAsync([new ChatMessage(ChatRole.User, run.TakeAnswers())], run.Session, cancellationToken: cancellationToken);
         }
@@ -143,9 +131,7 @@ public sealed class SupportRunner(
     private async Task<AIContent?> ResolveWithoutHumanAsync(ToolApprovalRequestContent request, CancellationToken cancellationToken)
     {
         if (request.ToolCall is not FunctionCallContent call || SendReplyArguments.TryRead(call) is null)
-        {
             return CreateResponse(request, false, "Unsupported tool call.");
-        }
 
         var decision = await gate.EvaluateAsync(call.CallId, SendReplyArguments.TryRead(call), cancellationToken);
         return decision.Outcome == PolicyOutcome.Block

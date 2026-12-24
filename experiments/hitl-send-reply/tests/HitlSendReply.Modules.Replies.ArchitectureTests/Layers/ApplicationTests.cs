@@ -31,9 +31,7 @@ public class ApplicationTests
     private static bool IsPlaced(string ns)
     {
         if (!ns.StartsWith(Root + ".", StringComparison.Ordinal))
-        {
             return false;
-        }
 
         var segments = ns[(Root.Length + 1)..].Split('.');
         return segments switch

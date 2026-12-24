@@ -22,13 +22,9 @@ public sealed class LiveModels(LlmSettings? settings) : IDisposable
     public void Dispose()
     {
         if (_agent is { IsValueCreated: true })
-        {
             _agent.Value.Dispose();
-        }
 
         if (_judge is { IsValueCreated: true })
-        {
             _judge.Value.Dispose();
-        }
     }
 }

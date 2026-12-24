@@ -38,9 +38,7 @@ public sealed class OrderDraft
     {
         Lines.Remove(line);
         if (Lines.Count == 0)
-        {
             Lines.Add(new OrderDraftLine());
-        }
     }
 
     /// <summary>What stops the order from being sent, or null when it can be.</summary>

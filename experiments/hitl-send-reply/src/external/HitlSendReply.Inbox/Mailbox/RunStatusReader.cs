@@ -43,16 +43,12 @@ public sealed class RunStatusReader(HttpClient http) : IRunStatusReader
     {
         using var response = await http.GetAsync($"api/runs/{runId}", cancellationToken);
         if (response.StatusCode == HttpStatusCode.NotFound)
-        {
             return null;
-        }
 
         response.EnsureSuccessStatusCode();
         var run = await response.Content.ReadFromJsonAsync<RunDto>(cancellationToken);
         if (run is null)
-        {
             return null;
-        }
 
         var (status, error) = run switch
         {

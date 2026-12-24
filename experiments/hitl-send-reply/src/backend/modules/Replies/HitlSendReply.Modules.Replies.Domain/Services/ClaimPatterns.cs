@@ -121,14 +121,10 @@ internal sealed class ClaimPatterns
         {
             var name = m.Groups["month"].Value.ToLowerInvariant();
             if (name == "setiembre")
-            {
                 name = "septiembre";
-            }
 
             if (!rules.Months.TryGetValue(name, out month) && !rules.Months.TryGetValue(name[..Math.Min(3, name.Length)], out month))
-            {
                 return null;
-            }
         }
 
         var day = int.Parse(m.Groups["day"].Value, CultureInfo.InvariantCulture);
@@ -158,9 +154,7 @@ internal sealed class ClaimPatterns
         {
             map[list[i]] = i + 1;
             if (prefix > 0)
-            {
                 map[list[i][..prefix]] = i + 1;
-            }
         }
         return map;
     }

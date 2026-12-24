@@ -23,9 +23,7 @@ public sealed partial class InboxIngestion(
             try
             {
                 if (await ReceiveAsync(unread, cancellationToken))
-                {
                     received++;
-                }
 
                 failures.Forget(unread.SourceId);
             }

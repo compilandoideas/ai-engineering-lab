@@ -75,23 +75,17 @@ public static class FactChecker
         void Name(Order order)
         {
             if (!named.Contains(order))
-            {
                 named.Add(order);
-            }
         }
 
         masked = Consume(masked, ClaimPatterns.OrderRef, m =>
         {
             if (Find(m.Groups["id"].Value) is { } order)
-            {
                 Name(order);
-            }
             else
-            {
                 issues.Add(orders.Count == 1
                     ? $"Order reference '{m.Value}' does not match the ticket's order #{orders[0].Id}."
                     : $"Order reference '{m.Value}' is not one of the customer's orders ({Ids(orders)}).");
-            }
         });
 
         // Without "#", only an order id of this customer counts as verified; any other id is left for
@@ -99,9 +93,7 @@ public static class FactChecker
         masked = ClaimPatterns.BareOrderId.Replace(masked, m =>
         {
             if (Find(m.Groups["id"].Value) is not { } order)
-            {
                 return m.Value;
-            }
 
             Name(order);
             return " ";
@@ -125,11 +117,9 @@ public static class FactChecker
         {
             var amount = ClaimPatterns.ParseAmount(m.Groups["amount"].Value, language);
             if (!Amounts(scope).Contains(amount))
-            {
                 issues.Add(scope.Count == 1
                     ? $"Amount '{m.Value.Trim()}' has no source in the order record (total is {scope[0].Total.ToString("0.00", CultureInfo.InvariantCulture)} {scope[0].Currency})."
                     : $"Amount '{m.Value.Trim()}' has no source in the order record.");
-            }
         });
 
         // Longest names first, so "Laptop sleeve" is not read as "Laptop".
@@ -160,9 +150,7 @@ public static class FactChecker
             {
                 var negated = rules.NegationBefore.IsMatch(current[..m.Index]);
                 if (!scope.Any(order => StatusClaimHolds(status, negated, order.Status)))
-                {
                     issues.Add($"Status claim '{(negated ? "not " : "")}{m.Value.Trim()}' contradicts the record ({Statuses(scope)}).");
-                }
             });
         }
 
@@ -185,9 +173,7 @@ public static class FactChecker
             .Select(g => (Start: g.Index, End: g.Index + g.Length))
             .ToList();
         if (spans.Count == 0)
-        {
             return;
-        }
 
         bool TouchesName(Match m) => spans.Any(s => m.Index < s.End && s.Start < m.Index + m.Length);
 
@@ -196,9 +182,7 @@ public static class FactChecker
             foreach (Match m in pattern.Matches(text))
             {
                 if (TouchesName(m))
-                {
                     issues.Add($"Claim '{m.Value.Trim()}' is written with the words of a product name and cannot be verified.");
-                }
             }
         }
 
@@ -215,9 +199,7 @@ public static class FactChecker
             foreach (Match m in pattern.Matches(withoutNames))
             {
                 if (!TouchesName(m) && rules.NegationBefore.IsMatch(withoutNames[..m.Index]) != rules.NegationBefore.IsMatch(text[..m.Index]))
-                {
                     issues.Add($"Status claim '{m.Value.Trim()}' reads as negated only without the product name before it.");
-                }
             }
         }
     }
@@ -235,14 +217,10 @@ public static class FactChecker
     internal static bool StatusClaimHolds(OrderStatus claimed, bool negated, OrderStatus actual)
     {
         if (claimed == OrderStatus.Cancelled || actual == OrderStatus.Cancelled)
-        {
             return negated ? actual != claimed : actual == claimed;
-        }
 
         if (claimed == OrderStatus.Processing)
-        {
             return negated ? actual != OrderStatus.Processing : actual == OrderStatus.Processing;
-        }
 
         return negated ? Progress(actual) < Progress(claimed) : Progress(actual) >= Progress(claimed);
     }
@@ -250,13 +228,9 @@ public static class FactChecker
     private static void CheckDate(IReadOnlyList<DateOnly> candidates, string raw, IReadOnlyList<Order> scope, List<string> issues)
     {
         if (candidates.Count == 0)
-        {
             issues.Add($"'{raw.Trim()}' is not a valid date.");
-        }
         else if (!candidates.Any(date => scope.Any(order => date == order.ShippedOn || date == order.EstimatedDelivery)))
-        {
             issues.Add($"Date '{raw.Trim()}' does not match any date in the order record.");
-        }
     }
 
     // A product is verified when the orders in scope have it and, if a quantity is written, with that quantity.
@@ -270,16 +244,12 @@ public static class FactChecker
         }
 
         if (!m.Groups["qty"].Success)
-        {
             return;
-        }
 
         // A quantity that cannot be read (too long, digits of another script) is not a match: it escalates.
         var raw = m.Groups["qty"].Value;
         if (!int.TryParse(raw, NumberStyles.None, CultureInfo.InvariantCulture, out var quantity) || lines.All(l => l.Quantity != quantity))
-        {
             issues.Add($"Quantity {raw} of '{name}' does not match the order record ({string.Join(", ", lines.Select(l => l.Quantity).Distinct())}).");
-        }
     }
 
     // What a reply may quote as money: an order's total, a product's price and what a line adds up to.

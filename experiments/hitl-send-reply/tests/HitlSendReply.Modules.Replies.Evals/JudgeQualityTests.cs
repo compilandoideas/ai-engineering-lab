@@ -103,8 +103,6 @@ public class JudgeQualityTests(ITestOutputHelper output)
         await File.WriteAllTextAsync(file, JsonSerializer.Serialize(new { evaluation, gate }, Evaluator.Json));
 
         if (gate is not null && Environment.GetEnvironmentVariable("GITHUB_STEP_SUMMARY") is { Length: > 0 } summary)
-        {
             await File.AppendAllTextAsync(summary, gate.ToMarkdown() + Environment.NewLine);
-        }
     }
 }

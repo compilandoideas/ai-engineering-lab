@@ -16,9 +16,7 @@ internal sealed class MarkDeliveryCommandHandler(IRunRepository runs, IActiveRun
     public async Task<Result> Handle(MarkDeliveryCommand command, CancellationToken cancellationToken)
     {
         if (active.Find(command.RunId) is not { } running)
-        {
             return await RecordAsync(command, cancellationToken);
-        }
 
         await running.Gate.WaitAsync(cancellationToken);
         try
@@ -34,15 +32,11 @@ internal sealed class MarkDeliveryCommandHandler(IRunRepository runs, IActiveRun
     private async Task<Result> RecordAsync(MarkDeliveryCommand command, CancellationToken cancellationToken)
     {
         if (await runs.FindAsync(command.RunId, cancellationToken) is not { } run)
-        {
             return Result.Failure(RunErrors.NotFound(command.RunId));
-        }
 
         var recorded = run.RecordDelivery(command.TicketId, command.TextHash, command.Delivered, command.Error);
         if (recorded.IsFailure)
-        {
             return recorded;
-        }
 
         await runs.UpdateAsync(run, cancellationToken);
         return Result.Success();

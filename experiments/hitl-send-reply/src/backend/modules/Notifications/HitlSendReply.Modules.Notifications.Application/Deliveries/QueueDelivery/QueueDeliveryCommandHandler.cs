@@ -15,9 +15,7 @@ internal sealed class QueueDeliveryCommandHandler(IDeliveryRepository deliveries
     public async Task<Result<Guid>> Handle(QueueDeliveryCommand command, CancellationToken cancellationToken)
     {
         if (await deliveries.FindByReplyAsync(command.RunId, command.TicketId, command.TextHash, cancellationToken) is { } queued)
-        {
             return queued.Id;
-        }
 
         var delivery = Delivery.Queue(
             Guid.CreateVersion7(),

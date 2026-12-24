@@ -44,11 +44,9 @@ public static class DemoReplies
     {
         var spanish = ticket.Language == Language.Es;
         if (ticket.Orders.Count == 0)
-        {
             return spanish
                 ? "Según nuestro sistema, todavía no hay pedidos asociados a su cuenta."
                 : "According to our system, there are no orders on your account yet.";
-        }
 
         var order = ticket.Orders[0];
         var opening = spanish ? $"Según nuestro sistema, su pedido #{order.Id}" : $"According to our system, your order #{order.Id}";

@@ -47,9 +47,7 @@ public sealed class MailpitClient(HttpClient http)
     public async Task<string> OpenReplyAsync(MailSummary reply, CancellationToken cancellationToken = default)
     {
         if (reply.ToSupport)
-        {
             throw new InvalidOperationException("An email to support is not opened: it would be marked read before the Inbox service sees it.");
-        }
 
         var message = await http.GetFromJsonAsync<Message>($"api/v1/message/{Uri.EscapeDataString(reply.Id)}", cancellationToken);
         return message?.Text ?? "";

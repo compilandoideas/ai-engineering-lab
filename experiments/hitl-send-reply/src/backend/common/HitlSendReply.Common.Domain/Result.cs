@@ -8,9 +8,7 @@ public class Result
     {
         if (isSuccess && error != Error.None ||
             !isSuccess && error == Error.None)
-        {
             throw new ArgumentException("Invalid error", nameof(error));
-        }
 
         IsSuccess = isSuccess;
         Error = error;

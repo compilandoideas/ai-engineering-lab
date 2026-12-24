@@ -191,9 +191,7 @@
     protected override async Task OnParametersSetAsync()
     {
         if (_loadedFolder is not null && (_loadedFolder != Folder || (EmailId is { } id && Selected is null && _emails.All(e => e.Id != id))))
-        {
             await ReloadAsync();
-        }
     }
 
     private string FolderQuery(MailFolder folder) => folder == MailFolder.All ? "" : $"?folder={folder}";
@@ -226,9 +224,7 @@
     protected override void OnAfterRender(bool firstRender)
     {
         if (firstRender)
-        {
             _ = PollAsync();
-        }
     }
 
     private async Task PollAsync()
@@ -240,9 +236,7 @@
             while (await timer.WaitForNextTickAsync(_stop.Token))
             {
                 if (++tick % 3 == 0 || _emails.Any(InProgress))
-                {
                     await InvokeAsync(ReloadAsync);
-                }
             }
         }
         catch (OperationCanceledException)

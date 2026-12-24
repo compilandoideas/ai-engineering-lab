@@ -18,14 +18,10 @@ internal sealed class ReviewRunCommandHandler(IRunRepository runs, IActiveRuns a
     public async Task<Result> Handle(ReviewRunCommand command, CancellationToken cancellationToken)
     {
         if (await runs.FindAsync(command.RunId, cancellationToken) is not { } run)
-        {
             return Result.Failure(RunErrors.NotFound(command.RunId));
-        }
 
         if (active.Find(run.Id) is not { } running)
-        {
             return Result.Failure(ActiveRunErrors.NotActive(run.Id));
-        }
 
         var reviewer = string.IsNullOrWhiteSpace(command.Reviewer) ? "reviewer" : command.Reviewer;
         var edited = string.IsNullOrWhiteSpace(command.EditedText) ? null : command.EditedText.Trim();
@@ -39,9 +35,7 @@ internal sealed class ReviewRunCommandHandler(IRunRepository runs, IActiveRuns a
         // A run still starting holds the gate while the agent drafts: answer now instead of waiting.
         // Checked again under the gate, where another reviewer may have taken the review meanwhile.
         if (run.CanReview(command.CallId) is { IsFailure: true } early)
-        {
             return Result.Failure(early.Error);
-        }
 
         await running.Gate.WaitAsync(cancellationToken);
         try
@@ -49,9 +43,7 @@ internal sealed class ReviewRunCommandHandler(IRunRepository runs, IActiveRuns a
             // The run may have moved on while this caller waited: read it again under the gate.
             run = (await runs.FindAsync(command.RunId, cancellationToken))!;
             if (run.CanReview(command.CallId) is { IsFailure: true } refused)
-            {
                 return Result.Failure(refused.Error);
-            }
 
             await running.Session.Agent.ResumeAsync(running.AgentRun!, command.CallId, verdict, cancellationToken);
             await running.SyncAsync(run, cancellationToken);

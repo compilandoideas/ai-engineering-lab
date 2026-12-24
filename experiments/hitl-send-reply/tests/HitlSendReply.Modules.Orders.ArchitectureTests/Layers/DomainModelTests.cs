@@ -54,9 +54,7 @@ public class DomainModelTests
         for (var current = type.BaseType; current is not null; current = current.BaseType)
         {
             if (current.IsGenericType && current.GetGenericTypeDefinition() == typeof(Entity<>))
-            {
                 return true;
-            }
         }
 
         return false;

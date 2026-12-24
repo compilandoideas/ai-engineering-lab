@@ -34,9 +34,7 @@ public sealed class ReceivedReplies
         while (DateTime.UtcNow < until)
         {
             if (Events.FirstOrDefault(e => e.RunId == runId) is { } received)
-            {
                 return received;
-            }
 
             await Task.Delay(50);
         }

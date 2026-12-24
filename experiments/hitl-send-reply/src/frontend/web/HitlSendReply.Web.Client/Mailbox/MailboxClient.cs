@@ -34,9 +34,7 @@ public sealed class MailboxClient(HttpClient http)
     {
         using var response = await http.PostAsJsonAsync("mailbox/emails", email, cancellationToken);
         if (response.IsSuccessStatusCode)
-        {
             return null;
-        }
 
         try
         {
