@@ -30,8 +30,11 @@ public sealed class Run : AggregateRoot<string>
     /// <summary>The subject of the email that started the run; empty when no email did.</summary>
     public string Subject { get; private set; } = "";
 
-    /// <summary>The subject of the replies: "Re: " and the email's subject, or the ticket when there is none.</summary>
-    public string ReplySubject => Subject.Length > 0 ? $"Re: {Subject}" : $"Re: ticket {TicketId}";
+    /// <summary>
+    /// The subject of the replies: "Re: " and the email's subject when the ticket's customer wrote it,
+    /// or the ticket otherwise. Like the quote, a subject typed by anyone else does not reach the customer.
+    /// </summary>
+    public string ReplySubject => SenderIsCustomer && Subject.Length > 0 ? $"Re: {Subject}" : $"Re: ticket {TicketId}";
 
     /// <summary>Whether a real model drafts (Live) or a designed case plays the agent (Scenario).</summary>
     public RunMode Mode { get; private set; }
@@ -83,6 +86,9 @@ public sealed class Run : AggregateRoot<string>
     }
 
     // The quote goes only to the customer who wrote it: a verified sender, and a reply on this run's ticket.
+    private string SubjectFor(SentReply reply) =>
+        reply.Key.TicketId == TicketId ? ReplySubject : $"Re: ticket {reply.Key.TicketId}";
+
     private string QuoteFor(SentReply reply) =>
         SenderIsCustomer && reply.Key.TicketId == TicketId ? CustomerMessage : "";
 
@@ -103,7 +109,7 @@ public sealed class Run : AggregateRoot<string>
                 reply.Key.TextHash,
                 reply.Recipient,
                 reply.Channel.ToString(),
-                ReplySubject,
+                SubjectFor(reply),
                 reply.Text,
                 Language,
                 QuoteFor(reply)));

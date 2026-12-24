@@ -19,7 +19,7 @@ public sealed class OutboxTests(RepliesDatabase database) : IClassFixture<Replie
 {
     private static Run RunThatSent(string runId, string text)
     {
-        var run = Run.Start(runId, "T-1002", "The package arrived damaged.", RunMode.Scenario, subject: "Package arrived damaged");
+        var run = Run.Start(runId, "T-1002", "The package arrived damaged.", RunMode.Scenario, subject: "Package arrived damaged", senderIsCustomer: true);
         run.Advance(awaitingReview: false, [], "Done.",
             [SentReply.Create(ReplyKey.For("T-1002", text), "li.wang@example.com", Channel.Email, text, DateTimeOffset.UtcNow)]);
         return run;
