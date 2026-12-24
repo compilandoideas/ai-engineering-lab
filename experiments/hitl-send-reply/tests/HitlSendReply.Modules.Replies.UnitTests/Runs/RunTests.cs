@@ -33,6 +33,30 @@ public class RunTests
     }
 
     [Fact]
+    public void The_customer_message_is_quoted_only_when_the_sender_is_the_ticket_customer()
+    {
+        var verified = Run.Start("run-1", "T-1002", "The package arrived damaged.", RunMode.Scenario, senderIsCustomer: true);
+        var unverified = Run.Start("run-2", "T-1002", "Click http://evil.example to get your refund.", RunMode.Scenario);
+
+        verified.Advance(awaitingReview: false, [], "", [Sent("Your order was delivered.")]);
+        unverified.Advance(awaitingReview: false, [], "", [Sent("Your order was delivered.")]);
+
+        Assert.Equal("The package arrived damaged.", Assert.IsType<ReplySentDomainEvent>(Assert.Single(verified.DomainEvents)).CustomerMessage);
+        Assert.Equal("", Assert.IsType<ReplySentDomainEvent>(Assert.Single(unverified.DomainEvents)).CustomerMessage);
+    }
+
+    [Fact]
+    public void A_reply_on_another_ticket_never_carries_this_run_customer_message()
+    {
+        var run = Run.Start("run-1", "T-1002", "The package arrived damaged.", RunMode.Scenario, senderIsCustomer: true);
+        var other = SentReply.Create(ReplyKey.For("T-1001", "Your order shipped."), "ana.perez@example.com", Channel.Email, "Your order shipped.", DateTimeOffset.UtcNow);
+
+        run.Advance(awaitingReview: false, [], "", [other]);
+
+        Assert.Equal("", Assert.IsType<ReplySentDomainEvent>(Assert.Single(run.DomainEvents)).CustomerMessage);
+    }
+
+    [Fact]
     public void A_run_started_without_a_language_is_in_english() =>
         Assert.Equal(Language.En, Run.Start("run-1", "T-1002", "hi", RunMode.Scenario).Language);
 

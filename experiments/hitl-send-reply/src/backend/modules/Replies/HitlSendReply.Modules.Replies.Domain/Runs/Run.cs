@@ -20,6 +20,13 @@ public sealed class Run : AggregateRoot<string>
 
     public string CustomerMessage { get; private set; } = "";
 
+    /// <summary>
+    /// Whether the email that started the run came from the ticket's own address. Only then is the
+    /// message quoted under the reply: an email matched by a ticket id in its subject can come from
+    /// anyone, and its text must not reach the customer under the support letterhead.
+    /// </summary>
+    public bool SenderIsCustomer { get; private set; }
+
     /// <summary>The subject of the email that started the run; empty when no email did.</summary>
     public string Subject { get; private set; } = "";
 
@@ -56,7 +63,8 @@ public sealed class Run : AggregateRoot<string>
         RunMode mode,
         int? scenario = null,
         string? subject = null,
-        Language language = Language.En)
+        Language language = Language.En,
+        bool senderIsCustomer = false)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(id);
         ArgumentException.ThrowIfNullOrWhiteSpace(ticketId);
@@ -70,8 +78,13 @@ public sealed class Run : AggregateRoot<string>
             Mode = mode,
             Scenario = scenario,
             Language = language,
+            SenderIsCustomer = senderIsCustomer,
         };
     }
+
+    // The quote goes only to the customer who wrote it: a verified sender, and a reply on this run's ticket.
+    private string QuoteFor(SentReply reply) =>
+        SenderIsCustomer && reply.Key.TicketId == TicketId ? CustomerMessage : "";
 
     public void Fail(string error)
     {
@@ -93,7 +106,7 @@ public sealed class Run : AggregateRoot<string>
                 ReplySubject,
                 reply.Text,
                 Language,
-                CustomerMessage));
+                QuoteFor(reply)));
         }
 
         Status = awaitingReview ? RunStatus.AwaitingReview : RunStatus.Completed;
