@@ -12,8 +12,8 @@ namespace HitlSendReply.Modules.Replies.Domain.Services;
 /// which sends the draft to a human.
 /// </summary>
 /// <remarks>
-/// A customer may have several orders. A reply that names one or more of them is checked against
-/// those only; a reply that names none is checked against all of them.
+/// A customer may have several orders. A sentence (or a line) that names one or more of them is
+/// checked against those only; a reply that names none is checked against all of them.
 /// Deliberately narrow: it checks that a stated value exists in the record, not that it is attached
 /// to the right field ("shipped on" vs "arrives on") or, without an order id, to the right order.
 /// That gap is documented as a limitation.
@@ -27,19 +27,34 @@ public static class FactChecker
     public static FactCheckResult Check(string text, IReadOnlyList<Order> orders, Language language = Language.En)
     {
         var issues = new List<string>();
+        var rules = ClaimPatterns.For(language);
 
         // Each sentence is checked against the orders it names itself, so "#A-1 was delivered; #A-2 is
         // being prepared" is not verified by reading the first claim against the second order. A
         // sentence that names none falls back to the orders the whole reply names, then to all.
-        // Line breaks become spaces first: a break in the middle of a claim must not hide it.
-        text = ClaimPatterns.Whitespace.Replace(text, " ");
-        var namedAnywhere = Named(text, orders);
-        foreach (var sentence in ClaimPatterns.Sentence.Split(text))
+        // The reply is read twice and every issue of either reading counts. First with line breaks
+        // as spaces: a break in the middle of a claim must not hide it.
+        var whole = ClaimPatterns.Normalize(text);
+        var namedAnywhere = Named(whole, orders);
+        foreach (var sentence in ClaimPatterns.Sentence.Split(whole))
         {
-            CheckSentence(sentence, orders, namedAnywhere, ClaimPatterns.For(language), language, issues);
+            CheckSentence(sentence, orders, namedAnywhere, rules, language, issues);
         }
 
-        return FactCheckResult.Create(issues);
+        // Then with a line break as the end of a sentence too: in a list with no punctuation
+        // ("Order #A-1: delivered\nOrder #A-2: being prepared") each line is about its own order.
+        if (ClaimPatterns.LineBreak.IsMatch(text))
+        {
+            foreach (var line in ClaimPatterns.LineBreak.Split(text))
+            {
+                foreach (var sentence in ClaimPatterns.Sentence.Split(ClaimPatterns.Normalize(line)))
+                {
+                    CheckSentence(sentence, orders, namedAnywhere, rules, language, issues);
+                }
+            }
+        }
+
+        return FactCheckResult.Create([.. issues.Distinct(StringComparer.Ordinal)]);
     }
 
     private static List<Order> Named(string text, IReadOnlyList<Order> orders) =>
@@ -118,12 +133,21 @@ public static class FactChecker
         });
 
         // Longest names first, so "Laptop sleeve" is not read as "Laptop".
-        foreach (var name in orders.SelectMany(o => o.Lines).Select(l => l.Name).Distinct(StringComparer.OrdinalIgnoreCase).OrderByDescending(n => n.Length))
+        var names = orders.SelectMany(o => o.Lines).Select(l => l.Name).Distinct(StringComparer.OrdinalIgnoreCase).OrderByDescending(n => n.Length).ToList();
+
+        // Product names are taken out of the text below. What they would hide is looked for first.
+        CheckClaimsThroughProductNames(masked, names, rules, issues);
+
+        foreach (var name in names)
         {
-            // A name that reads as a claim ("Delivered today") is not taken as a verified product.
-            masked = ClaimPatterns.ReadsAsClaim(name)
-                ? Consume(masked, ClaimPatterns.Product(name), _ => issues.Add($"Product name '{name}' reads as a claim and cannot be verified."))
-                : Consume(masked, ClaimPatterns.Product(name), m => CheckProduct(m, name, scope, issues));
+            // A name with no letter ("2024", "10") cannot be told from a number the reply states, and a
+            // name that reads as a claim ("Delivered today") is not taken as a verified product.
+            Action<Match> onMatch = !name.Any(char.IsLetter)
+                ? _ => issues.Add($"Product name '{name}' has no letters and cannot be told from a number.")
+                : ClaimPatterns.ReadsAsClaim(name)
+                    ? _ => issues.Add($"Product name '{name}' reads as a claim and cannot be verified.")
+                    : m => CheckProduct(m, name, scope, issues);
+            masked = Consume(masked, ClaimPatterns.Product(name), onMatch);
         }
 
         masked = Consume(masked, rules.RelativeTime, m =>
@@ -146,6 +170,55 @@ public static class FactChecker
         foreach (Match m in ClaimPatterns.LeftoverNumber.Matches(masked))
         {
             issues.Add($"Unverifiable number '{m.Value}'.");
+        }
+    }
+
+    // A claim written with the words of a product name ("by Friday" when a product is called
+    // "Friday") disappears when the name is taken out as a verified product, and a name between a
+    // negation and a status ("not Express delivered") turns the claim around. Both escalate. A claim
+    // wholly outside the names is left to the checks that run after the names are taken out.
+    private static void CheckClaimsThroughProductNames(string text, IReadOnlyList<string> names, ClaimPatterns rules, List<string> issues)
+    {
+        var spans = names
+            .SelectMany(name => ClaimPatterns.Product(name).Matches(text))
+            .Select(m => m.Groups["name"])
+            .Select(g => (Start: g.Index, End: g.Index + g.Length))
+            .ToList();
+        if (spans.Count == 0)
+        {
+            return;
+        }
+
+        bool TouchesName(Match m) => spans.Any(s => m.Index < s.End && s.Start < m.Index + m.Length);
+
+        foreach (var pattern in (Regex[])[rules.RelativeTime, rules.Handoff, .. rules.Statuses.Select(s => s.Pattern)])
+        {
+            foreach (Match m in pattern.Matches(text))
+            {
+                if (TouchesName(m))
+                {
+                    issues.Add($"Claim '{m.Value.Trim()}' is written with the words of a product name and cannot be verified.");
+                }
+            }
+        }
+
+        // The same text with the names blanked, each character in its place.
+        var blank = text.ToCharArray();
+        foreach (var (start, end) in spans)
+        {
+            Array.Fill(blank, ' ', start, end - start);
+        }
+
+        var withoutNames = new string(blank);
+        foreach (var (pattern, _) in rules.Statuses)
+        {
+            foreach (Match m in pattern.Matches(withoutNames))
+            {
+                if (!TouchesName(m) && rules.NegationBefore.IsMatch(withoutNames[..m.Index]) != rules.NegationBefore.IsMatch(text[..m.Index]))
+                {
+                    issues.Add($"Status claim '{m.Value.Trim()}' reads as negated only without the product name before it.");
+                }
+            }
         }
     }
 

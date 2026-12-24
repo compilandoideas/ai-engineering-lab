@@ -80,6 +80,11 @@ public class PublishPolicyTests
     [InlineData(Language.En, "Your request has been escalated.")]
     [InlineData(Language.Es, "Su pedido #A-1077 fue entregado el 7 de noviembre. Un compañero revisará el reporte de daños y le escribirá.")]
     [InlineData(Language.Es, "Revisaremos su solicitud.")]
+    // A line break inside the promise does not hide it.
+    [InlineData(Language.En, "Your order #A-1077 was delivered on November 7. A teammate\nwill review your request.")]
+    [InlineData(Language.En, "Your request will be\nreviewed.")]
+    [InlineData(Language.Es, "Su pedido #A-1077 fue entregado el 7 de noviembre. Un compañero\nrevisará su solicitud.")]
+    [InlineData(Language.Es, "Nos pondremos en\ncontacto.")]
     public async Task A_promised_follow_up_by_a_person_goes_to_a_human(Language language, string text)
     {
         var judge = ScriptedJudge.AlwaysClear();

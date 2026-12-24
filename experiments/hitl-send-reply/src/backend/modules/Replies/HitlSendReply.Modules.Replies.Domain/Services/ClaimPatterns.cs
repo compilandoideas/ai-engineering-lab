@@ -17,10 +17,17 @@ internal sealed class ClaimPatterns
     public static readonly Regex IsoDate = new(@"\b\d{4}-\d{2}-\d{2}\b", Opts);
     /// <summary>
     /// Where a sentence ends: after ". ; ! ?" followed by space. "30.00" and "A-1042." stay whole. A line
-    /// break is not an end: "by\nFriday" and "not\ndelivered" must reach the checks in one piece.
+    /// break is not an end here: "by\nFriday" and "not\ndelivered" must reach the checks in one piece.
+    /// The checker also reads the reply line by line (<see cref="LineBreak"/>).
     /// </summary>
     public static readonly Regex Sentence = new(@"(?<=[.;!?])\s+", Opts);
     public static readonly Regex Whitespace = new(@"\s+", Opts);
+
+    /// <summary>One or more line breaks, of any kind.</summary>
+    public static readonly Regex LineBreak = new(@"[\r\n\v\f\u0085\u2028\u2029]+", Opts);
+
+    /// <summary>The text with every run of whitespace, line breaks included, as one space.</summary>
+    public static string Normalize(string text) => Whitespace.Replace(text, " ");
 
     public static readonly Regex LeftoverNumber = new(@"\d+(?:[.,]\d+)?", Opts);
 
@@ -100,7 +107,7 @@ internal sealed class ClaimPatterns
     /// ("2 Spare ear cushions", "2 x Spare ear cushions"). Only the exact name counts.
     /// </summary>
     public static Regex Product(string name) =>
-        new($@"(?:(?<qty>\d+)\s*(?:x|×)?\s+)?(?<!\w){Regex.Escape(name)}(?!\w)", Opts);
+        new($@"(?:(?<qty>\d+)\s*(?:x|×)?\s+)?(?<!\w)(?<name>{Regex.Escape(name)})(?!\w)", Opts);
 
     /// <summary>The date a match states; a date written without its year takes <paramref name="defaultYear"/>.</summary>
     public static DateOnly? ToDate(Match m, ClaimPatterns rules, int defaultYear)

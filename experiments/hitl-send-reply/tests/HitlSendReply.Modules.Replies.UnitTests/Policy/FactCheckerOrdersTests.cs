@@ -30,6 +30,9 @@ public class FactCheckerOrdersTests
     [InlineData("Order #A-2002 includes 2 x Cable tray and 1 Standing desk. Its total is $250.00.")]
     [InlineData("Your order includes a Standing desk.")]
     [InlineData("Your most recent order is being prepared.")]
+    // A list with no punctuation: each line is about its own order.
+    [InlineData("Order #A-2001: delivered on December 5\nOrder #A-2002: being prepared")]
+    [InlineData("Hello,\n\nYour order #A-2001 was delivered on December 5.\n\nRegards,\nSupport")]
     public void Verified_when_every_claim_matches_an_order_of_the_customer(string text) =>
         Assert.True(FactChecker.Check(text, Orders).Verified, string.Join(" ", FactChecker.Check(text, Orders).Issues));
 
@@ -48,6 +51,9 @@ public class FactCheckerOrdersTests
     // A quantity that cannot be read does not pass.
     [InlineData("Your order #A-2001 has 99999999999999999999 Desk lamp.", "Quantity 99999999999999999999 of 'Desk lamp'")]
     [InlineData("Your order #A-2001 has ٣ Desk lamp.", "Quantity ٣ of 'Desk lamp'")]
+    // The same two orders with their statuses swapped, one per line and no punctuation.
+    [InlineData("Order #A-2001: being prepared\nOrder #A-2002: delivered on December 5", "contradicts the record")]
+    [InlineData("Order #A-2001: being prepared\r\nOrder #A-2002: delivered on December 5", "contradicts the record")]
     // A line break in the middle of a claim does not hide it.
     [InlineData("Your order #A-2002 will arrive by\nFriday.", "Time commitment")]
     [InlineData("Your order #A-2001 was not\n\ndelivered.", "contradicts the record")]
@@ -102,5 +108,49 @@ public class FactCheckerOrdersTests
 
         Assert.False(result.Verified);
         Assert.Contains(result.Issues, i => i.Contains("reads as a claim", StringComparison.Ordinal));
+    }
+
+    [Theory]
+    // The claim is written with the name's own words: taking the name out would leave no claim.
+    [InlineData("Express", "Your order #A-3001 is covered within Express.", "within Express")]
+    [InlineData("Friday", "Your order #A-3001 will arrive by Friday.", "by Friday")]
+    [InlineData("Being", "Your order #A-3001 is Being prepared.", "Being prepared")]
+    // The name sits between the negation and the status: without it the claim reads the other way.
+    [InlineData("Express", "Your order #A-3001 was not Express delivered.", "reads as negated only without the product name")]
+    public void Escalates_a_claim_that_a_product_name_would_hide(string productName, string text, string expectedIssue)
+    {
+        var order = Order.Create("A-3001", OrderStatus.Processing, null, null, 10.00m, "USD", [OrderLine.Create(productName, 1, 10.00m)]);
+
+        var result = FactChecker.Check(text, order);
+
+        Assert.False(result.Verified);
+        Assert.Contains(result.Issues, i => i.Contains(expectedIssue, StringComparison.Ordinal));
+    }
+
+    [Theory]
+    [InlineData("2024", "Your order #A-3001 arrives in 2024.")]
+    [InlineData("10", "Your order #A-3001 has 10 in it.")]
+    [InlineData("3/4", "Your order #A-3001 is 3/4 done.")]
+    public void Escalates_a_product_whose_name_has_no_letters(string productName, string text)
+    {
+        var order = Order.Create("A-3001", OrderStatus.Processing, null, null, 10.00m, "USD", [OrderLine.Create(productName, 1, 10.00m)]);
+
+        var result = FactChecker.Check(text, order);
+
+        Assert.False(result.Verified);
+    }
+
+    [Theory]
+    [InlineData("Desk lamp", "Your order #A-3001 has 2 Desk lamp and is being prepared.")]
+    [InlineData("Standing desk", "Your order #A-3001 is being prepared. It has 2 x Standing desk.")]
+    [InlineData("USB 3 hub", "Your order #A-3001 has 2 USB 3 hub in it.")]
+    [InlineData("Express", "Your order #A-3001 has 2 Express and is being prepared.")]
+    public void An_ordinary_product_name_is_still_verified(string productName, string text)
+    {
+        var order = Order.Create("A-3001", OrderStatus.Processing, null, null, 20.00m, "USD", [OrderLine.Create(productName, 2, 10.00m)]);
+
+        var result = FactChecker.Check(text, order);
+
+        Assert.True(result.Verified, string.Join(" ", result.Issues));
     }
 }

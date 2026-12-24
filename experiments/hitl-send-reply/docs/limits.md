@@ -6,12 +6,17 @@
   record, not that it is attached to the right field ("shipped on" vs "arrives on").
 - **Several orders, one reply.** Each sentence is checked against the orders it names; a sentence
   that names none, against the orders the rest of the reply names, or all of the customer's when
-  the reply names none. So "your order has shipped", with no order id anywhere, passes if any of
-  them has, and a sentence that names two orders is checked against both together. The agent is
-  told to name the order; the checker cannot tell which one was meant beyond that.
+  the reply names none. A sentence ends at ". ; ! ?", and the reply is read a second time with every
+  line break as an end too, so a list with one order per line and no punctuation is checked line by
+  line; an issue found in either reading escalates. So "your order has shipped", with no order id
+  anywhere, passes if any of them has, and a sentence (or a line) that names two orders is checked
+  against both together. The agent is told to name the order; the checker cannot tell which one was
+  meant beyond that.
 - **Products by exact name.** "2 Spare ear cushions" is checked (product and quantity); "two
   cushions" or a product the customer never bought, written without a number, is not recognized and
-  is left to the judge. A product name that contains digits escalates as an unverifiable number.
+  is left to the judge. A product whose name has no letters ("2024"), or reads as a claim, escalates
+  whenever the reply writes it, and so does a claim written with the words of a product name ("by
+  Friday" when a product is called "Friday").
 - **Orders are created, not changed.** There is no screen to change an order's status and no
   history of changes. A customer created before the Replies module listened for new customers has
   no ticket (nothing fills them in afterwards).
