@@ -5,6 +5,7 @@ var builder = DistributedApplication.CreateBuilder(args);
 var registry = builder.Configuration["Postgres:Registry"];
 
 var postgres = builder.AddPostgres("postgres").WithDataVolume("hitl-send-reply-postgres");
+
 if (!string.IsNullOrWhiteSpace(registry))
     postgres.WithImageRegistry(registry);
 
@@ -39,6 +40,7 @@ var api = builder.AddProject<Projects.HitlSendReply_Api>("api")
 // (or the environment variable Parameters__openai-api-key). It goes to the Agent API only, as Llm__ApiKey.
 // Without it the agent is scripted (designed scenarios), so the app runs without a key and costs nothing.
 var liveModel = !string.IsNullOrWhiteSpace(builder.Configuration["Parameters:openai-api-key"]);
+
 if (liveModel)
     api.WithEnvironment("Llm__ApiKey", builder.AddParameter("openai-api-key", secret: true));
 
