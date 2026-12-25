@@ -85,6 +85,7 @@ public sealed class PostgresStoreTests(RepliesDatabase database) : IClassFixture
         // The customer is saved with the event in the outbox; the Replies module hears it and opens the ticket.
         var customer = (await createCustomer.Handle(new CreateCustomerCommand("Camila Reyes", address, "es"), default)).Value;
         Ticket? opened = null;
+
         for (var i = 0; i < 200 && opened is null; i++)
         {
             await Task.Delay(50);

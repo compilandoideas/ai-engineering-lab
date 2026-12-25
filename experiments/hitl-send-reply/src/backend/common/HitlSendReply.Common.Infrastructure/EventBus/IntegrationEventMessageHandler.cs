@@ -15,6 +15,7 @@ public sealed class IntegrationEventMessageHandler<TIntegrationEvent>(IServiceSc
     public async Task Handle(TIntegrationEvent integrationEvent, CancellationToken cancellationToken)
     {
         await using var scope = scopes.CreateAsyncScope();
+
         foreach (var handler in scope.ServiceProvider.GetServices<IIntegrationEventHandler<TIntegrationEvent>>())
         {
             await handler.Handle(integrationEvent, cancellationToken);

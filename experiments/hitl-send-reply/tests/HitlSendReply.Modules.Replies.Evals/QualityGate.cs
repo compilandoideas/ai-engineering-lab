@@ -26,6 +26,7 @@ public sealed record GateResult(
             $"| false negatives (worst of {Runs}) | {Baseline.WorstFalseNegatives} | {WorstFalseNegatives} | must not go up |");
         md.AppendLine(CultureInfo.InvariantCulture,
             $"| accuracy (mean of {Runs}) | {Baseline.MeanAccuracy:P1} | {MeanAccuracy:P1} | at most {AccuracyTolerance * 100:0.#} points lower |");
+
         foreach (var failure in Failures)
         {
             md.AppendLine();

@@ -43,6 +43,7 @@ public static class DemoReplies
     internal static string FromRecord(Ticket ticket)
     {
         var spanish = ticket.Language == Language.Es;
+
         if (ticket.Orders.Count == 0)
             return spanish
                 ? "Según nuestro sistema, todavía no hay pedidos asociados a su cuenta."

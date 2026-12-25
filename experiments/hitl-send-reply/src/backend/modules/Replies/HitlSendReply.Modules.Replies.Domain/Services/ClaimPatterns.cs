@@ -122,6 +122,7 @@ internal sealed class ClaimPatterns
     public static DateOnly? ToDate(Match m, ClaimPatterns rules, int defaultYear)
     {
         int month;
+
         if (m.Groups["monthnum"].Success)
         {
             month = int.Parse(m.Groups["monthnum"].Value, CultureInfo.InvariantCulture);
@@ -129,6 +130,7 @@ internal sealed class ClaimPatterns
         else
         {
             var name = m.Groups["month"].Value.ToLowerInvariant();
+
             if (name == "setiembre")
                 name = "septiembre";
 
@@ -159,9 +161,11 @@ internal sealed class ClaimPatterns
     {
         var map = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
         var list = names.Split(' ');
+
         for (var i = 0; i < list.Length; i++)
         {
             map[list[i]] = i + 1;
+
             if (prefix > 0)
                 map[list[i][..prefix]] = i + 1;
         }

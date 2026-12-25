@@ -17,6 +17,7 @@ public sealed class SupportTools(ITicketRepository tickets, ICommandHandler<Send
     public async Task<string> GetTicket([Description("Ticket id, for example T-1001")] string ticketId)
     {
         var ticket = await tickets.FindAsync(ticketId);
+
         if (ticket is null)
             return $"Ticket {ticketId} not found.";
 
@@ -35,6 +36,7 @@ public sealed class SupportTools(ITicketRepository tickets, ICommandHandler<Send
         [Description("Order number as get_ticket returned it, for example A-1042")] string orderNumber)
     {
         var ticket = await tickets.FindAsync(ticketId);
+
         if (ticket is null)
             return $"Ticket {ticketId} not found.";
 

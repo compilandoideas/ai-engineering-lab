@@ -11,6 +11,7 @@ public sealed partial class PendingReplyTracker(IServiceScopeFactory scopes, ILo
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
         using var timer = new PeriodicTimer(Interval);
+
         while (await timer.WaitForNextTickAsync(stoppingToken))
         {
             try

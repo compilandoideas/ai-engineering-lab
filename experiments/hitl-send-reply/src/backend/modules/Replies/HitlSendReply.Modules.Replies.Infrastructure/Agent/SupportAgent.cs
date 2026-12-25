@@ -55,6 +55,7 @@ public static class SupportAgent
     internal static async ValueTask<bool> AutoApproveAsync(ReplyGate gate, ToolAutoApprovalRuleContext context)
     {
         var call = context.FunctionCallContent;
+
         if (call.Name != SendReplyArguments.ToolName)
             return false;
 

@@ -95,6 +95,7 @@ public sealed class InboxIngestionTests : IAsyncLifetime
         var fine = _source.Add("li.wang@example.com", "Package arrived damaged");
 
         Assert.Equal(1, await PollAsync());
+
         for (var poll = 2; poll < IngestionFailures.MaxAttempts; poll++)
         {
             await PollAsync();

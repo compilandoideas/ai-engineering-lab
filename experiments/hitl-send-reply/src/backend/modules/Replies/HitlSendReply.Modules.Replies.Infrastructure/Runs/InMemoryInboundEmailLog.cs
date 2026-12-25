@@ -17,6 +17,7 @@ public sealed class InMemoryInboundEmailLog : IInboundEmailLog
         CancellationToken cancellationToken = default)
     {
         await _gate.WaitAsync(cancellationToken);
+
         try
         {
             if (_handled.TryGetValue(emailId, out var first))

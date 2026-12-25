@@ -37,10 +37,12 @@ internal sealed class ReplySentIntegrationEventHandler(
                 integrationEvent.Language,
                 integrationEvent.CustomerMessage),
             cancellationToken);
+
         if (queued.IsFailure)
             throw new HitlSendReplyException(nameof(QueueDeliveryCommand), queued.Error);
 
         var sent = await send.Handle(new SendDeliveryCommand(queued.Value), cancellationToken);
+
         if (sent.IsFailure)
             throw new HitlSendReplyException(nameof(SendDeliveryCommand), sent.Error);
     }

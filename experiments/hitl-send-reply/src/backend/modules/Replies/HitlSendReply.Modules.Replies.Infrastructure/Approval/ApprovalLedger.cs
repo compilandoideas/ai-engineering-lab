@@ -12,6 +12,7 @@ internal sealed class ApprovalLedger(IDbContextFactory<RepliesDbContext> context
     {
         await using var db = await contexts.CreateDbContextAsync(cancellationToken);
         var row = await db.Approvals.FindAsync([runId, key.TicketId, key.TextHash], cancellationToken);
+
         if (row is null)
             db.Approvals.Add(new ApprovalRow { RunId = runId, TicketId = key.TicketId, TextHash = key.TextHash, AuthorizedBy = authorizedBy });
         else

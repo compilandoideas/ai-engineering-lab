@@ -10,6 +10,7 @@ public class OrderDraftTests
     {
         var draft = new OrderDraft { CustomerId = Guid.NewGuid() };
         draft.Lines.Clear();
+
         foreach (var (name, quantity, price) in lines)
         {
             draft.Lines.Add(new OrderDraftLine { Name = name, Quantity = quantity, UnitPrice = price });

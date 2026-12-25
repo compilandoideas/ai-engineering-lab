@@ -48,6 +48,7 @@ public sealed partial class MailboxService(
             ReceivedAt = received.SentAt == default ? now : Clamp(received.SentAt, now - SentAtWindow, now),
         };
         db.Emails.Add(email);
+
         try
         {
             await db.SaveChangesAsync(cancellationToken);
@@ -69,6 +70,7 @@ public sealed partial class MailboxService(
     public async Task<EmailRowDto?> HandOverAsync(Guid id, CancellationToken cancellationToken)
     {
         var email = await db.Emails.FindAsync([id], cancellationToken);
+
         if (email is null)
             return null;
 
@@ -97,6 +99,7 @@ public sealed partial class MailboxService(
     public async Task<EmailRowDto?> GetAsync(Guid id, CancellationToken cancellationToken)
     {
         var email = await db.Emails.FindAsync([id], cancellationToken);
+
         if (email is null)
             return null;
 
@@ -107,6 +110,7 @@ public sealed partial class MailboxService(
     public async Task<EmailPageDto> ListAsync(EmailQuery query, CancellationToken cancellationToken)
     {
         var emails = db.Emails.AsQueryable();
+
         if (!string.IsNullOrWhiteSpace(query.Search))
         {
             var pattern = $"%{query.Search.Trim()}%";
@@ -209,6 +213,7 @@ public sealed partial class MailboxService(
         }
 
         await db.SaveChangesAsync(CancellationToken.None);
+
         if (email.Status == EmailStatus.Notified)
             await RefreshAsync([email], cancellationToken);
     }
@@ -218,11 +223,13 @@ public sealed partial class MailboxService(
     private async Task RefreshAsync(IEnumerable<InboundEmail> emails, CancellationToken cancellationToken)
     {
         var changed = false;
+
         foreach (var email in emails.Where(e => e.RunId is not null && InProgress.Contains(e.Status) && e.Detail != RunGone))
         {
             try
             {
                 var state = await runs.ReadAsync(email.RunId!, cancellationToken);
+
                 if (state is null && email.Detail != RunGone)
                 {
                     email.Detail = RunGone;
@@ -256,6 +263,7 @@ public sealed partial class MailboxService(
     {
         var known = await db.Replies.Where(r => r.EmailId == email.Id).ToDictionaryAsync(r => r.CallId, cancellationToken);
         var changed = false;
+
         foreach (var pending in state.Pending ?? [])
         {
             if (!known.ContainsKey(pending.CallId))

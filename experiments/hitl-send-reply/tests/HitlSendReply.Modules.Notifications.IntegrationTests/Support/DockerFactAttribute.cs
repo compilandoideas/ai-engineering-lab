@@ -24,6 +24,7 @@ public sealed class DockerFactAttribute : FactAttribute
             return true;
 
         string[] sockets = ["/var/run/docker.sock", Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".docker", "run", "docker.sock")];
+
         foreach (var path in sockets.Where(File.Exists))
         {
             try

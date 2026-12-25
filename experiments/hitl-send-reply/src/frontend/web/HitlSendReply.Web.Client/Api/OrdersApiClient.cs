@@ -28,6 +28,7 @@ public sealed class OrdersApiClient(HttpClient http)
             return new ApiResult<T>(await response.Content.ReadFromJsonAsync<T>(cancellationToken), null);
 
         Problem? problem = null;
+
         try
         {
             problem = await response.Content.ReadFromJsonAsync<Problem>(cancellationToken);

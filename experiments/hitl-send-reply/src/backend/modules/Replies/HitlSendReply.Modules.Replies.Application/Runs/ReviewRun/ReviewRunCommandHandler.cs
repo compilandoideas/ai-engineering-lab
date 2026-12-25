@@ -38,10 +38,12 @@ internal sealed class ReviewRunCommandHandler(IRunRepository runs, IActiveRuns a
             return Result.Failure(early.Error);
 
         await running.Gate.WaitAsync(cancellationToken);
+
         try
         {
             // The run may have moved on while this caller waited: read it again under the gate.
             run = (await runs.FindAsync(command.RunId, cancellationToken))!;
+
             if (run.CanReview(command.CallId) is { IsFailure: true } refused)
                 return Result.Failure(refused.Error);
 

@@ -24,9 +24,11 @@ internal sealed class CreateOrderCommandHandler(ICustomerRepository customers, I
             return Result.Failure<OrderDto>(OrderErrors.UnknownStatus(command.Status));
 
         var lines = new List<OrderLine>();
+
         foreach (var line in command.Lines)
         {
             var created = OrderLine.Create(line.Name, line.Quantity, line.UnitPrice);
+
             if (created.IsFailure)
                 return Result.Failure<OrderDto>(created.Error);
 
@@ -35,6 +37,7 @@ internal sealed class CreateOrderCommandHandler(ICustomerRepository customers, I
 
         var taken = await orders.NumbersOfAsync(customer.Id, cancellationToken);
         var number = string.IsNullOrWhiteSpace(command.Number) ? NextNumber(taken) : command.Number.Trim().ToUpperInvariant();
+
         if (taken.Contains(number, StringComparer.OrdinalIgnoreCase))
             return Result.Failure<OrderDto>(OrderErrors.NumberTaken(number));
 
@@ -47,6 +50,7 @@ internal sealed class CreateOrderCommandHandler(ICustomerRepository customers, I
             command.EstimatedDelivery,
             lines,
             time.GetUtcNow());
+
         if (order.IsFailure)
             return Result.Failure<OrderDto>(order.Error);
 

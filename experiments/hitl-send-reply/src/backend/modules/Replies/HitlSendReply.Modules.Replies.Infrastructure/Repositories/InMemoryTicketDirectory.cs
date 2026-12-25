@@ -18,6 +18,7 @@ public sealed class InMemoryTicketDirectory(IOrderCatalog? catalog = null) : ITi
     public async Task<IReadOnlyList<Ticket>> ForAsync(Language language, CancellationToken cancellationToken = default)
     {
         var tickets = _tickets.Values.Where(t => t.Language == language).OrderBy(t => t.Id, StringComparer.Ordinal).ToList();
+
         if (catalog is null)
             return tickets;
 

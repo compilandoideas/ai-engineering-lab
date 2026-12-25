@@ -60,6 +60,7 @@ public static class InfrastructureConfiguration
 
             // Wolverine sees only the adapters below, never a module's own handlers.
             options.Discovery.DisableConventionalDiscovery();
+
             foreach (var handled in handledEvents)
             {
                 options.Discovery.IncludeType(typeof(IntegrationEventMessageHandler<>).MakeGenericType(handled));

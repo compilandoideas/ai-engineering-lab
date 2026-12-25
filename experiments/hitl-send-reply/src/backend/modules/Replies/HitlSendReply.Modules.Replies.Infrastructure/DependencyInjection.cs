@@ -90,6 +90,7 @@ public static class DependencyInjection
         var open = await db.Runs
             .Where(r => r.Status == RunStatus.Starting || r.Status == RunStatus.AwaitingReview)
             .ToListAsync(cancellationToken);
+
         foreach (var run in open)
         {
             run.Fail(InterruptedReason);

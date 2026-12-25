@@ -69,6 +69,7 @@ public sealed class RubricReplyJudge(IChatClient chatClient) : IReplyJudge
     internal static JudgeSignal Decide(Rubric rubric, string draft)
     {
         var hits = rubric.Matches().ToList();
+
         if (hits.Count == 0)
             return JudgeSignal.Clear("Rubric: no category applies.");
 

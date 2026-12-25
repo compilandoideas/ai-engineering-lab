@@ -71,6 +71,7 @@ public sealed partial class DemoMailboxSeeder(
         {
             var db = scope.ServiceProvider.GetRequiredService<MailboxDbContext>();
             var earlier = new List<Guid>();
+
             foreach (var demo in Emails)
             {
                 earlier.AddRange(await db.Emails.Where(e => e.From == demo.From && e.Subject == demo.Subject)
@@ -84,6 +85,7 @@ public sealed partial class DemoMailboxSeeder(
         // Sent oldest first, so the poller receives them in that order.
         var now = clock.GetUtcNow();
         var sent = new List<string>();
+
         foreach (var demo in Emails.OrderByDescending(e => e.Age))
         {
             sent.Add(await mailer.SendAsync(demo.From, demo.Subject, demo.Body, now - demo.Age, cancellationToken));
@@ -92,15 +94,18 @@ public sealed partial class DemoMailboxSeeder(
         // The poller hands each email to the agent as it receives it. The API may still be starting:
         // what failed is handed over again.
         var waiting = sent;
+
         for (var attempt = 0; attempt < 20 && waiting.Count > 0; attempt++)
         {
             await Task.Delay(TimeSpan.FromSeconds(3), cancellationToken);
             await using var scope = scopes.CreateAsyncScope();
             var mailbox = scope.ServiceProvider.GetRequiredService<MailboxService>();
             var pending = new List<string>();
+
             foreach (var messageId in waiting)
             {
                 var row = await mailbox.GetByMessageIdAsync(messageId, cancellationToken);
+
                 if (row is { Status: EmailStatus.NotifyFailed or EmailStatus.Received })
                     row = await mailbox.HandOverAsync(row.Id, cancellationToken);
 

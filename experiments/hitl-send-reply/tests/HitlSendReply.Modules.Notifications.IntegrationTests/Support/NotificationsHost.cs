@@ -71,6 +71,7 @@ public sealed class NotificationsHost : IAsyncLifetime
     internal static async Task<bool> EventuallyAsync(Func<Task<bool>> condition, TimeSpan? timeout = null)
     {
         var until = DateTime.UtcNow + (timeout ?? TimeSpan.FromSeconds(20));
+
         while (DateTime.UtcNow < until)
         {
             if (await condition())

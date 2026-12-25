@@ -28,6 +28,7 @@ internal sealed class ApplyVerdictCommandHandler(
     public async Task<Result<ApplyVerdictResponse>> Handle(ApplyVerdictCommand command, CancellationToken cancellationToken)
     {
         var (prompt, verdict) = (command.Prompt, command.Verdict);
+
         if (verdict.EditedText is { } edited)
         {
             if (edited == prompt.Text)
@@ -42,6 +43,7 @@ internal sealed class ApplyVerdictCommandHandler(
     private async Task<ApplyVerdictResponse> ApplyAsync(ApprovalPrompt prompt, HumanVerdict verdict, CancellationToken cancellationToken)
     {
         var reply = ProposedReply.Create(prompt.TicketId, prompt.Text);
+
         if (verdict.EditedText is { } text)
             return new ApplyVerdictResponse(false, await SendEditAsync(prompt, reply, verdict, text, cancellationToken));
 

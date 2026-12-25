@@ -37,6 +37,7 @@ public sealed class OrderDraft
     public void RemoveLine(OrderDraftLine line)
     {
         Lines.Remove(line);
+
         if (Lines.Count == 0)
             Lines.Add(new OrderDraftLine());
     }

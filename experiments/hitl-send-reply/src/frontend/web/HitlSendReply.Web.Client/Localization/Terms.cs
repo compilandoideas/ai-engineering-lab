@@ -59,6 +59,7 @@ public static partial class Terms
     public static string Summary(this Labels text, RunDto run)
     {
         var es = text.Code == "es";
+
         if (run.PendingReviews.FirstOrDefault() is { } pending)
         {
             var ask = es ? "Necesita tu aprobación antes de llegar al cliente." : "It needs your approval before it reaches the customer.";
@@ -83,6 +84,7 @@ public static partial class Terms
         {
             var person = run.Audit.LastOrDefault(e => e.Event is "human-approved" or "human-edited");
             var by = person?.Actor;
+
             if (person?.Event == "human-edited")
                 return es ? $"Respuesta enviada a {sent.Recipient}: {by} editó el borrador y envió su versión."
                           : $"Reply sent to {sent.Recipient}: {by} edited the draft and sent their version.";

@@ -15,9 +15,11 @@ public sealed partial class TicketMatcher(ITicketDirectory directory) : ITicketM
     public async Task<Ticket?> MatchAsync(string from, string subject, CancellationToken cancellationToken = default)
     {
         var address = from.Trim();
+
         foreach (var language in Languages)
         {
             var tickets = await directory.ForAsync(language, cancellationToken);
+
             if (tickets.FirstOrDefault(t => string.Equals(t.CustomerAddress, address, StringComparison.OrdinalIgnoreCase)) is { } bySender)
                 return bySender;
         }

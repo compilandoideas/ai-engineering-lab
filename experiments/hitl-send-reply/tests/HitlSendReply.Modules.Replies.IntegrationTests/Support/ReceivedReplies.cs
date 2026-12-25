@@ -31,6 +31,7 @@ public sealed class ReceivedReplies
     public async Task<ReplySentIntegrationEvent?> WaitForAsync(string runId, TimeSpan? timeout = null)
     {
         var until = DateTime.UtcNow + (timeout ?? TimeSpan.FromSeconds(15));
+
         while (DateTime.UtcNow < until)
         {
             if (Events.FirstOrDefault(e => e.RunId == runId) is { } received)

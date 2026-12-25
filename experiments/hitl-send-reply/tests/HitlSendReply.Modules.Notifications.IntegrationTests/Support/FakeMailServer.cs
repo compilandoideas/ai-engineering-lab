@@ -18,6 +18,7 @@ public sealed class FakeMailServer : IEmailSender
         lock (_taken)
         {
             _tries.Add(delivery.Recipient);
+
             if (delivery.Recipient.StartsWith("bounce", StringComparison.Ordinal))
                 return Task.FromResult(Result.Failure(DeliveryErrors.MailServer("550 mailbox unavailable")));
 

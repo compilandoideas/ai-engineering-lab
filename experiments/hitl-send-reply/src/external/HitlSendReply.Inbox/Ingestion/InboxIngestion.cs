@@ -18,6 +18,7 @@ public sealed partial class InboxIngestion(
     public async Task<int> PollAsync(CancellationToken cancellationToken)
     {
         var received = 0;
+
         foreach (var unread in await source.ListUnreadAsync(SupportMailbox.Address, cancellationToken))
         {
             try
@@ -46,6 +47,7 @@ public sealed partial class InboxIngestion(
         }
 
         var message = await source.ReadAsync(unread.SourceId, cancellationToken);
+
         if (!message.To.Contains(SupportMailbox.Address, StringComparer.OrdinalIgnoreCase))
         {
             // Matched the search some other way (support in Cc, say): not for this inbox.

@@ -26,6 +26,7 @@ internal sealed class OrderCatalog(ICustomerRepository customers, IOrderReposito
             .Where(c => wanted.Contains(c.Address))
             .ToDictionary(c => c.Id, c => c.Address);
         var result = new Dictionary<string, IReadOnlyList<OrderFacts>>(StringComparer.OrdinalIgnoreCase);
+
         if (owners.Count == 0)
             return result;
 

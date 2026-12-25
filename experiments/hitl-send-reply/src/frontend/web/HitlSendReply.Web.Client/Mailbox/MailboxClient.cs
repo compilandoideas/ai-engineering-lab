@@ -33,6 +33,7 @@ public sealed class MailboxClient(HttpClient http)
     public async Task<string?> SendAsync(SendCustomerEmailRequest email, CancellationToken cancellationToken = default)
     {
         using var response = await http.PostAsJsonAsync("mailbox/emails", email, cancellationToken);
+
         if (response.IsSuccessStatusCode)
             return null;
 

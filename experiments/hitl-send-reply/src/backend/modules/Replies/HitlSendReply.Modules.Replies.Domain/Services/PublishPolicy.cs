@@ -34,6 +34,7 @@ public sealed class PublishPolicy(
         {
             var ticket = await tickets.FindAsync(request.TicketId, cancellationToken);
             var history = await HistoryAsync(request, cancellationToken);
+
             if (PublishRules.CheckDraft(request, ticket, permissions, options.AgentName, history) is { } decision)
                 return decision;
 

@@ -43,9 +43,11 @@ public static class FactChecker
         void Read(IEnumerable<string> sentences)
         {
             var carried = start;
+
             foreach (var sentence in sentences)
             {
                 var named = CheckSentence(sentence, orders, carried, rules, language, issues);
+
                 if (named.Count > 0)
                     carried = named;
             }
@@ -121,6 +123,7 @@ public static class FactChecker
         masked = Consume(masked, rules.Money, m =>
         {
             var amount = ClaimPatterns.ParseAmount(m.Groups["amount"].Value, language);
+
             if (!Amounts(scope).Contains(amount))
                 issues.Add(scope.Count == 1
                     ? $"Amount '{m.Value.Trim()}' has no source in the order record (total is {scope[0].Total.ToString("0.00", CultureInfo.InvariantCulture)} {scope[0].Currency})."
@@ -154,6 +157,7 @@ public static class FactChecker
             masked = Consume(masked, pattern, m =>
             {
                 var negated = rules.NegationBefore.IsMatch(current[..m.Index]);
+
                 if (!scope.Any(order => StatusClaimHolds(status, negated, order.Status)))
                     issues.Add($"Status claim '{(negated ? "not " : "")}{m.Value.Trim()}' contradicts the record ({Statuses(scope)}).");
             });
@@ -179,6 +183,7 @@ public static class FactChecker
             .SelectMany(name => ClaimPatterns.Product(name).Matches(text))
             .Select(m => (Start: m.Index, End: m.Index + m.Length))
             .ToList();
+
         if (spans.Count == 0)
             return;
 
@@ -195,12 +200,14 @@ public static class FactChecker
 
         // The same text with the products blanked, each character in its place.
         var blank = text.ToCharArray();
+
         foreach (var (start, end) in spans)
         {
             Array.Fill(blank, ' ', start, end - start);
         }
 
         var withoutProducts = new string(blank);
+
         foreach (var (pattern, _) in rules.Statuses)
         {
             foreach (Match m in pattern.Matches(withoutProducts))
@@ -244,6 +251,7 @@ public static class FactChecker
     private static void CheckProduct(Match m, string name, IReadOnlyList<Order> scope, List<string> issues)
     {
         var lines = scope.SelectMany(o => o.Lines).Where(l => string.Equals(l.Name, name, StringComparison.OrdinalIgnoreCase)).ToList();
+
         if (lines.Count == 0)
         {
             issues.Add($"Product '{name}' is not in {(scope.Count == 1 ? $"order #{scope[0].Id}" : "the orders the reply names")}.");
@@ -255,6 +263,7 @@ public static class FactChecker
 
         // A quantity that cannot be read (too long, digits of another script) is not a match: it escalates.
         var raw = m.Groups["qty"].Value;
+
         if (!int.TryParse(raw, NumberStyles.None, CultureInfo.InvariantCulture, out var quantity) || lines.All(l => l.Quantity != quantity))
             issues.Add($"Quantity {raw} of '{name}' does not match the order record ({string.Join(", ", lines.Select(l => l.Quantity).Distinct())}).");
     }

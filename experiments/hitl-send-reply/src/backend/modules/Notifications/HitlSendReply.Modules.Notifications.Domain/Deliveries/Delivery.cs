@@ -107,6 +107,7 @@ public sealed class Delivery : AggregateRoot<Guid>
 
         Attempts++;
         LastError = error;
+
         if (Attempts >= MaxAttempts)
         {
             Status = DeliveryStatus.Failed;

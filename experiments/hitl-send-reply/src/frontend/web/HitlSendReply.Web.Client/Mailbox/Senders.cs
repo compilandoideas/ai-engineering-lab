@@ -15,12 +15,14 @@ public static class Senders
     public static string DisplayName(string address)
     {
         var at = address.IndexOf('@');
+
         if (at <= 0)
             return address;
 
         var local = address[..at];
         var domain = address[(at + 1)..].Split('.')[0];
         var words = local.Split(['.', '_', '-'], StringSplitOptions.RemoveEmptyEntries);
+
         if (words.Length == 1 && Generic.Contains(local.ToLowerInvariant()))
             words = [domain, local];
 
@@ -37,6 +39,7 @@ public static class Senders
     {
         var culture = CultureInfo.GetCultureInfo(language == "es" ? "es-CL" : "en-US");
         var local = at.ToLocalTime();
+
         if (local.Date == DateTime.Today)
             return local.ToString(language == "es" ? "HH:mm" : "h:mm tt", culture);
 
@@ -58,6 +61,7 @@ public static class Senders
         unchecked
         {
             var hash = 23;
+
             foreach (var c in value)
             {
                 hash = (hash * 31) + c;

@@ -48,6 +48,7 @@ public sealed class DeliveryReportTests(RepliesDatabase database) : IClassFixtur
     private async Task<SentReply> SentWhenAsync(string runId, Func<SentReply, bool> done)
     {
         var sent = Assert.Single((await Runs.FindAsync(runId))!.Sent);
+
         for (var i = 0; i < 100 && !done(sent); i++)
         {
             await Task.Delay(100);

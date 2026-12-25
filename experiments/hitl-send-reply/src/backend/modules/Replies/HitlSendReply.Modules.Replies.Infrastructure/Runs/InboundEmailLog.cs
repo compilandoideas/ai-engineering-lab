@@ -20,6 +20,7 @@ internal sealed class InboundEmailLog(IDbContextFactory<RepliesDbContext> contex
         await using var db = await contexts.CreateDbContextAsync(cancellationToken);
         var claim = new InboundEmailRow { EmailId = emailId };
         db.InboundEmails.Add(claim);
+
         try
         {
             await db.SaveChangesAsync(cancellationToken);
@@ -30,6 +31,7 @@ internal sealed class InboundEmailLog(IDbContextFactory<RepliesDbContext> contex
         }
 
         InboundEmailResult result;
+
         try
         {
             result = await register();

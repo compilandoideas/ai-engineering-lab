@@ -49,6 +49,7 @@ public sealed class NewCustomerTests(NewCustomerTests.ApiFactory factory) : ICla
         for (var i = 0; i < 200; i++)
         {
             var tickets = await _http.GetFromJsonAsync<List<TicketDto>>($"/api/tickets?lang={lang}");
+
             if (tickets!.SingleOrDefault(t => t.CustomerAddress == address) is { } ticket)
                 return ticket;
 
@@ -67,6 +68,7 @@ public sealed class NewCustomerTests(NewCustomerTests.ApiFactory factory) : ICla
         Assert.Equal(InboundEmailStatus.Started, result.Status);
 
         RunDto? run = null;
+
         for (var i = 0; i < 200 && run?.Status is null or RunStatus.Starting; i++)
         {
             run = await _http.GetFromJsonAsync<RunDto>($"/api/runs/{result.RunId}");

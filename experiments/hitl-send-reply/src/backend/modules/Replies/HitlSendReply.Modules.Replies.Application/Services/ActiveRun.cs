@@ -32,6 +32,7 @@ public sealed class ActiveRun(RunSession session)
         Started = Task.Run(async () =>
         {
             await Gate.WaitAsync();
+
             try
             {
                 try

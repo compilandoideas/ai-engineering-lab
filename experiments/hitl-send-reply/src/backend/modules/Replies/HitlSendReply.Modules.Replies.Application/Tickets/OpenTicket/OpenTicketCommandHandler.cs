@@ -19,6 +19,7 @@ internal sealed class OpenTicketCommandHandler(ITicketDirectory directory) : ICo
     public async Task<Result<string>> Handle(OpenTicketCommand command, CancellationToken cancellationToken)
     {
         var address = command.CustomerAddress.Trim();
+
         if (address.Length == 0)
             return Result.Failure<string>(TicketErrors.AddressRequired);
 
@@ -27,6 +28,7 @@ internal sealed class OpenTicketCommandHandler(ITicketDirectory directory) : ICo
             .. await directory.ForAsync(Language.En, cancellationToken),
             .. await directory.ForAsync(Language.Es, cancellationToken),
         ];
+
         if (all.FirstOrDefault(t => string.Equals(t.CustomerAddress, address, StringComparison.OrdinalIgnoreCase)) is { } existing)
             return existing.Id;
 

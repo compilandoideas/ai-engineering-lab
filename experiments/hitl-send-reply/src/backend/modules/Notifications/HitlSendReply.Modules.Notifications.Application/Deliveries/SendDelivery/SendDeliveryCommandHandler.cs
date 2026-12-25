@@ -26,6 +26,7 @@ internal sealed class SendDeliveryCommandHandler(IDeliveryRepository deliveries,
         var recorded = sent.IsSuccess
             ? delivery.MarkDelivered(time.GetUtcNow())
             : delivery.RecordFailure(sent.Error.Description);
+
         if (recorded.IsFailure)
             return Result.Failure<DeliveryStatus>(recorded.Error);
 

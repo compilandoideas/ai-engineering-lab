@@ -33,6 +33,7 @@ public sealed class OrdersApi : WebApplicationFactory<HitlSendReply.Api.ApiMarke
     async Task IAsyncLifetime.DisposeAsync()
     {
         await base.DisposeAsync();
+
         if (new DockerFactAttribute().Skip is null)
             await _postgres.DisposeAsync();
     }

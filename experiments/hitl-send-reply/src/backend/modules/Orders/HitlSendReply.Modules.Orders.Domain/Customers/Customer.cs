@@ -36,6 +36,7 @@ public sealed class Customer : AggregateRoot<Guid>
             return Result.Failure<Customer>(CustomerErrors.AddressRequired);
 
         var code = string.IsNullOrWhiteSpace(language) ? DefaultLanguage : language.Trim().ToLowerInvariant();
+
         if (!Languages.Contains(code))
             return Result.Failure<Customer>(CustomerErrors.UnknownLanguage(code));
 

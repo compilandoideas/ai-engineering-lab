@@ -19,6 +19,7 @@ internal sealed class MarkDeliveryCommandHandler(IRunRepository runs, IActiveRun
             return await RecordAsync(command, cancellationToken);
 
         await running.Gate.WaitAsync(cancellationToken);
+
         try
         {
             return await RecordAsync(command, cancellationToken);
@@ -35,6 +36,7 @@ internal sealed class MarkDeliveryCommandHandler(IRunRepository runs, IActiveRun
             return Result.Failure(RunErrors.NotFound(command.RunId));
 
         var recorded = run.RecordDelivery(command.TicketId, command.TextHash, command.Delivered, command.Error);
+
         if (recorded.IsFailure)
             return recorded;
 

@@ -107,10 +107,12 @@ public sealed class SupportRunner(
         while (run.ApprovalRounds < maxApprovalRounds)
         {
             var pending = response.Messages.SelectMany(m => m.Contents).OfType<ToolApprovalRequestContent>().ToList();
+
             if (pending.Count == 0)
                 break;
 
             run.ApprovalRounds++;
+
             foreach (var request in pending)
             {
                 if (await ResolveWithoutHumanAsync(request, cancellationToken) is { } answer)

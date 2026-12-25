@@ -72,6 +72,7 @@ public sealed class Order : AggregateRoot<Guid>
             EstimatedDelivery = estimatedDelivery,
             CreatedAt = createdAt,
         };
+
         foreach (var (line, position) in lines.Select((line, position) => (line, position)))
         {
             line.PlaceAt(position);

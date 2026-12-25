@@ -173,6 +173,7 @@ public class InboundEmailTests
         var response = await http.PostAsJsonAsync("/api/inbound-emails", Email("li.wang@example.com"));
         var result = await response.Content.ReadFromJsonAsync<InboundEmailResult>();
         RunDto? run = null;
+
         for (var i = 0; i < 50 && run?.Status is null or RunStatus.Starting; i++)
         {
             run = await http.GetFromJsonAsync<RunDto>($"/api/runs/{result!.RunId}");

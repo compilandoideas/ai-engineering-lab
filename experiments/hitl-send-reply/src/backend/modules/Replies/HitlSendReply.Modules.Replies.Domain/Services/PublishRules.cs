@@ -27,6 +27,7 @@ public static class PublishRules
             return PolicyDecision.Block(PolicyStage.Facts, "Empty reply.");
 
         var facts = FactChecker.Check(request.Text, ticket!.Orders, ticket.Language);
+
         if (!facts.Verified)
             return PolicyDecision.Human(PolicyStage.Facts, string.Join(" ", facts.Issues));
 

@@ -13,9 +13,11 @@ internal sealed class DomainEventDispatcher(IServiceProvider services) : IDomain
     {
         var events = source.DomainEvents;
         source.ClearDomainEvents();
+
         foreach (var domainEvent in events)
         {
             var handlerType = typeof(IDomainEventHandler<>).MakeGenericType(domainEvent.GetType());
+
             foreach (var handler in services.GetServices(handlerType).Cast<IDomainEventHandler>())
             {
                 await handler.Handle(domainEvent, cancellationToken);

@@ -31,6 +31,7 @@ public sealed class InMemoryCustomerRepository(IServiceScopeFactory? scopes = nu
     public async Task AddAsync(Customer customer, CancellationToken cancellationToken = default)
     {
         _customers[customer.Id] = customer;
+
         if (scopes is null)
             return;
 
