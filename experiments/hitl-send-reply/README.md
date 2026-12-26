@@ -116,6 +116,7 @@ The agent reads those orders and every fact in its reply is checked against them
 | [adr/](docs/adr/README.md) | the 19 design decisions, one per file |
 | [evaluation/judge.md](docs/evaluation/judge.md) | how the judge was measured, the blind set, the detection layers |
 | [guides/run.md](docs/guides/run.md) | run it on macOS, Linux or Windows, with or without a model key |
+| [guides/troubleshooting.md](docs/guides/troubleshooting.md) | what to do when something goes wrong: emails with errors, no reply, old test data |
 | [limits.md](docs/limits.md) | what it does not do, and the next step |
 
 ## Where to start reading the code
@@ -131,6 +132,9 @@ The agent reads those orders and every fact in its reply is checked against them
 ## Folders
 
 ```
+global.json                 the .NET SDK to build with (10.0, any later feature band)
+Directory.Build.props       net10.0, C# 14, nullable, warnings as errors: for every project
+Directory.Packages.props    every package version, set once
 src/         backend: common (what every module shares) and modules/Replies, modules/Orders and modules/Notifications (each Domain,
              Application, Infrastructure, Presentation, IntegrationEvents); shared (Contracts); frontend: api/ (the host), web/ (Web server + client; mobile or other apps would sit beside it);
              external: the outside world, not the product (Inbox: the email provider; Customer: the customer's mail)
@@ -141,5 +145,5 @@ tests/       flat, one project per module and kind (as in dotnet/eShop): HitlSen
              HitlSendReply.ArchitectureTests (rules between projects), HitlSendReply.Inbox.IntegrationTests (mailbox and polling),
              HitlSendReply.Web.UnitTests (screens),
              e2e/ (browser smoke), last-run.txt
-docs/        architecture, ADRs, evaluation (with runs/: real-model runs and judge studies), guides, limits, images
+docs/        architecture, ADRs, evaluation (with runs/: real-model runs and judge studies), guides (run it, when something goes wrong), limits, images
 ```
