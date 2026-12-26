@@ -26,7 +26,8 @@ public static class Senders
         if (words.Length == 1 && Generic.Contains(local.ToLowerInvariant()))
             words = [domain, local];
 
-        return string.Join(' ', words.Select(Title));
+        // An address with nothing usable before the @ (".@example.com") is shown as it is.
+        return words.Length == 0 ? address : string.Join(' ', words.Select(Title));
     }
 
     public static string Initial(string address) => DisplayName(address) is { Length: > 0 } name ? name[..1].ToUpperInvariant() : "?";

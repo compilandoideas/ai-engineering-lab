@@ -11,6 +11,7 @@ public sealed class SendersTests
     [InlineData("li.wang@example.com", "Li Wang")]
     [InlineData("billing@northwind.example", "Northwind Billing")]
     [InlineData("chat-session-88", "chat-session-88")]
+    [InlineData(".@example.com", ".@example.com")]
     public void A_sender_is_shown_by_a_name_from_the_address(string address, string name)
     {
         Assert.Equal(name, Senders.DisplayName(address));

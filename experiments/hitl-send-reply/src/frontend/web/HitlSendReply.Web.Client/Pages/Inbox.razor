@@ -214,7 +214,7 @@
     private string NameOf(string address) =>
         _names.TryGetValue(address, out var name) && !string.IsNullOrWhiteSpace(name) ? name : Senders.DisplayName(address);
 
-    private string InitialOf(string address) => NameOf(address)[..1].ToUpperInvariant();
+    private string InitialOf(string address) => NameOf(address) is { Length: > 0 } name ? name[..1].ToUpperInvariant() : "?";
 
     // A new category in the URL reloads the list; opening another email does not.
     protected override async Task OnParametersSetAsync()
