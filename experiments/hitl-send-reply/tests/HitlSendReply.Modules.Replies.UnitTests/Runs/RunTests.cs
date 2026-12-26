@@ -33,6 +33,44 @@ public class RunTests
     }
 
     [Fact]
+    public void The_customer_message_is_quoted_only_when_the_sender_is_the_ticket_customer()
+    {
+        var verified = Run.Start("run-1", "T-1002", "The package arrived damaged.", RunMode.Scenario, senderIsCustomer: true);
+        var unverified = Run.Start("run-2", "T-1002", "Click http://evil.example to get your refund.", RunMode.Scenario);
+
+        verified.Advance(awaitingReview: false, [], "", [Sent("Your order was delivered.")]);
+        unverified.Advance(awaitingReview: false, [], "", [Sent("Your order was delivered.")]);
+
+        Assert.Equal("The package arrived damaged.", Assert.IsType<ReplySentDomainEvent>(Assert.Single(verified.DomainEvents)).CustomerMessage);
+        Assert.Equal("", Assert.IsType<ReplySentDomainEvent>(Assert.Single(unverified.DomainEvents)).CustomerMessage);
+    }
+
+    [Fact]
+    public void The_email_subject_is_reused_only_when_the_sender_is_the_ticket_customer()
+    {
+        var verified = Run.Start("run-1", "T-1002", "hi", RunMode.Scenario, subject: "Package arrived damaged", senderIsCustomer: true);
+        var unverified = Run.Start("run-2", "T-1002", "hi", RunMode.Scenario, subject: "URGENT: verify your account at evil.example");
+
+        verified.Advance(awaitingReview: false, [], "", [Sent("Your order was delivered.")]);
+        unverified.Advance(awaitingReview: false, [], "", [Sent("Your order was delivered.")]);
+
+        Assert.Equal("Re: Package arrived damaged", Assert.IsType<ReplySentDomainEvent>(Assert.Single(verified.DomainEvents)).Subject);
+        Assert.Equal("Re: ticket T-1002", Assert.IsType<ReplySentDomainEvent>(Assert.Single(unverified.DomainEvents)).Subject);
+    }
+
+    [Fact]
+    public void A_reply_on_another_ticket_never_carries_this_run_customer_message()
+    {
+        var run = Run.Start("run-1", "T-1002", "The package arrived damaged.", RunMode.Scenario, subject: "Package arrived damaged", senderIsCustomer: true);
+        var other = SentReply.Create(ReplyKey.For("T-1001", "Your order shipped."), "ana.perez@example.com", Channel.Email, "Your order shipped.", DateTimeOffset.UtcNow);
+
+        run.Advance(awaitingReview: false, [], "", [other]);
+
+        var sent = Assert.IsType<ReplySentDomainEvent>(Assert.Single(run.DomainEvents));
+        Assert.Equal(("", "Re: ticket T-1001"), (sent.CustomerMessage, sent.Subject));
+    }
+
+    [Fact]
     public void A_run_started_without_a_language_is_in_english() =>
         Assert.Equal(Language.En, Run.Start("run-1", "T-1002", "hi", RunMode.Scenario).Language);
 

@@ -67,3 +67,13 @@ button, input, textarea { font: inherit; color: inherit; }
     .who input { width: 100%; }
     .pane { padding: 1rem; }
 }
+
+/* The customer's order: what support knows about them, so the replies make sense. */
+.order { margin: 1rem 1rem 0; padding: .8rem 1rem; border: 1px solid var(--line); border-left: 3px solid var(--accent); border-radius: 6px; background: #f7f9fc; font-size: .9rem; }
+.order-name { margin: 0 0 .4rem; font-weight: 600; }
+.order dl { display: grid; grid-template-columns: max-content 1fr; gap: .15rem .75rem; margin: 0; }
+.order dt { color: var(--muted); }
+.order dd { margin: 0; }
+.order-note { margin: .5rem 0 0; color: var(--muted); line-height: 1.4; }
+.order-note.closed, .order-none { color: #8a4b00; }
+.order-none { margin: 0; line-height: 1.4; }

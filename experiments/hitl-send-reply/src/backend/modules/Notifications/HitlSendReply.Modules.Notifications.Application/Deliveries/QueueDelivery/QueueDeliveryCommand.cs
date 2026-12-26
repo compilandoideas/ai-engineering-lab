@@ -10,5 +10,6 @@ public sealed record QueueDeliveryCommand(
     string Recipient,
     string Subject,
     string Body,
-    string? Language)
+    string? Language,
+    string? CustomerMessage = null)
     : ICommand<Guid>;

@@ -20,11 +20,21 @@ public sealed class Run : AggregateRoot<string>
 
     public string CustomerMessage { get; private set; } = "";
 
+    /// <summary>
+    /// Whether the email that started the run came from the ticket's own address. Only then is the
+    /// message quoted under the reply: an email matched by a ticket id in its subject can come from
+    /// anyone, and its text must not reach the customer under the support letterhead.
+    /// </summary>
+    public bool SenderIsCustomer { get; private set; }
+
     /// <summary>The subject of the email that started the run; empty when no email did.</summary>
     public string Subject { get; private set; } = "";
 
-    /// <summary>The subject of the replies: "Re: " and the email's subject, or the ticket when there is none.</summary>
-    public string ReplySubject => Subject.Length > 0 ? $"Re: {Subject}" : $"Re: ticket {TicketId}";
+    /// <summary>
+    /// The subject of the replies: "Re: " and the email's subject when the ticket's customer wrote it,
+    /// or the ticket otherwise. Like the quote, a subject typed by anyone else does not reach the customer.
+    /// </summary>
+    public string ReplySubject => SenderIsCustomer && Subject.Length > 0 ? $"Re: {Subject}" : $"Re: ticket {TicketId}";
 
     /// <summary>Whether a real model drafts (Live) or a designed case plays the agent (Scenario).</summary>
     public RunMode Mode { get; private set; }
@@ -56,7 +66,8 @@ public sealed class Run : AggregateRoot<string>
         RunMode mode,
         int? scenario = null,
         string? subject = null,
-        Language language = Language.En)
+        Language language = Language.En,
+        bool senderIsCustomer = false)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(id);
         ArgumentException.ThrowIfNullOrWhiteSpace(ticketId);
@@ -70,8 +81,16 @@ public sealed class Run : AggregateRoot<string>
             Mode = mode,
             Scenario = scenario,
             Language = language,
+            SenderIsCustomer = senderIsCustomer,
         };
     }
+
+    // The quote goes only to the customer who wrote it: a verified sender, and a reply on this run's ticket.
+    private string SubjectFor(SentReply reply) =>
+        reply.Key.TicketId == TicketId ? ReplySubject : $"Re: ticket {reply.Key.TicketId}";
+
+    private string QuoteFor(SentReply reply) =>
+        SenderIsCustomer && reply.Key.TicketId == TicketId ? CustomerMessage : "";
 
     public void Fail(string error)
     {
@@ -90,9 +109,10 @@ public sealed class Run : AggregateRoot<string>
                 reply.Key.TextHash,
                 reply.Recipient,
                 reply.Channel.ToString(),
-                ReplySubject,
+                SubjectFor(reply),
                 reply.Text,
-                Language));
+                Language,
+                QuoteFor(reply)));
         }
 
         Status = awaitingReview ? RunStatus.AwaitingReview : RunStatus.Completed;

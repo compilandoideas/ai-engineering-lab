@@ -16,7 +16,9 @@ customer message ──► Agent (LLM) ──► send_reply(ticketId, text)
                               any earlier rejection on ticket? ── yes ─► HUMAN
                            4. every date / amount / order id / status
                               in the text matches the record ── no ─► HUMAN
-                           5. LLM judge: commitment, fault, legal,
+                           5. promises a person's follow-up
+                              ("a teammate will review…")  ── yes ─► HUMAN
+                           6. LLM judge: commitment, fault, legal,
                               ambiguity, unsure, error, timeout ──► HUMAN
                            all pass ─────────────────────────────► AUTO-SEND
                                          │
@@ -102,7 +104,7 @@ judge output can turn a failed deterministic check into auto-send; dataset sanit
 The scenarios also play the agent in the inbox when no model key is set: the ticket an email
 matches picks its scenario.
 
-Evidence: [`tests/last-run.txt`](../../tests/last-run.txt) (295 passed) and the screenshots in
+Evidence: [`tests/last-run.txt`](../../tests/last-run.txt) (305 passed) and the screenshots in
 [`docs/images/`](../images/), saved by `tests/e2e/smoke.mjs`, which takes them on the demo inbox, then
 sends emails of its own from the customer's mail in a real browser, approves one reply, edits another and rejects a third (its rewrite waits for a person)
 (opened with the e key).

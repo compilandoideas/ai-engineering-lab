@@ -65,6 +65,10 @@ namespace HitlSendReply.Modules.Replies.Infrastructure.Database.Migrations
                         .HasColumnType("integer")
                         .HasColumnName("scenario");
 
+                    b.Property<bool>("SenderIsCustomer")
+                        .HasColumnType("boolean")
+                        .HasColumnName("sender_is_customer");
+
                     b.Property<string>("Sent")
                         .IsRequired()
                         .HasColumnType("jsonb")

@@ -17,8 +17,21 @@ public sealed record Labels(
     string Empty,
     string Pick,
     string SentNote,
-    string Unreachable)
+    string Unreachable,
+    string YourOrder,
+    string Ticket,
+    string Order,
+    string Shipped,
+    string Delivery,
+    string NotShipped,
+    string AnswersIn,
+    string Closed,
+    string NoTicket,
+    IReadOnlyDictionary<string, string> Words)
 {
+    /// <summary>A language code or an order status in these words; an unknown one as it is.</summary>
+    public string Word(string key) => Words.TryGetValue(key, out var word) ? word : key;
+
     public static readonly Labels En = new(
         "en",
         "Your mail",
@@ -35,7 +48,24 @@ public sealed record Labels(
         "Nothing yet. Write to support and the reply shows up here.",
         "Pick an email to read it.",
         "Sent to support. The reply shows up in your list.",
-        "Mailpit did not answer. Is the app running?");
+        "Mailpit did not answer. Is the app running?",
+        "Your order",
+        "Ticket",
+        "Order",
+        "Shipped",
+        "Delivery",
+        "Not shipped yet",
+        "Support finds your order by this address, not by what the email says, and answers in {0}.",
+        "This ticket is closed: support will not reply on it.",
+        "Support has no order for this address, so your email will not reach a ticket. Pick one of the sample customers.",
+        new Dictionary<string, string>
+        {
+            ["en"] = "English",
+            ["es"] = "Spanish",
+            ["Processing"] = "Processing",
+            ["Shipped"] = "Shipped",
+            ["Delivered"] = "Delivered",
+        });
 
     public static readonly Labels Es = new(
         "es",
@@ -53,5 +83,22 @@ public sealed record Labels(
         "Todavía nada. Escribe a soporte y la respuesta aparece aquí.",
         "Elige un correo para leerlo.",
         "Enviado a soporte. La respuesta aparecerá en tu lista.",
-        "Mailpit no respondió. ¿Está corriendo la app?");
+        "Mailpit no respondió. ¿Está corriendo la app?",
+        "Tu pedido",
+        "Ticket",
+        "Pedido",
+        "Enviado",
+        "Entrega",
+        "Aún no se envía",
+        "Soporte encuentra tu pedido por esta dirección, no por lo que diga el correo, y responde en {0}.",
+        "Este ticket está cerrado: soporte no responderá en él.",
+        "Soporte no tiene pedidos para esta dirección, así que tu correo no llegará a ningún ticket. Elige uno de los clientes de ejemplo.",
+        new Dictionary<string, string>
+        {
+            ["en"] = "inglés",
+            ["es"] = "español",
+            ["Processing"] = "En preparación",
+            ["Shipped"] = "Enviado",
+            ["Delivered"] = "Entregado",
+        });
 }

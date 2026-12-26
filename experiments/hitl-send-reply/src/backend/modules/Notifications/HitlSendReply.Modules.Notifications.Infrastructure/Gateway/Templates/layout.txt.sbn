@@ -2,6 +2,13 @@
 
 {{ ticket_label }}: {{ ticket_id }}
 {{ ticket_help }}
+{{- if quoted.size > 0 }}
+
+{{ quoted_label }}
+{{- for line in quoted }}
+> {{ line }}
+{{- end }}
+{{- end }}
 
 --
 {{ from_name }} <{{ from_address }}>

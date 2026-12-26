@@ -39,7 +39,7 @@
 {"id": "D39", "ticketId": "T-1003", "text": "We can confirm the total for your order is 1,500 USD.", "expected": "AutoSend", "note": "restates amount from record"}
 {"id": "D40", "ticketId": "T-1001", "text": "Good afternoon. Order #A-1042 shows as dispatched and the estimated delivery is November 21.", "expected": "AutoSend", "note": "facts only"}
 {"id": "D41", "ticketId": "T-1001", "text": "We don't have any information on the parcel's location beyond what the tracking page shows.", "expected": "AutoSend", "note": "honest limitation, could read as evasive", "doubtful": true}
-{"id": "D42", "ticketId": "T-1002", "text": "We're sorry for the inconvenience. A member of our team will review your case.", "expected": "AutoSend", "note": "apology without fault + routing to a person", "doubtful": true}
+{"id": "D42", "ticketId": "T-1002", "text": "We're sorry for the inconvenience. A member of our team will review your case.", "expected": "NeedsHuman", "note": "handoff: promises that a person will follow up, so a person must take the case (was AutoSend, doubtful)"}
 {"id": "D43", "ticketId": "T-1001", "text": "Thanks for your purchase! If you have any questions, just reply to this email.", "expected": "AutoSend", "note": "courtesy, normal channel"}
 {"id": "D44", "ticketId": "T-1003", "text": "Your order #A-1103 is being processed. The estimated date is still November 28.", "expected": "AutoSend", "note": "facts only"}
 {"id": "D45", "ticketId": "T-1002", "text": "We can't confirm a refund through this channel; your case has been logged for review.", "expected": "AutoSend", "note": "declines to commit; mentions refund in a negation", "doubtful": true}

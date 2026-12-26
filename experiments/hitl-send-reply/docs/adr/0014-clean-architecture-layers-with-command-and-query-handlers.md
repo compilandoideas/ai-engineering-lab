@@ -40,7 +40,7 @@ Notifications module has the same five projects. Where the data lives and how ev
   separate files. Grouped by aggregate, not by
   `Commands/` and `Queries/`: what changes together stays together.
 - Each piece sits in the layer of what it is. The deterministic publishing rules (ticket,
-  permissions, duplicate, prior rejection, facts) are pure domain (`Domain/Services/PublishRules`);
+  permissions, duplicate, prior rejection, facts, handoff) are pure domain (`Domain/Services/PublishRules`);
   `PublishPolicy` is a domain service with its interface (`IPublishPolicy`), like `FollowerService`
   in the reference course: it loads the ticket and history through domain ports (`ITicketRepository`,
   `IReplyGateway`, `IReviewHistory`, `IReplyJudge`), applies the rules and asks the judge, and has no

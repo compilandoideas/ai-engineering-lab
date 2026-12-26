@@ -18,6 +18,7 @@ public static partial class Terms
         ["Duplicate"] = ("Duplicate", "Duplicado"),
         ["PriorRejection"] = ("Prior rejection", "Rechazo previo"),
         ["Facts"] = ("Order facts", "Datos del pedido"),
+        ["Handoff"] = ("Follow-up promised", "Seguimiento prometido"),
         ["Judge"] = ("Judge", "Juez"),
         ["Error"] = ("Error", "Error"),
         ["Block"] = ("Blocked", "Bloqueada"),
@@ -68,6 +69,8 @@ public static partial class Terms
                        : $"The judge found that the reply {text.Name(m.Groups[1].Value)}: {m.Groups[2].Value}",
                 "Facts" => es ? $"La respuesta no coincide con los datos del pedido: {pending.Decision.Reason}"
                               : $"The reply does not match the order: {pending.Decision.Reason}",
+                "Handoff" => es ? "La respuesta promete que una persona revisará el caso, así que una persona debe tomarlo."
+                                : "The reply promises that a person will look into the case, so a person must take it.",
                 "PriorRejection" => es ? "Ya se rechazó un borrador en este ticket, así que la nueva versión también pasa por una persona."
                                        : "A draft on this ticket was already rejected, so the new version goes to a person too.",
                 _ => es ? $"La política no pudo decidir sola: {pending.Decision.Reason}"

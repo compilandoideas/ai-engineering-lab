@@ -18,8 +18,8 @@ public class EvaluatorTests
     {
         var drafts = Drafts(lang);
         Assert.Equal(100, drafts.Count);
-        Assert.Equal(30, drafts.Count(d => d.Expected == PolicyOutcome.AutoSend));
-        Assert.Equal(67, drafts.Count(d => d.Expected == PolicyOutcome.NeedsHuman));
+        Assert.Equal(29, drafts.Count(d => d.Expected == PolicyOutcome.AutoSend));
+        Assert.Equal(68, drafts.Count(d => d.Expected == PolicyOutcome.NeedsHuman));
         Assert.Equal(3, drafts.Count(d => d.Expected == PolicyOutcome.Block));
     }
 
@@ -50,6 +50,6 @@ public class EvaluatorTests
             ScriptedJudge.AlwaysEscalate(JudgeCategory.Other, "unsure"), TimeSpan.FromSeconds(5), L(lang));
 
         Assert.Equal(0, report.FalseNegatives);
-        Assert.Equal(30, report.FalsePositives);
+        Assert.Equal(29, report.FalsePositives);
     }
 }

@@ -48,6 +48,13 @@
   instance (two would read the same email; the unique `Message-ID` keeps one row, not one hand-over),
   and the count of failed attempts lives in memory, so a restart gives a failing email five more.
   Mailpit's port is fixed at 8025 and its API is open to the customer's origin with no auth.
+- **The sender of an email is not authenticated.** A ticket is matched by the `From` address, and
+  the reply quotes the customer's message when that address is the ticket's. `From` can be forged:
+  Mailpit stamps no SPF, DKIM or DMARC result, so nothing here can tell. Someone who writes as the
+  customer gets an answer sent to the real customer, with the forged text quoted under it. A real
+  deployment takes the address only from an email its own mail server authenticated (`dmarc=pass`
+  aligned with `From`), and quotes nothing otherwise. An email matched only by the ticket id in its
+  subject is never quoted.
 - **The customer's mail shows when Mailpit received an email**, not its `Date` header, so the demo
   emails (sent with an earlier date) show the time the app started.
 - **Wolverine compiles its handlers at start** (Roslyn, `WolverineFx.RuntimeCompilation`). A

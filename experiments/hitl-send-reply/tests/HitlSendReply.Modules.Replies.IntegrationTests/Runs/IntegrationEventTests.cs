@@ -31,7 +31,7 @@ public class IntegrationEventTests
         using var host = builder.Build();
         await host.StartAsync();
 
-        var run = Run.Start("run-1", "T-1002", "hi", RunMode.Scenario, subject: "Package arrived damaged", language: Language.Es);
+        var run = Run.Start("run-1", "T-1002", "hi", RunMode.Scenario, subject: "Package arrived damaged", senderIsCustomer: true, language: Language.Es);
         var text = "Your order shipped on November 12.";
         var key = ReplyKey.For("T-1002", text);
         run.Advance(awaitingReview: false, [], "Done.",

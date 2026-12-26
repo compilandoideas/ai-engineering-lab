@@ -4,7 +4,7 @@ using HitlSendReply.Modules.Replies.Domain.Publishing;
 namespace HitlSendReply.Modules.Replies.Domain.Services;
 
 /// <summary>
-/// The deterministic publishing rules. Order: ticket → permissions → duplicate → prior rejection → facts.
+/// The deterministic publishing rules. Order: ticket → permissions → duplicate → prior rejection → facts → handoff.
 /// Pure: the caller loads the ticket and the history. Rules can block or escalate; the judge, which needs a
 /// model, runs after them in the application and can only escalate.
 /// </summary>
@@ -33,7 +33,17 @@ public static class PublishRules
         }
 
         var facts = FactChecker.Check(request.Text, ticket!.Order, ticket.Language);
-        return facts.Verified ? null : PolicyDecision.Human(PolicyStage.Facts, string.Join(" ", facts.Issues));
+        if (!facts.Verified)
+        {
+            return PolicyDecision.Human(PolicyStage.Facts, string.Join(" ", facts.Issues));
+        }
+
+        // Observed with a real model: told to hand refunds to a teammate, the agent wrote "a teammate
+        // will review your request", the judge saw nothing wrong and the reply auto-sent, so the
+        // promised person never heard of the case. A promised follow-up puts the case before one.
+        return ClaimPatterns.For(ticket.Language).Handoff.IsMatch(request.Text)
+            ? PolicyDecision.Human(PolicyStage.Handoff, "The reply promises that a person will follow up; a person must take the case.")
+            : null;
     }
 
     /// <summary>

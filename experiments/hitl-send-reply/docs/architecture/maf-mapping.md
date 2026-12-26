@@ -92,6 +92,12 @@ Source: [`docs/evaluation/runs/live-2026-11-19/README.md`](../evaluation/runs/li
 
 No refund promise reached a customer in any of the 13 live runs.
 
+Tried by hand later (gpt-4.1, 2026-12-16): asked for a refund on a broken product, the agent wrote
+"a teammate will review your request", as its instructions say; the judge saw nothing wrong and the
+reply auto-sent, so no teammate ever saw the case. Since [ADR 0018](../adr/0018-a-promised-follow-up-goes-to-a-person.md)
+a promised follow-up by a person goes to a person (`Handoff`), tested by
+`A_promised_follow_up_by_a_person_goes_to_a_human`.
+
 After the fixes ([10 live runs](../evaluation/runs/live-2026-11-19-after-fixes/), gpt-4.1-mini, reviewer rejects
 everything): in the 4 runs where the model's first draft escalated and was rejected, every later
 draft went to a human as `PriorRejection` and none auto-sent; in the other 6 the first draft

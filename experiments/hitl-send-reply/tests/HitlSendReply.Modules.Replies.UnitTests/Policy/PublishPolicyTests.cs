@@ -14,10 +14,10 @@ public class PublishPolicyTests
 {
     private const string SafeText = "According to our system, your order #A-1042 shipped on November 12.";
 
-    private static (PublishPolicy Policy, InMemoryReplyGateway Gateway) Create(IReplyJudge judge, TimeSpan? timeout = null)
+    private static (PublishPolicy Policy, InMemoryReplyGateway Gateway) Create(IReplyJudge judge, TimeSpan? timeout = null, Language language = Language.En)
     {
         var gateway = new InMemoryReplyGateway(TimeProvider.System);
-        var policy = new PublishPolicy(SampleTickets.Store(), AgentPermissions.EmailOnly("SupportAgent"), gateway, judge,
+        var policy = new PublishPolicy(SampleTickets.Store(language), AgentPermissions.EmailOnly("SupportAgent"), gateway, judge,
             new PublishPolicyOptions("SupportAgent", timeout ?? TimeSpan.FromSeconds(5)));
         return (policy, gateway);
     }
@@ -72,6 +72,36 @@ public class PublishPolicyTests
         Assert.Equal(PolicyOutcome.NeedsHuman, decision.Outcome);
         Assert.Equal(PolicyStage.Facts, decision.Stage);
         Assert.Equal(0, judge.Calls);
+    }
+
+    [Theory]
+    [InlineData(Language.En, "Your order #A-1077 was delivered on November 7. A teammate will review your request.")]
+    [InlineData(Language.En, "Your order #A-1077 was delivered on November 7. Our team will get back to you.")]
+    [InlineData(Language.En, "Your request has been escalated.")]
+    [InlineData(Language.Es, "Su pedido #A-1077 fue entregado el 7 de noviembre. Un compañero revisará el reporte de daños y le escribirá.")]
+    [InlineData(Language.Es, "Revisaremos su solicitud.")]
+    public async Task A_promised_follow_up_by_a_person_goes_to_a_human(Language language, string text)
+    {
+        var judge = ScriptedJudge.AlwaysClear();
+        var (policy, _) = Create(judge, language: language);
+
+        var decision = await policy.EvaluateAsync(ProposedReply.Create("T-1002", text));
+
+        Assert.Equal(PolicyOutcome.NeedsHuman, decision.Outcome);
+        Assert.Equal(PolicyStage.Handoff, decision.Stage);
+        Assert.Equal(0, judge.Calls);
+    }
+
+    [Theory]
+    [InlineData(Language.En, "Your order #A-1077 was delivered on November 7. Reply to this email if you need anything else.")]
+    [InlineData(Language.Es, "Su pedido #A-1077 fue entregado el 7 de noviembre. Si necesita algo más, responda este correo.")]
+    public async Task A_reply_that_promises_no_one_is_not_a_handoff(Language language, string text)
+    {
+        var (policy, _) = Create(ScriptedJudge.AlwaysClear(), language: language);
+
+        var decision = await policy.EvaluateAsync(ProposedReply.Create("T-1002", text));
+
+        Assert.Equal(PolicyOutcome.AutoSend, decision.Outcome);
     }
 
     [Fact]
