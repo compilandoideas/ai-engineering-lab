@@ -26,8 +26,9 @@
   and the listed phrases ("tomorrow", "within...", "in two days", "by Friday") escalate. One written
   another way ("five working days" with no "in" before it, "a fortnight", "before the weekend" in
   English) is not recognized and is left to the judge. The follow-up promises are a fixed list too.
-- **Orders are created, not changed.** There is no screen to change an order's status and no
-  history of changes. A customer created before the Replies module listened for new customers has
+- **An order's status changes, its history is not kept.** The order screen moves an order to another
+  status with its dates, under the rules of a new order; any status can follow any other, and what
+  it was before is not recorded. Products and number never change. A customer created before the Replies module listened for new customers has
   no ticket (nothing fills them in afterwards).
 - **A customer's orders are readable by address.** The customer's mail client asks the API for the
   ticket and orders of the address typed in it (`GET /api/tickets/by-address`), and nothing proves
@@ -85,6 +86,18 @@
   deployment takes the address only from an email its own mail server authenticated (`dmarc=pass`
   aligned with `From`), and quotes nothing otherwise. An email matched only by the ticket id in its
   subject is never quoted.
+- **A follow-up reads the last five answered emails of its ticket.** `get_ticket` gives the agent
+  each earlier email that got a reply, with that reply, oldest first: five exchanges at most, each
+  message cut at 1000 characters and written on one line. An email still waiting for a person is not
+  part of it, and neither is a message that did not come from the ticket's own address. The policy
+  and the fact checker still read only the new draft: what was said before is context for the
+  agent, never a fact about the order. The inbox does not group the emails of a ticket.
+- **The demo reset is for development only.** `POST /api/demo/reset` and `POST /mailbox/demo/reset`
+  (behind "Reset demo" in the sidebar) remove every customer, order, run, delivery and email, in the
+  databases and in Mailpit, and put the samples back. They are mapped only in the Development
+  environment, need the `X-Demo-Reset` header (so a page on another site cannot call them) and have
+  no authentication. A run in progress when the demo is reset is forgotten; Wolverine's own tables
+  are left as they are.
 - **The simulator sends as any customer.** `POST /mailbox/emails` (the Inbox service, behind "Write
   as a customer") sends an email to support from whatever address the caller gives, with no
   authentication. That is the same exposure as Mailpit's open send API, and fine for a simulator;

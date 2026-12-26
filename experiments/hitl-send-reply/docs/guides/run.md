@@ -91,6 +91,25 @@ complains by email. Nothing in it needs the customer's mail (`:5110`).
    the policy decides: `Sent` when the reply went out by itself, or waiting for review, in which
    case you approve, edit or reject it in the inbox. Each row of the list opens the email there.
 
+6. **Go on with the same customer.** Open the order (**Orders**, or the link under the customer) and
+   use **Change status**: pick `Delivered`, give the shipping and delivery dates and **Save**. The
+   next reply is checked against the new status.
+
+   ![Changing the status of an order](../images/orders-change-status-1440-light.png)
+
+7. Back in **Write as a customer**, the row **Start from** has four emails ready to send, one per
+   kind of case: *Where is my order?* (answered from the record), *It arrived damaged*, *I want to
+   cancel* and *Change of address* (each needs a person). A click fills the subject and the message
+   in the customer's language, naming their latest order; change it if you like and **Send**.
+
+   ![Emails ready to send](../images/write-templates-1440-light.png)
+
+8. **Reply**, under an answered email in the list on the left, starts a follow-up with the same
+   subject. The agent reads what was already said on the ticket (the last five answered emails) and
+   answers the new message knowing it.
+9. **Reset demo**, at the end of the Simulator section, removes everything created while trying it
+   and brings the sample customers, orders and emails back. It asks first. Only in development.
+
 With a model key the agent answers what was asked ("how many did I order and what did each cost?")
 from `get_ticket` and `get_order`, and the reply is sent by itself only if every order number, date,
 amount, product and quantity in it matches the record. A reply that promises a person will follow

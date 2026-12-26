@@ -29,6 +29,13 @@ public sealed record SimulatorLabels(
     string TheirOrders,
     string TheirEmails,
     string NoEmails,
+    string QuickEmails,
+    string Reply,
+    string ResetDemo,
+    string ResetConfirm,
+    string ResetYes,
+    string ResetNo,
+    string ResetDone,
     string WriteHint)
 {
     public static SimulatorLabels For(string code) => code == "es" ? Es : En;
@@ -60,6 +67,13 @@ public sealed record SimulatorLabels(
         TheirOrders: "What they bought",
         TheirEmails: "Their emails to support",
         NoEmails: "This customer has not written yet.",
+        QuickEmails: "Start from",
+        Reply: "Reply",
+        ResetDemo: "Reset demo",
+        ResetConfirm: "Every customer, order and email created while trying it is removed, and the demo starts again with its sample data.",
+        ResetYes: "Reset",
+        ResetNo: "Cancel",
+        ResetDone: "Demo reset. The sample emails arrive again in a moment.",
         WriteHint: "The email goes to support as the customer's own would: the agent drafts the reply and the policy decides whether a person reviews it.");
 
     public static readonly SimulatorLabels Es = new(
@@ -87,5 +101,12 @@ public sealed record SimulatorLabels(
         TheirOrders: "Lo que compró",
         TheirEmails: "Sus correos a soporte",
         NoEmails: "Este cliente aún no ha escrito.",
+        QuickEmails: "Partir de",
+        Reply: "Responder",
+        ResetDemo: "Reiniciar demo",
+        ResetConfirm: "Se borran los clientes, pedidos y correos creados al probarla, y la demo parte de nuevo con sus datos de ejemplo.",
+        ResetYes: "Reiniciar",
+        ResetNo: "Cancelar",
+        ResetDone: "Demo reiniciada. Los correos de ejemplo vuelven a llegar en un momento.",
         WriteHint: "El correo llega a soporte como el del propio cliente: el agente redacta la respuesta y la política decide si la revisa una persona.");
 }

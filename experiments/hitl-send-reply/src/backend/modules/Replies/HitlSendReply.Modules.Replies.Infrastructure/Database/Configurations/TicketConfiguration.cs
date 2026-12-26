@@ -22,6 +22,7 @@ internal sealed class TicketConfiguration : IEntityTypeConfiguration<Ticket>
         builder.Property(t => t.Channel).HasConversion<string>().HasMaxLength(20);
         builder.Ignore(t => t.DomainEvents);
         builder.Ignore(t => t.Orders);
+        builder.Ignore(t => t.CustomerName);
         builder.HasIndex(t => t.CustomerAddress);
 
         builder.HasData(Seed().Select(t => new

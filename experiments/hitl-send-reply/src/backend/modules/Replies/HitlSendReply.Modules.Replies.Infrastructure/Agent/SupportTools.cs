@@ -11,9 +11,9 @@ namespace HitlSendReply.Modules.Replies.Infrastructure.Agent;
 /// Tools exposed to the support agent, as Microsoft Agent Framework functions. send_reply takes only ticket id and text: the recipient
 /// and channel are resolved from the ticket, so the model cannot redirect a reply.
 /// </summary>
-public sealed class SupportTools(ITicketRepository tickets, ICommandHandler<SendReplyCommand, string> sender)
+public sealed class SupportTools(ITicketRepository tickets, ICommandHandler<SendReplyCommand, string> sender, IRunRepository? runs = null)
 {
-    [Description("Read a ticket: the reply language and the orders of its customer, without their products. Use the facts verbatim; do not invent facts.")]
+    [Description("Read a ticket: the customer's name, the reply language, the orders of its customer without their products, and what was said earlier on the ticket. Use the facts verbatim; do not invent facts.")]
     public async Task<string> GetTicket([Description("Ticket id, for example T-1001")] string ticketId)
     {
         var ticket = await tickets.FindAsync(ticketId);
@@ -21,13 +21,21 @@ public sealed class SupportTools(ITicketRepository tickets, ICommandHandler<Send
         if (ticket is null)
             return $"Ticket {ticketId} not found.";
 
-        var header = $"Ticket {ticket.Id}. Reply language: {(ticket.Language == Language.Es ? "Spanish" : "English")}.";
-        return ticket.Orders.Count switch
+        var language = ticket.Language == Language.Es ? "Spanish" : "English";
+        var header = ticket.CustomerName.Length == 0
+            ? $"Ticket {ticket.Id}. Reply language: {language}."
+            : $"Ticket {ticket.Id}. Customer name: {ticket.CustomerName}. Reply language: {language}.";
+        var orders = ticket.Orders.Count switch
         {
             0 => $"{header} The customer has no orders.",
             1 => $"{header} {OrderText.Summary(ticket.Orders[0])}",
             _ => $"{header} The customer has {ticket.Orders.Count} orders, most recent first:\n{string.Join("\n", ticket.Orders.Select(OrderText.Summary))}",
         };
+
+        // What was already said on the ticket, when it has been answered before.
+        var earlier = runs is null ? "" : ConversationText.Earlier(await runs.ListForTicketAsync(ticket.Id, ticket.Language));
+
+        return earlier.Length == 0 ? orders : $"{orders}\n{earlier}";
     }
 
     [Description("Read one order of the ticket's customer with its products: quantity, name, price each and subtotal.")]

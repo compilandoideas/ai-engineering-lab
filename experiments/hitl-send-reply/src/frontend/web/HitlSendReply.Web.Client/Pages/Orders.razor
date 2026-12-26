@@ -78,6 +78,32 @@
                     <dt>@L.EstimatedDelivery</dt>
                     <dd>@(open.EstimatedDelivery is { } delivery ? Day(delivery) : L.Unknown)</dd>
                 </dl>
+                @* The order moves on: preparing, on its way, arrived. The next reply is checked against the new status. *@
+                <div class="order-change" data-testid="order-change-status">
+                    <h2 class="sim-heading">@L.ChangeStatus</h2>
+                    <div class="order-form-row">
+                        <MudSelect T="string" @bind-Value="_change.Status" Label="@L.Status" Variant="Variant.Outlined" Margin="Margin.Dense"
+                                   data-testid="order-new-status">
+                            @foreach (var status in OrderDraft.Statuses)
+                            {
+                                <MudSelectItem T="string" Value="@status">@L.StatusName(status)</MudSelectItem>
+                            }
+                        </MudSelect>
+                        @if (_change.AsksShipDate)
+                        {
+                            <MudTextField T="DateOnly?" @bind-Value="_change.ShippedOn" Label="@L.ShippedOn" InputType="InputType.Date" Format="yyyy-MM-dd"
+                                          Variant="Variant.Outlined" Margin="Margin.Dense" data-testid="order-new-shipped" />
+                        }
+                        <MudTextField T="DateOnly?" @bind-Value="_change.EstimatedDelivery" Label="@L.EstimatedDelivery" InputType="InputType.Date" Format="yyyy-MM-dd"
+                                      Variant="Variant.Outlined" Margin="Margin.Dense" data-testid="order-new-delivery" />
+                        <MudButton Variant="Variant.Filled" Color="Color.Primary" DropShadow="false" Disabled="@(_saving || !_change.DiffersFrom(open))"
+                                   OnClick="() => SaveStatusAsync(open)" data-testid="order-save-status">@L.Save</MudButton>
+                    </div>
+                    @if (_changeError is not null)
+                    {
+                        <MudAlert Severity="Severity.Error" Dense="true" data-testid="order-change-error">@_changeError</MudAlert>
+                    }
+                </div>
                 <table class="order-lines" data-testid="order-lines">
                     <thead>
                         <tr>
@@ -138,10 +164,47 @@
         await LoadOrdersAsync();
     }
 
+    // The status being picked for the open order; it starts as what the order has.
+    private OrderStatusChange _change = new();
+    private Guid? _changeFor;
+    private string? _changeError;
+    private bool _saving;
+
+    protected override void OnParametersSet() => StartChange();
+
+    private void StartChange()
+    {
+        if (Selected is not { } open || _changeFor == open.Id)
+            return;
+
+        _change = OrderStatusChange.From(open);
+        _changeFor = open.Id;
+        _changeError = null;
+    }
+
+    private async Task SaveStatusAsync(OrderDto open)
+    {
+        _saving = true;
+        _changeError = null;
+        var result = await Api.ChangeStatusAsync(open.Id, _change.ToRequest());
+        _saving = false;
+
+        if (result.Value is null)
+        {
+            _changeError = result.Error;
+            return;
+        }
+
+        Snackbar.Add(L.StatusChanged, Severity.Success);
+        _changeFor = null;
+        await LoadOrdersAsync();
+    }
+
     private async Task LoadOrdersAsync()
     {
         _orders = await Api.ListOrdersAsync(_customerId);
         _loaded = true;
+        StartChange();
     }
 
     private async Task FilterAsync(Guid? customerId)

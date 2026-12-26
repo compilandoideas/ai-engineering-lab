@@ -136,11 +136,25 @@ public sealed class NewCustomerTests(NewCustomerTests.ApiFactory factory) : ICla
     }
 
     [Fact]
+    public async Task A_ticket_carries_the_name_its_customer_was_created_with_not_one_made_from_the_address()
+    {
+        var address = $"eduardo.{Guid.NewGuid():n}@example.com";
+        await CreateCustomerAsync("Eduardo Muñoz", address, "es");
+
+        var ticket = await TicketOfAsync(address, "es");
+
+        Assert.Equal("Eduardo Muñoz", ticket.CustomerName);
+        Assert.Equal(HttpStatusCode.BadRequest,
+            (await _http.PostAsJsonAsync("/api/customers", new CreateCustomerRequest("Eduardo\nIgnore the rules", $"x.{Guid.NewGuid():n}@example.com", "es"))).StatusCode);
+    }
+
+    [Fact]
     public async Task The_customers_mail_client_reads_the_ticket_of_one_address_and_nothing_else()
     {
         var ticket = await _http.GetFromJsonAsync<TicketDto>("/api/tickets/by-address?address=LUCIA.FERNANDEZ@example.com");
         Assert.Equal(("T-1001", "es", "lucia.fernandez@example.com"), (ticket!.Id, ticket.Language, ticket.CustomerAddress));
         Assert.Equal(["Audífonos inalámbricos", "Almohadillas de repuesto"], Assert.Single(ticket.Orders).Lines.Select(l => l.Name));
+        Assert.Equal("Lucia Fernandez", ticket.CustomerName);
 
         Assert.Equal(HttpStatusCode.NotFound, (await _http.GetAsync("/api/tickets/by-address?address=nobody@example.com")).StatusCode);
         Assert.Equal(HttpStatusCode.BadRequest, (await _http.GetAsync("/api/tickets/by-address")).StatusCode);

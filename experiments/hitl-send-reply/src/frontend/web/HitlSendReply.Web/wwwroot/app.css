@@ -1169,3 +1169,58 @@ kbd.on-primary {
 .sim-order a:hover {
     text-decoration: underline;
 }
+
+/* The open order: changing its status, under its facts. */
+.order-change {
+    margin: 4px 0 20px;
+}
+
+.order-change .order-form-row {
+    align-items: center;
+}
+
+.order-change .mud-button-root {
+    flex: 0 0 auto;
+}
+
+/* Writing as a customer: the emails ready to send, above the subject. */
+.sim-templates {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+}
+
+.sim-templates-label {
+    color: var(--mud-palette-text-secondary);
+    font-size: .8125rem;
+}
+
+.sim-reply {
+    border: 0;
+    padding: 0;
+    background: none;
+    color: var(--mud-palette-primary);
+    font: inherit;
+    font-size: .8125rem;
+    cursor: pointer;
+}
+
+.sim-reply:hover {
+    text-decoration: underline;
+}
+
+/* The demo reset sits under the simulator links, as one more, but it is a button. */
+.side-reset {
+    width: 100%;
+    border: 0;
+    background: none;
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+}
+
+.side-reset:disabled {
+    opacity: .5;
+    cursor: default;
+}

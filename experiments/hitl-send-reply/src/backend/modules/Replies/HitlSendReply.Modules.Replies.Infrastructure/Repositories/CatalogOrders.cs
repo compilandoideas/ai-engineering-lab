@@ -8,9 +8,14 @@ internal static class CatalogOrders
 {
     public static IReadOnlyList<Order> ToOrders(this IEnumerable<OrderFacts> facts) => [.. facts.Select(ToOrder)];
 
-    /// <summary>The ticket with its customer's orders, taken from one read of several customers.</summary>
-    public static Ticket WithOrdersFrom(this Ticket ticket, IReadOnlyDictionary<string, IReadOnlyList<OrderFacts>> byAddress) =>
-        ticket.WithOrders(byAddress.TryGetValue(ticket.CustomerAddress, out var facts) ? facts.ToOrders() : []);
+    /// <summary>The ticket with its customer's name and orders, taken from one read of several customers.</summary>
+    public static Ticket WithCustomerFrom(
+        this Ticket ticket,
+        IReadOnlyDictionary<string, string> names,
+        IReadOnlyDictionary<string, IReadOnlyList<OrderFacts>> orders) =>
+        ticket.WithCustomer(
+            names.GetValueOrDefault(ticket.CustomerAddress),
+            orders.TryGetValue(ticket.CustomerAddress, out var facts) ? facts.ToOrders() : []);
 
     // A status this module does not know is a change in the catalog nobody told it about: fail loudly.
     private static Order ToOrder(OrderFacts facts) => Order.Create(

@@ -39,6 +39,9 @@ public sealed record OrderLabels(
     string NeedsProduct,
     string NeedsShipDate,
     string TicketHint,
+    string ChangeStatus,
+    string Save,
+    string StatusChanged,
     IReadOnlyDictionary<string, string> Statuses)
 {
     public static OrderLabels For(string code) => code == "es" ? Es : En;
@@ -83,6 +86,9 @@ public sealed record OrderLabels(
         NeedsProduct: "Add at least one product with a name.",
         NeedsShipDate: "A shipped or delivered order needs its shipping date.",
         TicketHint: "The agent answers this customer's emails with these orders.",
+        ChangeStatus: "Change status",
+        Save: "Save",
+        StatusChanged: "Order updated. The next reply uses the new status.",
         Statuses: new Dictionary<string, string>
         {
             ["Processing"] = "Processing",
@@ -129,6 +135,9 @@ public sealed record OrderLabels(
         NeedsProduct: "Agrega al menos un producto con nombre.",
         NeedsShipDate: "Un pedido despachado o entregado necesita su fecha de despacho.",
         TicketHint: "El agente responde los correos de este cliente con estos pedidos.",
+        ChangeStatus: "Cambiar estado",
+        Save: "Guardar",
+        StatusChanged: "Pedido actualizado. La próxima respuesta usa el estado nuevo.",
         Statuses: new Dictionary<string, string>
         {
             ["Processing"] = "En preparación",

@@ -32,6 +32,16 @@ public class SupportToolsTests
     }
 
     [Fact]
+    public async Task A_ticket_of_a_known_customer_reads_with_their_name()
+    {
+        var named = TwoOrders.WithCustomer("Camila Reyes", TwoOrders.Orders);
+
+        var text = await Tools(named).GetTicket("T-2001");
+
+        Assert.StartsWith("Ticket T-2001. Customer name: Camila Reyes. Reply language: English.", text, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public async Task A_ticket_lists_every_order_of_its_customer_without_products()
     {
         var text = await Tools(TwoOrders).GetTicket("T-2001");

@@ -41,6 +41,20 @@ internal sealed class OrderCatalog(ICustomerRepository customers, IOrderReposito
         return result;
     }
 
+    public async Task<IReadOnlyDictionary<string, string>> NamesAsync(
+        IReadOnlyCollection<string> addresses, CancellationToken cancellationToken = default)
+    {
+        var wanted = addresses.Select(a => a.Trim()).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var result = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+
+        foreach (var customer in (await customers.ListAsync(cancellationToken)).Where(c => wanted.Contains(c.Address)))
+        {
+            result[customer.Address] = customer.Name;
+        }
+
+        return result;
+    }
+
     private static OrderFacts ToFacts(Order order) => new(
         order.Number,
         order.Status.ToString(),

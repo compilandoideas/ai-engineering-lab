@@ -16,6 +16,10 @@ internal sealed class OpenTicketCommandHandler(ITicketDirectory directory) : ICo
     /// <summary>New tickets are numbered after this, apart from the sample ones (T-1001 to T-1005).</summary>
     private const int FirstNumber = 2001;
 
+    // Two customers created at once would read the same last number and take the same id: one
+    // ticket is opened at a time. One API instance is assumed, as for the runs.
+    private static readonly SemaphoreSlim OneAtATime = new(1, 1);
+
     public async Task<Result<string>> Handle(OpenTicketCommand command, CancellationToken cancellationToken)
     {
         var address = command.CustomerAddress.Trim();
@@ -23,6 +27,20 @@ internal sealed class OpenTicketCommandHandler(ITicketDirectory directory) : ICo
         if (address.Length == 0)
             return Result.Failure<string>(TicketErrors.AddressRequired);
 
+        await OneAtATime.WaitAsync(cancellationToken);
+
+        try
+        {
+            return await OpenAsync(address, command.Language, cancellationToken);
+        }
+        finally
+        {
+            OneAtATime.Release();
+        }
+    }
+
+    private async Task<Result<string>> OpenAsync(string address, string languageCode, CancellationToken cancellationToken)
+    {
         IReadOnlyList<Ticket> all =
         [
             .. await directory.ForAsync(Language.En, cancellationToken),
@@ -32,7 +50,7 @@ internal sealed class OpenTicketCommandHandler(ITicketDirectory directory) : ICo
         if (all.FirstOrDefault(t => string.Equals(t.CustomerAddress, address, StringComparison.OrdinalIgnoreCase)) is { } existing)
             return existing.Id;
 
-        var language = string.Equals(command.Language, "es", StringComparison.OrdinalIgnoreCase) ? Language.Es : Language.En;
+        var language = string.Equals(languageCode, "es", StringComparison.OrdinalIgnoreCase) ? Language.Es : Language.En;
         var ticket = Ticket.Create(NextId(all), address, Channel.Email, isClosed: false, orders: [], language);
         await directory.AddAsync(ticket, cancellationToken);
         return ticket.Id;

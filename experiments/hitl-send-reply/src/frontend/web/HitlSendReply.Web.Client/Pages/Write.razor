@@ -38,6 +38,14 @@
                             <span class="mail-subject">@email.Body</span>
                             <span class="order-status">@Text.Name(email.Status)</span>
                         </span>
+                        @if (email.Status == EmailStatus.Sent)
+                        {
+                            @* The customer follows up on an email already answered: the agent reads what was said before. *@
+                            <span class="mail-row-line">
+                                <button type="button" class="sim-reply" @onclick="() => ReplyTo(email)" @onclick:preventDefault="true"
+                                        @onclick:stopPropagation="true" data-testid="write-reply">@Sim.Reply</button>
+                            </span>
+                        }
                     </span>
                 </a>
             }
@@ -87,6 +95,14 @@
                     </dd>
                 </dl>
                 <div class="order-form">
+                    <div class="sim-templates" data-testid="write-templates">
+                        <span class="sim-templates-label">@Sim.QuickEmails</span>
+                        @foreach (var template in EmailTemplates.All)
+                        {
+                            <MudButton Variant="Variant.Outlined" Size="Size.Small" OnClick="() => Use(template, writer)"
+                                       data-testid="write-template" data-template="@template.Key">@template.Label(Text.Code)</MudButton>
+                        }
+                    </div>
                     <MudTextField @bind-Value="_subject" Label="@Sim.Subject" Variant="Variant.Outlined" Margin="Margin.Dense" Immediate="true"
                                   MaxLength="200" data-testid="write-subject" />
                     <MudTextField @bind-Value="_body" Label="@Sim.Message" Variant="Variant.Outlined" Margin="Margin.Dense" Immediate="true"
@@ -145,6 +161,17 @@
         (_emails, _error) = ([], null);
         _orders = Customer is { } id ? await Api.ListOrdersAsync(id) : [];
         await LoadEmailsAsync();
+    }
+
+    // Fills the email and leaves it to be read, changed and sent. It speaks of the customer's latest order.
+    private void Use(EmailTemplate template, CustomerDto writer) =>
+        (_subject, _body) = template.Write(writer.Language, writer.Name, _orders.FirstOrDefault()?.Number);
+
+    // A follow-up keeps the subject, as a mail client does, and leaves the message to be written.
+    private void ReplyTo(EmailRowDto email)
+    {
+        var subject = email.Subject.StartsWith("Re:", StringComparison.OrdinalIgnoreCase) ? email.Subject : $"Re: {email.Subject}";
+        _subject = subject.Length > 200 ? subject[..200] : subject;
     }
 
     private void Pick(Guid? customerId) => Navigation.NavigateTo(customerId is { } id ? $"write?customer={id}" : "write");

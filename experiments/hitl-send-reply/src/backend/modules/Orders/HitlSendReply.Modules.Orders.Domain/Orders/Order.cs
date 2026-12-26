@@ -52,15 +52,8 @@ public sealed class Order : AggregateRoot<Guid>
         if (lines.Count == 0)
             return Result.Failure<Order>(OrderErrors.NoLines);
 
-        // An order on its way, or arrived, left on a known day; one still being prepared did not leave.
-        if (status is OrderStatus.Shipped or OrderStatus.Delivered && shippedOn is null)
-            return Result.Failure<Order>(OrderErrors.ShippedWithoutDate(status));
-
-        if (status is OrderStatus.Processing && shippedOn is not null)
-            return Result.Failure<Order>(OrderErrors.ProcessingWithShipDate);
-
-        if (shippedOn is { } shipped && estimatedDelivery is { } delivery && delivery < shipped)
-            return Result.Failure<Order>(OrderErrors.DeliveryBeforeShipping);
+        if (CheckDates(status, shippedOn, estimatedDelivery) is { } problem)
+            return Result.Failure<Order>(problem);
 
         var order = new Order
         {
@@ -80,5 +73,36 @@ public sealed class Order : AggregateRoot<Guid>
         }
 
         return order;
+    }
+
+    /// <summary>
+    /// Moves the order to another status with its dates, under the same rules as a new order. The
+    /// products and the number never change.
+    /// </summary>
+    public Result ChangeStatus(OrderStatus status, DateOnly? shippedOn, DateOnly? estimatedDelivery)
+    {
+        if (CheckDates(status, shippedOn, estimatedDelivery) is { } problem)
+            return Result.Failure(problem);
+
+        Status = status;
+        ShippedOn = shippedOn;
+        EstimatedDelivery = estimatedDelivery;
+
+        return Result.Success();
+    }
+
+    // An order on its way, or arrived, left on a known day; one still being prepared did not leave.
+    private static Error? CheckDates(OrderStatus status, DateOnly? shippedOn, DateOnly? estimatedDelivery)
+    {
+        if (status is OrderStatus.Shipped or OrderStatus.Delivered && shippedOn is null)
+            return OrderErrors.ShippedWithoutDate(status);
+
+        if (status is OrderStatus.Processing && shippedOn is not null)
+            return OrderErrors.ProcessingWithShipDate;
+
+        if (shippedOn is { } shipped && estimatedDelivery is { } delivery && delivery < shipped)
+            return OrderErrors.DeliveryBeforeShipping;
+
+        return null;
     }
 }

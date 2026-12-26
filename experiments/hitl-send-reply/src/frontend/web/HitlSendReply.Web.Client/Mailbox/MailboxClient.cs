@@ -1,3 +1,4 @@
+using HitlSendReply.Contracts.Demo;
 using HitlSendReply.Contracts.Mailbox;
 using System.Net.Http.Json;
 
@@ -6,6 +7,33 @@ namespace HitlSendReply.Web.Client.Mailbox;
 /// <summary>The screen's calls to the mailbox (/mailbox/emails: the Inbox service, through the Web server), not to the Agent API.</summary>
 public sealed class MailboxClient(HttpClient http)
 {
+    /// <summary>
+    /// Back to the sample data: first what the agent keeps, then the mailbox, which sends the demo
+    /// emails again. Returns what went wrong, or null.
+    /// </summary>
+    public async Task<string?> ResetDemoAsync(CancellationToken cancellationToken = default)
+    {
+        foreach (var route in (string[])[DemoReset.ApiRoute, DemoReset.MailboxRoute])
+        {
+            using var request = new HttpRequestMessage(HttpMethod.Post, route);
+            request.Headers.Add(DemoReset.Header, DemoReset.HeaderValue);
+
+            try
+            {
+                using var response = await http.SendAsync(request, cancellationToken);
+
+                if (!response.IsSuccessStatusCode)
+                    return $"{route}: HTTP {(int)response.StatusCode}";
+            }
+            catch (HttpRequestException ex)
+            {
+                return $"{route}: {ex.Message}";
+            }
+        }
+
+        return null;
+    }
+
     public async Task<EmailPageDto> ListAsync(string? search, string? sort, bool descending, int page, int pageSize,
         MailFolder folder = MailFolder.All, CancellationToken cancellationToken = default)
     {

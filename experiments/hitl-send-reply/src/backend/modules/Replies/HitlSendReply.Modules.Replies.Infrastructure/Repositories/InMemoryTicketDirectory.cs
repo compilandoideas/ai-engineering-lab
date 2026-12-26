@@ -22,8 +22,10 @@ public sealed class InMemoryTicketDirectory(IOrderCatalog? catalog = null) : ITi
         if (catalog is null)
             return tickets;
 
-        var orders = await catalog.ForCustomersAsync([.. tickets.Select(t => t.CustomerAddress)], cancellationToken);
-        return [.. tickets.Select(t => t.WithOrdersFrom(orders))];
+        string[] addresses = [.. tickets.Select(t => t.CustomerAddress)];
+        var names = await catalog.NamesAsync(addresses, cancellationToken);
+        var orders = await catalog.ForCustomersAsync(addresses, cancellationToken);
+        return [.. tickets.Select(t => t.WithCustomerFrom(names, orders))];
     }
 
     public Task AddAsync(Ticket ticket, CancellationToken cancellationToken = default)

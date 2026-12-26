@@ -8,7 +8,9 @@
 // and its email is in Mailpit, to the ticket's address with "Re: <subject>". Last, Spanish is picked
 // and kept across a reload. Then the simulator menu: a customer and an order with two products are
 // created, and an email written as that customer is answered about that order.
-// The reply also shows up in the customer's mail.
+// The reply also shows up in the customer's mail. The order then arrives (its status is changed),
+// the customer asks again with an email ready to send and the answer says so. Last, the demo is
+// reset: what this run created is gone.
 // Usage: node tests/e2e/smoke.mjs [baseUrl] [mailpitUrl] [customerUrl]   (defaults: the AppHost's fixed ports)
 // Playwright, from the experiment folder: npm install --no-save playwright && npx playwright install chromium
 import { createRequire } from 'node:module';
@@ -329,6 +331,47 @@ if (await orderReply.waitFor({ timeout: 30000 }).then(() => true, () => false)) 
   fail('the reply to the email written in the simulator should reach the customer\'s mail');
 }
 
+// 7. The case goes on with the same customer: the order arrives (its status is changed on its
+// screen), the customer asks again with an email ready to send, and the answer says so. An answered
+// email can be followed up: its reply keeps the subject.
+await page.goto(`${baseUrl}/customers`);
+await page.locator('[data-testid="customer-row"]', { hasText: newAddress }).first().click();
+await byId('customer-order-row').locator('a').click();
+await byId('order-change-status').waitFor({ timeout: 10000 }).catch(() => fail('the open order should offer to change its status'));
+if (!(await byId('order-save-status').isDisabled())) { fail('there should be nothing to save until the status changes'); }
+await byId('order-new-status').locator('..').click();
+await page.locator('.mud-popover-open .mud-list-item', { hasText: 'Delivered' }).click();
+await field('order-new-shipped').fill('2026-12-18');
+await field('order-new-delivery').fill('2026-12-22');
+await field('order-new-delivery').press('Tab');
+await byId('order-save-status').click();
+await page.locator('[data-testid="order-status-name"]', { hasText: 'Delivered' }).waitFor({ timeout: 10000 })
+  .catch(() => fail('the order should show its new status'));
+await shot('orders-change-status-1440-light');
+
+await byId('order-customer-name').locator('a').click();
+await byId('customer-write-as').click();
+await page.locator('[data-testid="write-from"]', { hasText: newAddress }).waitFor({ timeout: 10000 });
+if (await byId('write-template').count() !== 4) { fail('writing as a customer should offer four emails ready to send'); }
+await page.locator('[data-testid="write-template"][data-template="where"]').click();
+if ((await field('write-subject').inputValue()) !== 'Where is my order?') { fail('the email ready to send should fill the subject'); }
+if (!(await area('write-body').inputValue()).includes(`#${orderNumber}`)) { fail('the email ready to send should name the customer\'s order'); }
+await shot('write-templates-1440-light');
+await byId('write-send').click();
+await page.locator('[data-testid="write-email-row"][data-subject="Where is my order?"][data-status="Sent"]').waitFor({ timeout: 90000 })
+  .catch(() => fail('the second email of the customer should be answered'));
+const secondReply = customer.locator('[data-testid="customer-row"][data-direction="reply"][data-subject="Re: Where is my order?"]');
+if (await secondReply.waitFor({ timeout: 30000 }).then(() => true, () => false)) {
+  await secondReply.click();
+  await customer.locator('[data-testid="customer-text"]', { hasText: 'was delivered on December 22' }).waitFor({ timeout: 10000 })
+    .catch(() => fail('the second reply should say the order was delivered, as its status now says'));
+} else {
+  fail('the second reply should reach the customer\'s mail');
+}
+if ((await ours('customer-name').innerText()).trim() !== 'Smoke Customer') { fail('the customer\'s mail should show the name the customer was created with'); }
+await page.locator('[data-testid="write-reply"]').first().click();
+if (!(await field('write-subject').inputValue()).startsWith('Re: ')) { fail('following up on an answered email should keep its subject'); }
+
 // The simulator on a phone: the menu folds into one icon per screen.
 await page.setViewportSize({ width: 390, height: 844 });
 await page.goto(`${baseUrl}/customers`);
@@ -338,6 +381,23 @@ await shot('customers-390-light');
 await page.locator('[data-testid="side-switch"][data-screen="write"]').click();
 await byId('write-customer').waitFor({ timeout: 10000 }).catch(() => fail('the phone menu should open "write as a customer"'));
 await shot('write-as-customer-390-light');
+
+// 8. Back to the sample data: what this run created is gone and the demo emails arrive again.
+await page.setViewportSize({ width: 1440, height: 1000 });
+await page.goto(`${baseUrl}/customers`);
+await byId('side-reset').click();
+await page.locator('.mud-message-box button', { hasText: 'Reset' }).click();
+await page.waitForURL(/\/inbox$/, { timeout: 30000 }).catch(() => fail('a demo reset should come back to the inbox'));
+await page.goto(`${baseUrl}/customers`);
+await byId('customer-row').first().waitFor({ timeout: 30000 });
+if (await page.locator('[data-testid="customer-row"]', { hasText: newAddress }).count() !== 0) { fail('a demo reset should remove the customers created'); }
+if (await byId('customer-row').count() !== 9) { fail('a demo reset should leave the nine sample customers'); }
+if (seeded) {
+  await page.goto(`${baseUrl}/inbox`);
+  await status(rowOf('Package arrived damaged'), 'reply-status', 'Pending', 120000)
+    .catch(() => fail('after a demo reset the demo emails should arrive again'));
+  if (await page.locator('[data-testid="mail-row"]').count() > 10) { fail('after a demo reset the inbox should hold only the demo emails'); }
+}
 
 await browser.close();
 console.log(process.exitCode ? 'smoke: FAILED' : `smoke: OK (screenshots in ${path.relative(process.cwd(), out)})`);

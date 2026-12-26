@@ -14,4 +14,7 @@ public interface IOrderRepository
     Task<IReadOnlyList<string>> NumbersOfAsync(Guid customerId, CancellationToken cancellationToken = default);
 
     Task AddAsync(Order order, CancellationToken cancellationToken = default);
+
+    /// <summary>Saves the status and dates of an order that already exists.</summary>
+    Task SaveStatusAsync(Order order, CancellationToken cancellationToken = default);
 }

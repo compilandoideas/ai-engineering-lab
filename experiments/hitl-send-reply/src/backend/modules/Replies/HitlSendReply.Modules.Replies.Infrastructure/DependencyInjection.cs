@@ -100,6 +100,31 @@ public static class DependencyInjection
     }
 
     /// <summary>
+    /// Back to the sample tickets with nothing said on them: runs, reviews, audit and received emails
+    /// are removed, and so are the tickets opened for customers created since. The runs this process
+    /// was driving are forgotten. For a demo only. Nothing to do without a database.
+    /// </summary>
+    public static async Task ResetRepliesDatabaseAsync(this IServiceProvider services, CancellationToken cancellationToken = default)
+    {
+        if (services.GetService<IDbContextFactory<RepliesDbContext>>() is not { } contexts)
+            return;
+
+        (services.GetService<IActiveRuns>() as InMemoryActiveRuns)?.Clear();
+
+        string[] samples = [.. SampleTickets.For(Language.En).Concat(SampleTickets.For(Language.Es)).Select(t => t.Id).Distinct()];
+        await using var db = await contexts.CreateDbContextAsync(cancellationToken);
+        await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
+        await db.SentReplies.ExecuteDeleteAsync(cancellationToken);
+        await db.Approvals.ExecuteDeleteAsync(cancellationToken);
+        await db.Rejections.ExecuteDeleteAsync(cancellationToken);
+        await db.AuditEntries.ExecuteDeleteAsync(cancellationToken);
+        await db.InboundEmails.ExecuteDeleteAsync(cancellationToken);
+        await db.Runs.ExecuteDeleteAsync(cancellationToken);
+        await db.Tickets.Where(t => !samples.Contains(t.Id)).ExecuteDeleteAsync(cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
+    }
+
+    /// <summary>
     /// Each run is isolated: one DI scope per run, so its tickets, reply gateway, ledger, audit and review
     /// history are its own (in Postgres, its rows carry its run id), and the publishing handlers resolve
     /// them like any other use case. A store registered before (Postgres) wins over the in-memory one.

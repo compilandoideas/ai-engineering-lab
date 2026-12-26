@@ -1,3 +1,4 @@
+using HitlSendReply.Contracts.Demo;
 using HitlSendReply.Common.Application;
 using HitlSendReply.Common.Infrastructure;
 using HitlSendReply.Common.Presentation.Endpoints;
@@ -69,6 +70,21 @@ app.MapEndpoints();
 
 // Interactive API documentation over /openapi/v1.json, only in development: /scalar.
 if (app.Environment.IsDevelopment())
+{
     app.MapScalarApiReference();
+
+    // Back to the sample data, for a demo. Only in development, and only with its header: a custom
+    // header makes the browser ask first, and no other site is allowed to.
+    app.MapPost(DemoReset.ApiRoute, async (HttpRequest request, IServiceProvider services, CancellationToken cancellationToken) =>
+    {
+        if (request.Headers[DemoReset.Header] != DemoReset.HeaderValue)
+            return Results.BadRequest();
+
+        await services.ResetRepliesDatabaseAsync(cancellationToken);
+        await services.ResetNotificationsDatabaseAsync(cancellationToken);
+        await services.ResetOrdersDatabaseAsync(cancellationToken);
+        return Results.NoContent();
+    }).ExcludeFromDescription();
+}
 
 await app.RunAsync();

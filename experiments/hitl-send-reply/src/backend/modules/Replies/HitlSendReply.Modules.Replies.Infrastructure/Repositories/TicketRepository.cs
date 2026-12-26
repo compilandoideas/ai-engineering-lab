@@ -18,6 +18,12 @@ internal sealed class TicketRepository(IDbContextFactory<RepliesDbContext> conte
         var id = ticketId.ToUpperInvariant();
         var ticket = await db.Tickets.AsNoTracking()
             .SingleOrDefaultAsync(t => t.Language == language && t.Id.ToUpper() == id, cancellationToken);
-        return ticket?.WithOrders((await catalog.ForCustomerAsync(ticket.CustomerAddress, cancellationToken)).ToOrders());
+
+        if (ticket is null)
+            return null;
+
+        var names = await catalog.NamesAsync([ticket.CustomerAddress], cancellationToken);
+        var orders = await catalog.ForCustomerAsync(ticket.CustomerAddress, cancellationToken);
+        return ticket.WithCustomer(names.GetValueOrDefault(ticket.CustomerAddress), orders.ToOrders());
     }
 }

@@ -65,6 +65,22 @@ public sealed partial class DemoMailboxSeeder(
         }
     }
 
+    /// <summary>Sends the demo emails again, after a demo reset. Does nothing when the demo inbox is off.</summary>
+    public async Task SeedAgainAsync(CancellationToken cancellationToken)
+    {
+        if (!configuration.GetValue<bool>("Mailbox:DemoSeed"))
+            return;
+
+        try
+        {
+            await SeedAsync(cancellationToken);
+        }
+        catch (Exception ex) when (!cancellationToken.IsCancellationRequested)
+        {
+            LogSeedFailed(ex.Message);
+        }
+    }
+
     private async Task SeedAsync(CancellationToken cancellationToken)
     {
         await using (var scope = scopes.CreateAsyncScope())

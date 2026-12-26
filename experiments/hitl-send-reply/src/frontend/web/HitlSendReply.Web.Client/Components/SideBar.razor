@@ -30,6 +30,10 @@
                 <span class="flex-grow-1">@screen.Name</span>
             </a>
         }
+        <button type="button" class="side-item side-reset" disabled="@_resetting" @onclick="ResetAsync" data-testid="side-reset">
+            <MudIcon Icon="@Icons.Material.Outlined.RestartAlt" Style="font-size: 18px" />
+            <span class="flex-grow-1">@Sim.ResetDemo</span>
+        </button>
     </nav>
     @* On a phone the links above are folded away: one icon for each of the other screens. *@
     @foreach (var screen in Screens.Where(s => s.Key != Current))
@@ -67,6 +71,36 @@
 
     /// <summary>The screen shown: its link is the current one.</summary>
     [Parameter] public string Current { get; set; } = Inbox;
+
+    [Inject] private MailboxClient Mailbox { get; set; } = default!;
+
+    [Inject] private IDialogService Dialogs { get; set; } = default!;
+
+    [Inject] private ISnackbar Snackbar { get; set; } = default!;
+
+    [Inject] private NavigationManager Navigation { get; set; } = default!;
+
+    private bool _resetting;
+
+    // Asked first: it removes what the person made. Then the inbox is loaded again, as on a first visit.
+    private async Task ResetAsync()
+    {
+        if (await Dialogs.ShowMessageBoxAsync(Sim.ResetDemo, Sim.ResetConfirm, yesText: Sim.ResetYes, cancelText: Sim.ResetNo) != true)
+            return;
+
+        _resetting = true;
+        var error = await Mailbox.ResetDemoAsync();
+        _resetting = false;
+
+        if (error is not null)
+        {
+            Snackbar.Add(error, Severity.Error);
+            return;
+        }
+
+        Snackbar.Add(Sim.ResetDone, Severity.Success);
+        Navigation.NavigateTo("inbox", forceLoad: true);
+    }
 
     private SimulatorLabels Sim => SimulatorLabels.For(Text.Code);
 

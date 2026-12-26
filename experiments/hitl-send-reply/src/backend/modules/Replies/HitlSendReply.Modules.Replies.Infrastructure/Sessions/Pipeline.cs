@@ -67,7 +67,7 @@ public sealed class Pipeline
 
         var tickets = run.GetRequiredService<ITicketRepository>();
         var gate = new ReplyGate(run.GetRequiredService<ICommandHandler<EvaluateReplyCommand, PolicyDecision>>());
-        var tools = new SupportTools(tickets, run.GetRequiredService<ICommandHandler<SendReplyCommand, string>>());
+        var tools = new SupportTools(tickets, run.GetRequiredService<ICommandHandler<SendReplyCommand, string>>(), run.GetService<IRunRepository>());
         var agent = SupportAgent.Create(agentModel, tools, gate, disableApprovalResponseBinding);
         var applyVerdict = run.GetRequiredService<ICommandHandler<ApplyVerdictCommand, ApplyVerdictResponse>>();
         var runner = createResponse is null

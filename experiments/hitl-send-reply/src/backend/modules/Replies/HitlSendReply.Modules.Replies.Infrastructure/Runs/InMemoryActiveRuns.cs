@@ -12,4 +12,7 @@ public sealed class InMemoryActiveRuns : IActiveRuns
     public void Add(string runId, ActiveRun active) => _runs[runId] = active;
 
     public ActiveRun? Find(string runId) => _runs.GetValueOrDefault(runId);
+
+    /// <summary>Forgets every run: what they were doing is no longer wanted (a demo reset).</summary>
+    public void Clear() => _runs.Clear();
 }

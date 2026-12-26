@@ -93,7 +93,7 @@ Blazor WebAssembly app for the customer, Postgres
 through Aspire (one schema per module), Wolverine between the modules, MailKit, Scriban and Mailpit for the
 emails, and xUnit. Fictional data in **English and Spanish**.
 
-> Status: experiment, not production code. 457 tests pass, 2 skipped: the live judge gate, which needs a key ([last run](tests/last-run.txt)).
+> Status: experiment, not production code. 489 tests pass, 2 skipped: the live judge gate, which needs a key ([last run](tests/last-run.txt)).
 > Real-model runs and judge studies are in [`docs/evaluation/runs/`](docs/evaluation/runs/).
 
 ## Orders are not fixed
@@ -101,6 +101,8 @@ emails, and xUnit. Fictional data in **English and Spanish**.
 The sidebar of the support web has a Simulator section that sets a whole
 case up: Customers (`/customers`), Orders (`/orders`) and Write as a customer (`/write`). Create a
 customer, give them orders with products, then write to support as that customer and ask about them.
+Move the order on (shipped, delivered), write again with an email ready to send, follow up on an
+answer, and put the sample data back with Reset demo.
 The agent reads those orders and every fact in its reply is checked against them
 ([ADR 0019](docs/adr/0019-orders-are-their-own-module-read-through-a-port.md), [how to try it](docs/guides/run.md#create-an-order-and-ask-about-it)).
 

@@ -33,6 +33,7 @@ public sealed class TicketClient(HttpClient http)
 public sealed record CustomerTicket(
     string Id,
     string CustomerAddress,
+    string? CustomerName,
     bool IsClosed,
     string Language,
     IReadOnlyList<CustomerOrder> Orders);
