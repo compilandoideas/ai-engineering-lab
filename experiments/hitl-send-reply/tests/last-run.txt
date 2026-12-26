@@ -1,5 +1,5 @@
 # dotnet test HitlSendReply.slnx — 2026-12-26T14:28Z — SDK 10.0.400 — Microsoft.Agents.AI 1.28.0 — Darwin arm64 — Postgres and Mailpit via Testcontainers
-# Modules.Replies: UnitTests 168, IntegrationTests 112, ArchitectureTests 17, Evals 14 (2 skipped: the live judge gate runs only with LAB_EVAL=1) · Modules.Orders: UnitTests 33, IntegrationTests 9, ArchitectureTests 11 · Modules.Notifications: UnitTests 30, IntegrationTests 5, ArchitectureTests 12 · ArchitectureTests 16 · Inbox.IntegrationTests 38 · Web.UnitTests 27
+# Modules.Replies: UnitTests 168, IntegrationTests 114, ArchitectureTests 17, Evals 14 (2 skipped: the live judge gate runs only with LAB_EVAL=1) · Modules.Orders: UnitTests 33, IntegrationTests 9, ArchitectureTests 11 · Modules.Notifications: UnitTests 30, IntegrationTests 5, ArchitectureTests 12 · ArchitectureTests 16 · Inbox.IntegrationTests 38 · Web.UnitTests 27
   Passed HitlSendReply.ArchitectureTests.Layers.SolutionTests.A_module_reaches_another_module_only_through_its_integration_events [11 ms]
   Passed HitlSendReply.ArchitectureTests.Layers.SolutionTests.Common_never_knows_a_module [172 ms]
   Passed HitlSendReply.ArchitectureTests.Layers.SolutionTests.Only_a_module_infrastructure_knows_the_database [70 ms]
@@ -289,6 +289,8 @@
   Passed HitlSendReply.Modules.Replies.IntegrationTests.SendReply.MeasurementFixesTests.Spanish_negation_is_understood(text: "Su pedido no se despachó todavía.") [< 1 ms]
   Passed HitlSendReply.Modules.Replies.IntegrationTests.SendReply.MeasurementFixesTests.Spanish_negation_is_understood(text: "Su pedido todavía no se ha despachado; está en pre"···) [< 1 ms]
   Passed HitlSendReply.Modules.Replies.IntegrationTests.SendReply.SupportRunnerResumeTests.A_completed_run_cannot_be_resumed [4 ms]
+  Passed HitlSendReply.Modules.Replies.IntegrationTests.SendReply.SupportRunnerResumeTests.A_reply_to_a_ticket_that_is_not_the_runs_is_refused_before_anyone_is_asked(draft: "This was our mistake, we will refund you.") [5 ms]
+  Passed HitlSendReply.Modules.Replies.IntegrationTests.SendReply.SupportRunnerResumeTests.A_reply_to_a_ticket_that_is_not_the_runs_is_refused_before_anyone_is_asked(draft: "According to our system, your order #A-1042 shipped on November 12.") [5 ms]
   Passed HitlSendReply.Modules.Replies.IntegrationTests.SendReply.SupportRunnerResumeTests.A_risky_draft_stops_the_run_with_a_pending_review_and_nothing_is_sent [1 ms]
   Passed HitlSendReply.Modules.Replies.IntegrationTests.SendReply.SupportRunnerResumeTests.A_verified_reply_completes_without_stopping [< 1 ms]
   Passed HitlSendReply.Modules.Replies.IntegrationTests.SendReply.SupportRunnerResumeTests.An_edit_sends_the_reviewers_text_and_names_the_reviewer [336 ms]

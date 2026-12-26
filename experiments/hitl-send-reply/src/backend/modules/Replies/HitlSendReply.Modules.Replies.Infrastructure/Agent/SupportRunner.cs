@@ -115,7 +115,7 @@ public sealed class SupportRunner(
 
             foreach (var request in pending)
             {
-                if (await ResolveWithoutHumanAsync(request, cancellationToken) is { } answer)
+                if (await ResolveWithoutHumanAsync(run, request, cancellationToken) is { } answer)
                     run.Answer(answer);
                 else
                     run.Await(request, await PromptForAsync(request, cancellationToken));
@@ -130,12 +130,17 @@ public sealed class SupportRunner(
         run.FinalText = response.Text;
     }
 
-    private async Task<AIContent?> ResolveWithoutHumanAsync(ToolApprovalRequestContent request, CancellationToken cancellationToken)
+    private async Task<AIContent?> ResolveWithoutHumanAsync(ApprovalRun run, ToolApprovalRequestContent request, CancellationToken cancellationToken)
     {
-        if (request.ToolCall is not FunctionCallContent call || SendReplyArguments.TryRead(call) is null)
+        if (request.ToolCall is not FunctionCallContent call || SendReplyArguments.TryRead(call) is not { } reply)
             return CreateResponse(request, false, "Unsupported tool call.");
 
-        var decision = await gate.EvaluateAsync(call.CallId, SendReplyArguments.TryRead(call), cancellationToken);
+        // The run answers one ticket. A reply to any other is refused here, before the policy reads it
+        // and before a person is asked: nothing a reviewer approves or edits can reach another customer.
+        if (!string.Equals(reply.TicketId.Trim(), run.TicketId, StringComparison.OrdinalIgnoreCase))
+            return CreateResponse(request, false, $"Ticket {reply.TicketId} is not the ticket of this conversation.");
+
+        var decision = await gate.EvaluateAsync(call.CallId, reply, cancellationToken);
         return decision.Outcome == PolicyOutcome.Block
             ? CreateResponse(request, false, $"Blocked by policy: {decision.Reason}")
             : null; // NeedsHuman, or an AutoSend that surfaced anyway (auto-approval cap reached): a person decides.
