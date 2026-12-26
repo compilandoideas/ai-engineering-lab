@@ -1,6 +1,7 @@
 using HitlSendReply.Common.Application.Messaging;
 using HitlSendReply.Common.Domain;
 using HitlSendReply.Contracts.Replies.Tickets;
+using HitlSendReply.Modules.Replies.Application.Services;
 using HitlSendReply.Modules.Replies.Domain.Tickets;
 using HitlSendReply.Modules.Replies.Domain.Abstractions.Repositories;
 
@@ -11,10 +12,7 @@ internal sealed class ListTicketsQueryHandler(ITicketDirectory directory) : IQue
     public async Task<Result<IReadOnlyList<TicketDto>>> Handle(ListTicketsQuery query, CancellationToken cancellationToken)
     {
         var language = string.Equals(query.Lang, "es", StringComparison.OrdinalIgnoreCase) ? Language.Es : Language.En;
-        IReadOnlyList<TicketDto> tickets = (await directory.ForAsync(language, cancellationToken)).Select(t =>
-            new TicketDto(t.Id, t.CustomerAddress, t.Channel.ToString(), t.IsClosed, t.Language.ToString().ToLowerInvariant(),
-                new OrderDto(t.Order.Id, t.Order.Status.ToString(), t.Order.ShippedOn, t.Order.EstimatedDelivery, t.Order.Total, t.Order.Currency)))
-            .ToList();
+        IReadOnlyList<TicketDto> tickets = [.. (await directory.ForAsync(language, cancellationToken)).Select(t => t.ToDto())];
         return Result.Success(tickets);
     }
 }

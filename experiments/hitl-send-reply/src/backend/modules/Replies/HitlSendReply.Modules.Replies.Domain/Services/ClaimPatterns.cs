@@ -15,6 +15,9 @@ internal sealed class ClaimPatterns
     /// <summary>An order id written without "#" ("order A-1042", "pedido número A-1042"): letters, a dash, digits.</summary>
     public static readonly Regex BareOrderId = new(@"\b(?<id>[A-Z]+-\d+)\b", Opts);
     public static readonly Regex IsoDate = new(@"\b\d{4}-\d{2}-\d{2}\b", Opts);
+    /// <summary>Where a sentence ends: after ". ; ! ?" followed by space, or at a line break. "30.00" and "A-1042." stay whole.</summary>
+    public static readonly Regex Sentence = new(@"(?<=[.;!?])\s+|\r?\n", Opts);
+
     public static readonly Regex LeftoverNumber = new(@"\d+(?:[.,]\d+)?", Opts);
 
     public required IReadOnlyList<Regex> Dates { get; init; }
@@ -73,7 +76,15 @@ internal sealed class ClaimPatterns
         ],
     };
 
-    public static DateOnly? ToDate(Match m, ClaimPatterns rules, Order order)
+    /// <summary>
+    /// A product of the customer's orders, with the quantity written before it when there is one
+    /// ("2 Spare ear cushions", "2 x Spare ear cushions"). Only the exact name counts.
+    /// </summary>
+    public static Regex Product(string name) =>
+        new($@"(?:(?<qty>\d+)\s*(?:x|×)?\s+)?(?<!\w){Regex.Escape(name)}(?!\w)", Opts);
+
+    /// <summary>The date a match states; a date written without its year takes <paramref name="defaultYear"/>.</summary>
+    public static DateOnly? ToDate(Match m, ClaimPatterns rules, int defaultYear)
     {
         int month;
         if (m.Groups["monthnum"].Success)
@@ -97,9 +108,9 @@ internal sealed class ClaimPatterns
         var day = int.Parse(m.Groups["day"].Value, CultureInfo.InvariantCulture);
         var year = m.Groups["year"].Success
             ? int.Parse(m.Groups["year"].Value, CultureInfo.InvariantCulture)
-            : (order.ShippedOn ?? order.EstimatedDelivery)?.Year ?? DateTime.UtcNow.Year;
+            : defaultYear;
 
-        return month is >= 1 and <= 12 && day >= 1 && day <= DateTime.DaysInMonth(year, month)
+        return month is >= 1 and <= 12 && year is >= 1 and <= 9999 && day >= 1 && day <= DateTime.DaysInMonth(year, month)
             ? new DateOnly(year, month, day)
             : null;
     }

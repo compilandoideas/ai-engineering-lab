@@ -1,0 +1,21 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Infrastructure: the adapters. Customers and orders in Postgres with EF Core (or in memory for
+       tests), seeded with the sample customers and their orders. -->
+  <ItemGroup>
+    <ProjectReference Include="..\HitlSendReply.Modules.Orders.Application\HitlSendReply.Modules.Orders.Application.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Extensions.DependencyInjection" />
+    <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" />
+    <!-- Npgsql pulls an older EF Core; the design package (and the other modules) use this one. -->
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Relational" />
+    <PackageReference Include="EFCore.NamingConventions" />
+    <!-- Only for IDbContextOutbox: a customer is saved with the message its event publishes. -->
+    <PackageReference Include="WolverineFx.EntityFrameworkCore" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Design" PrivateAssets="all" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="HitlSendReply.Modules.Orders.UnitTests" />
+    <InternalsVisibleTo Include="HitlSendReply.Modules.Orders.IntegrationTests" />
+  </ItemGroup>
+</Project>

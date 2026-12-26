@@ -56,8 +56,13 @@ Blazor WebAssembly app for the customer, Postgres
 through Aspire (one schema per module), Wolverine between the modules, MailKit, Scriban and Mailpit for the
 emails, and xUnit. Fictional data in **English and Spanish**.
 
-> Status: experiment, not production code. 305 tests pass, 2 skipped: the live judge gate, which needs a key ([last run](tests/last-run.txt)).
+> Status: experiment, not production code. 406 tests pass, 2 skipped: the live judge gate, which needs a key ([last run](tests/last-run.txt)).
 > Real-model runs and judge studies are in [`docs/evaluation/runs/`](docs/evaluation/runs/).
+
+**Orders are not fixed.** The support web has an Orders screen (`/orders`): create a customer, give
+them orders with products, then write as that customer from the customer's mail and ask about them.
+The agent reads those orders and every fact in its reply is checked against them
+([ADR 0019](docs/adr/0019-orders-are-their-own-module-read-through-a-port.md), [how to try it](docs/guides/run.md#create-an-order-and-ask-about-it)).
 
 ## Documentation
 
@@ -66,7 +71,7 @@ emails, and xUnit. Fictional data in **English and Spanish**.
 | [architecture/overview.md](docs/architecture/overview.md) | the processes, how an email becomes a run, how a sent reply becomes an email, the folder layout |
 | [architecture/hitl-flow.md](docs/architecture/hitl-flow.md) | the policy in order, the review (approve, edit, reject), the seven designed cases |
 | [architecture/maf-mapping.md](docs/architecture/maf-mapping.md) | how it maps to Microsoft Agent Framework and why the policy does not depend on it |
-| [adr/](docs/adr/README.md) | the 17 design decisions, one per file |
+| [adr/](docs/adr/README.md) | the 19 design decisions, one per file |
 | [evaluation/judge.md](docs/evaluation/judge.md) | how the judge was measured, the blind set, the detection layers |
 | [guides/run.md](docs/guides/run.md) | run it on macOS, Linux or Windows, with or without a model key |
 | [limits.md](docs/limits.md) | what it does not do, and the next step |
@@ -84,11 +89,12 @@ emails, and xUnit. Fictional data in **English and Spanish**.
 ## Folders
 
 ```
-src/         backend: common (what every module shares) and modules/Replies and modules/Notifications (each Domain,
+src/         backend: common (what every module shares) and modules/Replies, modules/Orders and modules/Notifications (each Domain,
              Application, Infrastructure, Presentation, IntegrationEvents); shared (Contracts); frontend: api/ (the host), web/ (Web server + client; mobile or other apps would sit beside it);
              external: the outside world, not the product (Inbox: the email provider; Customer: the customer's mail)
 tests/       flat, one project per module and kind (as in dotnet/eShop): HitlSendReply.Modules.Replies.{UnitTests,
              IntegrationTests, ArchitectureTests, Evals (judge quality gate with its datasets/ and baseline.json)},
+             HitlSendReply.Modules.Orders.{UnitTests, IntegrationTests, ArchitectureTests},
              HitlSendReply.Modules.Notifications.{UnitTests, IntegrationTests, ArchitectureTests},
              HitlSendReply.ArchitectureTests (rules between projects), HitlSendReply.Inbox.IntegrationTests (mailbox and polling),
              HitlSendReply.Web.UnitTests (screens),

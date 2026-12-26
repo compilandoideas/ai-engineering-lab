@@ -1,4 +1,8 @@
+using HitlSendReply.Common.Application.Messaging;
+using HitlSendReply.Contracts.Orders;
 using HitlSendReply.Contracts.Replies.InboundEmails;
+using HitlSendReply.Modules.Orders.Application.Customers.CreateCustomer;
+using HitlSendReply.Modules.Orders.Application.Orders.CreateOrder;
 using HitlSendReply.Modules.Replies.Domain.Publishing;
 using HitlSendReply.Modules.Replies.Domain.Runs;
 using HitlSendReply.Modules.Replies.Domain.Tickets;
@@ -25,25 +29,81 @@ public sealed class PostgresStoreTests(RepliesDatabase database) : IClassFixture
     [DockerFact]
     public async Task The_migration_seeds_the_tickets_of_both_languages()
     {
-        var directory = new TicketDirectory(database.Contexts);
+        var directory = new TicketDirectory(database.Contexts, database.Catalog);
 
         var english = await directory.ForAsync(Language.En);
         var spanish = await directory.ForAsync(Language.Es);
 
         Assert.Equal(SampleTickets.For(Language.En).Select(t => t.Id).Order(), english.Select(t => t.Id));
         Assert.Equal("mateo.rojas@example.com", spanish.Single(t => t.Id == "T-1002").CustomerAddress);
-        Assert.Equal(("A-1077", OrderStatus.Delivered), (english.Single(t => t.Id == "T-1002").Order.Id, english.Single(t => t.Id == "T-1002").Order.Status));
+    }
+
+    [DockerFact]
+    public async Task Every_sample_ticket_carries_the_orders_the_Orders_module_has_for_its_customer()
+    {
+        var directory = new TicketDirectory(database.Contexts, database.Catalog);
+
+        foreach (var language in new[] { Language.En, Language.Es })
+        {
+            var fromCatalog = (await directory.ForAsync(language)).ToDictionary(t => t.Id);
+
+            // The samples the tests and evals use without an Orders module say the same as its seed.
+            Assert.All(SampleTickets.For(language), sample =>
+            {
+                var order = Assert.Single(fromCatalog[sample.Id].Orders);
+                var expected = Assert.Single(sample.Orders);
+                Assert.Equal(
+                    (expected.Id, expected.Status, expected.ShippedOn, expected.EstimatedDelivery, expected.Total, expected.Currency),
+                    (order.Id, order.Status, order.ShippedOn, order.EstimatedDelivery, order.Total, order.Currency));
+                Assert.Equal(expected.Lines, order.Lines);
+            });
+        }
     }
 
     [DockerFact]
     public async Task A_run_finds_tickets_of_its_language_whatever_the_case()
     {
-        var spanish = new TicketRepository(database.Contexts, Language.Es);
+        var spanish = new TicketRepository(database.Contexts, database.Catalog, Language.Es);
 
         var ticket = await spanish.FindAsync("t-1002");
 
         Assert.Equal(("T-1002", Language.Es, "mateo.rojas@example.com"), (ticket!.Id, ticket.Language, ticket.CustomerAddress));
+        Assert.Equal(("A-1077", OrderStatus.Delivered), (Assert.Single(ticket.Orders).Id, ticket.Orders[0].Status));
+        Assert.Equal("Juego de café de cerámica", Assert.Single(ticket.Orders[0].Lines).Name);
         Assert.Null(await spanish.FindAsync("T-9999"));
+    }
+
+    [DockerFact]
+    public async Task A_customer_created_in_Orders_gets_a_ticket_that_reads_their_orders()
+    {
+        var address = $"{Guid.NewGuid():n}@example.com";
+        await using var scope = database.Services.CreateAsyncScope();
+        var createCustomer = scope.ServiceProvider.GetRequiredService<ICommandHandler<CreateCustomerCommand, CustomerDto>>();
+        var createOrder = scope.ServiceProvider.GetRequiredService<ICommandHandler<CreateOrderCommand, OrderDto>>();
+        var directory = new TicketDirectory(database.Contexts, database.Catalog);
+
+        // The customer is saved with the event in the outbox; the Replies module hears it and opens the ticket.
+        var customer = (await createCustomer.Handle(new CreateCustomerCommand("Camila Reyes", address, "es"), default)).Value;
+        Ticket? opened = null;
+        for (var i = 0; i < 200 && opened is null; i++)
+        {
+            await Task.Delay(50);
+            opened = (await directory.ForAsync(Language.Es)).SingleOrDefault(t => t.CustomerAddress == address);
+        }
+
+        Assert.NotNull(opened);
+        Assert.Equal((Channel.Email, false), (opened.Channel, opened.IsClosed));
+        Assert.Empty(opened.Orders);
+        Assert.DoesNotContain(await directory.ForAsync(Language.En), t => t.Id == opened.Id);
+
+        var order = await createOrder.Handle(
+            new CreateOrderCommand(customer.Id, null, "Processing", null, new DateOnly(2027, 1, 8), [new CreateOrderLine("Silla", 2, 75.00m)]), default);
+        Assert.True(order.IsSuccess);
+
+        var ticket = await new TicketRepository(database.Contexts, database.Catalog, Language.Es).FindAsync(opened.Id);
+        var read = Assert.Single(ticket!.Orders);
+        Assert.Equal((order.Value.Number, OrderStatus.Processing, 150.00m), (read.Id, read.Status, read.Total));
+        Assert.Equal(("Silla", 2), (read.Lines[0].Name, read.Lines[0].Quantity));
     }
 
     [DockerFact]

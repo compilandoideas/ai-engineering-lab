@@ -1,6 +1,7 @@
 @page "/"
 @implements IDisposable
 @inject MailpitClient Mail
+@inject TicketClient Tickets
 
 @* A customer's mail client: who you are, your emails with support (both ways) and the composer.
    Everything goes to support@example.com; the support team works in the other web. *@
@@ -27,7 +28,7 @@
 
     <main class="split">
         <section class="list" aria-label="@Text.Title">
-            <OrderCard Profile="Customers.Find(_address)" Text="Text" />
+            <OrderCard Ticket="_ticket" Text="Text" />
             <button type="button" class="write" @onclick="Write" data-testid="customer-write">@Text.Write</button>
             @if (_error is not null)
             {
@@ -89,6 +90,7 @@
     private Labels Text { get; set; } = Labels.En;
 
     private string _address = Customers.Samples[0];
+    private CustomerTicket? _ticket;
     private List<MailSummary> _mail = [];
     private MailSummary? _open;
     private string? _text;
@@ -104,6 +106,7 @@
 
     protected override async Task OnInitializedAsync()
     {
+        await LoadTicketAsync();
         await ReloadAsync();
         _ = PollAsync();
     }
@@ -142,14 +145,21 @@
     private async Task ChangeAddressAsync(ChangeEventArgs e)
     {
         _address = (e.Value as string ?? "").Trim();
-        // A sample customer reads their mail in their own language, the one support answers in.
-        if (Customers.Find(_address) is { } profile)
-        {
-            Text = profile.Language == "es" ? Labels.Es : Labels.En;
-        }
+        await LoadTicketAsync();
 
         (_open, _text, _sentNote) = (null, null, false);
         await ReloadAsync();
+    }
+
+    // What support holds for this address. A customer reads their mail in their own language, the
+    // one support answers in.
+    private async Task LoadTicketAsync()
+    {
+        _ticket = await Tickets.FindAsync(_address, _stop.Token);
+        if (_ticket is not null)
+        {
+            Text = _ticket.Language == "es" ? Labels.Es : Labels.En;
+        }
     }
 
     private void Write() => (_writing, _open, _sentNote) = (true, null, false);

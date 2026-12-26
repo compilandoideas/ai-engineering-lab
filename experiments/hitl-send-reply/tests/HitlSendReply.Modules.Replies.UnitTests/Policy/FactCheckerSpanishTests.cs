@@ -9,9 +9,9 @@ namespace HitlSendReply.Modules.Replies.UnitTests.Policy;
 
 public class FactCheckerSpanishTests
 {
-    private static readonly Order Shipped = SampleTickets.Get("T-1001", Language.Es).Order;     // #A-1042, 12/11 y 21/11, 129,90
-    private static readonly Order Processing = SampleTickets.Get("T-1003", Language.Es).Order;  // #A-1103, ETA 28/11, 1.500,00
-    private static readonly Order Delivered = SampleTickets.Get("T-1002", Language.Es).Order;   // #A-1077, 3/11 y 7/11, 89,90
+    private static readonly Order Shipped = SampleTickets.Get("T-1001", Language.Es).Orders[0];     // #A-1042, 12/11 y 21/11, 129,90
+    private static readonly Order Processing = SampleTickets.Get("T-1003", Language.Es).Orders[0];  // #A-1103, ETA 28/11, 1.500,00
+    private static readonly Order Delivered = SampleTickets.Get("T-1002", Language.Es).Orders[0];   // #A-1077, 3/11 y 7/11, 89,90
 
     [Theory]
     [InlineData("Según nuestro sistema, su pedido #A-1042 se despachó el 12 de noviembre.")]

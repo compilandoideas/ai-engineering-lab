@@ -11,6 +11,8 @@
     <ProjectReference Include="..\..\..\backend\modules\Replies\HitlSendReply.Modules.Replies.Presentation\HitlSendReply.Modules.Replies.Presentation.csproj" />
     <ProjectReference Include="..\..\..\backend\modules\Notifications\HitlSendReply.Modules.Notifications.Infrastructure\HitlSendReply.Modules.Notifications.Infrastructure.csproj" />
     <ProjectReference Include="..\..\..\backend\modules\Notifications\HitlSendReply.Modules.Notifications.Presentation\HitlSendReply.Modules.Notifications.Presentation.csproj" />
+    <ProjectReference Include="..\..\..\backend\modules\Orders\HitlSendReply.Modules.Orders.Infrastructure\HitlSendReply.Modules.Orders.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\..\backend\modules\Orders\HitlSendReply.Modules.Orders.Presentation\HitlSendReply.Modules.Orders.Presentation.csproj" />
     <ProjectReference Include="..\..\..\shared\HitlSendReply.Contracts\HitlSendReply.Contracts.csproj" />
     <ProjectReference Include="..\..\..\..\HitlSendReply.ServiceDefaults\HitlSendReply.ServiceDefaults.csproj" />
   </ItemGroup>
@@ -22,5 +24,6 @@
     <InternalsVisibleTo Include="HitlSendReply.Modules.Replies.IntegrationTests" />
     <InternalsVisibleTo Include="HitlSendReply.ArchitectureTests" />
     <InternalsVisibleTo Include="HitlSendReply.Modules.Notifications.IntegrationTests" />
+    <InternalsVisibleTo Include="HitlSendReply.Modules.Orders.IntegrationTests" />
   </ItemGroup>
 </Project>

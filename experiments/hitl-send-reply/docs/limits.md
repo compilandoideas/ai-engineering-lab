@@ -4,6 +4,22 @@
 
 - **Value check, not meaning check** (see below). The fact checker confirms that a stated date exists in the
   record, not that it is attached to the right field ("shipped on" vs "arrives on").
+- **Several orders, one reply.** Each sentence is checked against the orders it names; a sentence
+  that names none, against the orders the rest of the reply names, or all of the customer's when
+  the reply names none. So "your order has shipped", with no order id anywhere, passes if any of
+  them has, and a sentence that names two orders is checked against both together. The agent is
+  told to name the order; the checker cannot tell which one was meant beyond that.
+- **Products by exact name.** "2 Spare ear cushions" is checked (product and quantity); "two
+  cushions" or a product the customer never bought, written without a number, is not recognized and
+  is left to the judge. A product name that contains digits escalates as an unverifiable number.
+- **Orders are created, not changed.** There is no screen to change an order's status and no
+  history of changes. A customer created before the Replies module listened for new customers has
+  no ticket (nothing fills them in afterwards).
+- **A customer's orders are readable by address.** The customer's mail client asks the API for the
+  ticket and orders of the address typed in it (`GET /api/tickets/by-address`), and nothing proves
+  the caller owns that address: no route in the experiment has authentication
+  ([ADR 0011](adr/0011-bff-ready-with-no-auth-in-this-experiment.md)). A real system would sign the
+  customer in, or email them a signed, short-lived link, and take the address from that.
 - **Conservative extraction.** Negation is recognized only right before the status phrase
   ("has not been shipped", "aún no ha sido enviado"); a negation further away is not, and the
   draft escalates. That is a false positive by design.

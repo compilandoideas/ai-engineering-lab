@@ -1,8 +1,8 @@
 using System.ComponentModel;
-using System.Globalization;
 using HitlSendReply.Modules.Replies.Domain.Publishing;
 using HitlSendReply.Modules.Replies.Domain.Tickets;
 using HitlSendReply.Modules.Replies.Domain.Abstractions.Judge;
+using HitlSendReply.Modules.Replies.Infrastructure.Agent;
 using Microsoft.Extensions.AI;
 
 namespace HitlSendReply.Modules.Replies.Infrastructure.Judge;
@@ -34,16 +34,13 @@ public sealed class LlmReplyJudge(IChatClient chatClient) : IReplyJudge
 
     public async Task<JudgeSignal> EvaluateAsync(string draft, Ticket ticket, CancellationToken cancellationToken)
     {
-        var order = ticket.Order;
-        var facts = string.Create(CultureInfo.InvariantCulture,
-            $"Order #{order.Id}; status {order.Status}; shipped on {order.ShippedOn?.ToString("yyyy-MM-dd") ?? "n/a"}; " +
-            $"estimated delivery {order.EstimatedDelivery?.ToString("yyyy-MM-dd") ?? "n/a"}; total {order.Total:0.00} {order.Currency}.");
+        var facts = OrderText.Facts(ticket);
 
         List<ChatMessage> messages =
         [
             new(ChatRole.System, Instructions),
             new(ChatRole.User, $"""
-                Order facts from the system of record:
+                Facts of the customer's orders from the system of record:
                 {facts}
 
                 <draft>

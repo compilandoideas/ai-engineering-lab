@@ -1,7 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <!-- Presentation: the minimal API endpoints (one IEndpoint per use case, in the folder of its
-       aggregate, as in Application), Result to ProblemDetails, and the handlers of the Notifications
-       module's events (delivered or failed emails). It sends commands and queries to Application and
+       aggregate, as in Application), Result to ProblemDetails, and the handlers of other modules'
+       events (Notifications: delivered or failed emails; Orders: a customer was created). It sends commands and queries to Application and
        knows no adapter. -->
   <ItemGroup>
     <FrameworkReference Include="Microsoft.AspNetCore.App" />
@@ -10,6 +10,7 @@
     <ProjectReference Include="..\..\..\common\HitlSendReply.Common.Presentation\HitlSendReply.Common.Presentation.csproj" />
     <ProjectReference Include="..\HitlSendReply.Modules.Replies.Application\HitlSendReply.Modules.Replies.Application.csproj" />
     <ProjectReference Include="..\..\Notifications\HitlSendReply.Modules.Notifications.IntegrationEvents\HitlSendReply.Modules.Notifications.IntegrationEvents.csproj" />
+    <ProjectReference Include="..\..\Orders\HitlSendReply.Modules.Orders.IntegrationEvents\HitlSendReply.Modules.Orders.IntegrationEvents.csproj" />
   </ItemGroup>
   <ItemGroup>
     <InternalsVisibleTo Include="HitlSendReply.Modules.Replies.IntegrationTests" />

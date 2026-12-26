@@ -982,3 +982,158 @@ kbd.on-primary {
         display: none;
     }
 }
+
+/* Orders: the records behind the replies. Same shell as the inbox; these are its own pieces. */
+.side-label-next {
+    margin-top: 14px;
+}
+
+.order-status {
+    flex: 0 0 auto;
+    padding: 1px 8px;
+    border-radius: 999px;
+    font-size: 11.5px;
+    font-weight: 500;
+    color: var(--mud-palette-text-secondary);
+    background: color-mix(in srgb, var(--mud-palette-text-secondary) 12%, var(--mud-palette-surface));
+}
+
+.order-status.shipped {
+    color: var(--mud-palette-primary);
+    background: color-mix(in srgb, var(--mud-palette-primary) 12%, var(--mud-palette-surface));
+}
+
+.order-status.delivered {
+    color: var(--mud-palette-success);
+    background: color-mix(in srgb, var(--mud-palette-success) 12%, var(--mud-palette-surface));
+}
+
+.order-status.cancelled {
+    color: var(--mud-palette-error);
+    background: color-mix(in srgb, var(--mud-palette-error) 12%, var(--mud-palette-surface));
+}
+
+.order-facts {
+    display: grid;
+    grid-template-columns: max-content minmax(0, 1fr);
+    gap: 6px 20px;
+    margin: 14px 0 20px;
+}
+
+.order-facts dt {
+    color: var(--mud-palette-text-secondary);
+}
+
+.order-facts dd {
+    margin: 0;
+}
+
+.order-lines {
+    width: 100%;
+    border-collapse: collapse;
+    border: 1px solid var(--mud-palette-lines-inputs);
+    border-radius: 8px;
+}
+
+.order-lines th,
+.order-lines td {
+    padding: 8px 12px;
+    text-align: left;
+    border-bottom: 1px solid var(--mud-palette-divider);
+}
+
+.order-lines th {
+    font-weight: 500;
+    color: var(--mud-palette-text-secondary);
+    background: var(--mud-palette-background-gray);
+}
+
+.order-lines .num {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+
+.order-lines tfoot td {
+    border-bottom: 0;
+    font-weight: 600;
+}
+
+.order-hint {
+    margin: 14px 0 0;
+    color: var(--mud-palette-text-secondary);
+}
+
+.order-form {
+    display: grid;
+    gap: 12px;
+    padding-top: 4px;
+}
+
+.order-form-row {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+    gap: 12px;
+}
+
+.order-lines-head,
+.order-total {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-weight: 500;
+}
+
+.order-line-edit {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 90px 110px 30px;
+    gap: 8px;
+    align-items: center;
+}
+
+.order-total {
+    padding-top: 10px;
+    border-top: 1px solid var(--mud-palette-divider);
+}
+
+@media (max-width: 599px) {
+    .order-line-edit {
+        grid-template-columns: minmax(0, 1fr) 30px;
+    }
+
+    .order-line-edit > :first-child {
+        grid-column: 1 / -1;
+    }
+}
+
+.order-facts dd {
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+/* The dialogs' fields in the app's own size, not MudBlazor's. */
+.order-form .mud-input,
+.order-form .mud-input-label,
+.order-form .mud-select-input {
+    font-size: 13px;
+}
+
+.side-switch {
+    display: none;
+}
+
+@media (max-width: 959px) {
+    .side-switch {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 30px;
+        height: 30px;
+        border-radius: 8px;
+        color: var(--mud-palette-text-secondary);
+    }
+
+    .side-switch:hover {
+        background: var(--mud-palette-action-default-hover);
+    }
+}

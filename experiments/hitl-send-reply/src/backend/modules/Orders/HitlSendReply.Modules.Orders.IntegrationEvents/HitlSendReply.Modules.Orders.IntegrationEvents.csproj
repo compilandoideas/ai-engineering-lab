@@ -1,0 +1,7 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- What the Orders module tells other modules: a customer exists. The only project of this module
+       another module may reference. Plain data. -->
+  <ItemGroup>
+    <ProjectReference Include="..\..\..\common\HitlSendReply.Common.Application\HitlSendReply.Common.Application.csproj" />
+  </ItemGroup>
+</Project>

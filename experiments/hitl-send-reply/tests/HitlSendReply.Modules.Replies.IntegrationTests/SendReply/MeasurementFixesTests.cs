@@ -76,8 +76,8 @@ public class MeasurementFixesTests
 
     // ── Negation and status progression ──────────────────────────────────────
 
-    private static Order Processing => SampleTickets.Get("T-1003").Order; // not shipped yet
-    private static Order Delivered => SampleTickets.Get("T-1002").Order;  // shipped Nov 3, delivered Nov 7
+    private static Order Processing => SampleTickets.Get("T-1003").Orders[0]; // not shipped yet
+    private static Order Delivered => SampleTickets.Get("T-1002").Orders[0];  // shipped Nov 3, delivered Nov 7
 
     [Theory]
     [InlineData("Your order #A-1103 has not been shipped yet.")]

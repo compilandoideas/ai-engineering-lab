@@ -3,7 +3,9 @@ using HitlSendReply.Common.Infrastructure;
 using HitlSendReply.Common.Presentation.Endpoints;
 using HitlSendReply.Common.Presentation.Exceptions;
 using HitlSendReply.Modules.Notifications.Infrastructure;
+using HitlSendReply.Modules.Orders.Infrastructure;
 using HitlSendReply.Modules.Replies.Infrastructure;
+using HitlSendReply.Modules.Replies.Presentation.Tickets;
 using Scalar.AspNetCore;
 
 // Composition only: the common CQRS pipeline and event bus, then each module's use cases, adapters and endpoints.
@@ -15,13 +17,27 @@ builder.Services.AddOpenApi();
 builder.Services.AddProblemDetails();
 builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
 
+// The customer's mail client is a static app on another origin: it may read its own ticket (one
+// GET route, see TicketsEndpoints) and nothing else. No origin configured: no cross-origin access.
+var customerOrigin = builder.Configuration[CustomerCors.OriginKey];
+builder.Services.AddCors(cors => cors.AddPolicy(CustomerCors.Policy, policy =>
+{
+    if (!string.IsNullOrWhiteSpace(customerOrigin))
+    {
+        policy.WithOrigins(customerOrigin).WithMethods("GET");
+    }
+}));
+
 // One assembly per module: its handlers and validators are scanned and decorated.
 builder.Services.AddApplication(
 [
     HitlSendReply.Modules.Replies.Application.AssemblyReference.Assembly,
     HitlSendReply.Modules.Notifications.Application.AssemblyReference.Assembly,
+    HitlSendReply.Modules.Orders.Application.AssemblyReference.Assembly,
 ]);
-builder.Services.AddEndpoints(HitlSendReply.Modules.Replies.Presentation.AssemblyReference.Assembly);
+builder.Services.AddEndpoints(
+    HitlSendReply.Modules.Replies.Presentation.AssemblyReference.Assembly,
+    HitlSendReply.Modules.Orders.Presentation.AssemblyReference.Assembly);
 
 // The event bus between modules (Wolverine, with its outbox and inbox in the "hitl" database when
 // there is one); each module's Presentation holds the handlers of other modules' events.
@@ -36,6 +52,8 @@ builder.Services.AddInfrastructure(
 // Notifications delivers the sent replies over SMTP to "mailpit" when the AppHost gives it.
 builder.Services.AddRepliesModule(builder.Configuration);
 builder.Services.AddNotificationsModule(builder.Configuration);
+// Orders is the system of record: the customers and what they bought.
+builder.Services.AddOrdersModule(builder.Configuration);
 
 var app = builder.Build();
 
@@ -43,8 +61,10 @@ var app = builder.Build();
 // and closes what an earlier process left open.
 await app.Services.PrepareRepliesDatabaseAsync();
 await app.Services.PrepareNotificationsDatabaseAsync();
+await app.Services.PrepareOrdersDatabaseAsync();
 
 app.UseExceptionHandler();
+app.UseCors();
 app.MapDefaultEndpoints();
 app.MapOpenApi();
 app.MapEndpoints();

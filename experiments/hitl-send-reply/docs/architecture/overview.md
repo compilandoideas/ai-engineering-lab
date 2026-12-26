@@ -215,9 +215,21 @@ src/backend/modules/Replies/      the Replies module, one project per layer (Hit
                     Tickets/TicketsEndpoints (ListTickets); a route group per class sets the prefix and the
                     tag; Tags, one per aggregate (Runs, Tickets). Consumers/: what the module takes from
                     the queue, other modules' integration events: EmailDelivered- and
-                    EmailFailedIntegrationEventHandler (send MarkDelivery)
+                    EmailFailedIntegrationEventHandler (send MarkDelivery), CustomerCreatedIntegrationEventHandler
+                    (sends OpenTicket). A ticket holds no orders: they are read from the Orders module through
+                    IOrderCatalog (Common.Application/Orders) each time a ticket is loaded (ADR 0019)
   .IntegrationEvents/ what the module tells other modules (ReplySentIntegrationEvent); plain data, the only
                     project of the module another module may reference
+src/backend/modules/Orders/ the Orders module, the same five projects (HitlSendReply.Modules.Orders.<Layer>): the system of record
+  .Domain/          Customers/ (Customer: name, unique address, language), Orders/ (Order with its OrderLines, status,
+                    dates, total = sum of the lines), Abstractions/Repositories/
+  .Application/     Customers/ CreateCustomer/ (publishes CustomerCreatedIntegrationEvent), ListCustomers/;
+                    Orders/ CreateOrder/ (number unique per customer, next free one when missing), ListOrders/, GetOrder/
+  .Infrastructure/  Database/ (OrdersDbContext, schema "orders", migrations; sample customers and orders seeded),
+                    Repositories/ (Postgres and in memory), Catalog/OrderCatalog (IOrderCatalog: how other
+                    modules read orders), Seeding/SampleOrders
+  .Presentation/    Customers/CustomersEndpoints, Orders/OrdersEndpoints
+  .IntegrationEvents/ CustomerCreatedIntegrationEvent (Replies opens the customer's ticket on it)
 src/backend/modules/Notifications/ the Notifications module, the same five projects (HitlSendReply.Modules.Notifications.<Layer>)
   .Domain/          Deliveries/ (Delivery aggregate root: Queued, Delivered or Failed, attempts, last error; its
                     events and errors), Abstractions/ (Repositories/ IDeliveryRepository, Gateway/ IEmailSender)

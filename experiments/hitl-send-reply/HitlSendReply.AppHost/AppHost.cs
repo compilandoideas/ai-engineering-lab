@@ -17,7 +17,7 @@ var database = postgres.AddDatabase("hitl");
 var inboxDatabase = postgres.AddDatabase("inbox-db", databaseName: "inbox");
 
 // The customer's mail client: WebAssembly with no server of its own, so it reaches Mailpit's HTTP API
-// from the browser. Both ports are fixed (a static app cannot be told one chosen at run time), and
+// and one route of the Agent API (its own ticket) from the browser. The ports are fixed (a static app cannot be told one chosen at run time), and
 // Mailpit's API answers that origin only.
 const string customerOrigin = "http://localhost:5110";
 const int mailpitHttpPort = 8025;
@@ -32,6 +32,8 @@ var api = builder.AddProject<Projects.HitlSendReply_Api>("api")
     .WaitFor(database)
     .WithReference(mailpit)
     .WaitFor(mailpit)
+    // The customer's mail client reads its own ticket and orders from the API: that origin only.
+    .WithEnvironment("Customer__Origin", customerOrigin)
     .WithHttpHealthCheck("/health");
 
 // The model key is a secret parameter, stored once in this project's user secrets:

@@ -1,0 +1,89 @@
+using HitlSendReply.Modules.Replies.Domain.Services;
+using HitlSendReply.Modules.Replies.Domain.Tickets;
+using Xunit;
+
+namespace HitlSendReply.Modules.Replies.UnitTests.Policy;
+
+/// <summary>A customer with two orders, each with products: what a reply may say about them.</summary>
+public class FactCheckerOrdersTests
+{
+    // Most recent first, as a ticket carries them.
+    private static readonly IReadOnlyList<Order> Orders =
+    [
+        Order.Create("A-2002", OrderStatus.Processing, null, new DateOnly(2027, 1, 8), 250.00m, "USD",
+        [
+            OrderLine.Create("Standing desk", 1, 220.00m),
+            OrderLine.Create("Cable tray", 2, 15.00m),
+        ]),
+        Order.Create("A-2001", OrderStatus.Delivered, new DateOnly(2026, 12, 1), new DateOnly(2026, 12, 5), 105.00m, "USD",
+        [
+            OrderLine.Create("Desk lamp", 3, 30.00m),
+            OrderLine.Create("Light bulb", 1, 15.00m),
+        ]),
+    ];
+
+    [Theory]
+    [InlineData("Your order #A-2001 was delivered on December 5.")]
+    [InlineData("Your order #A-2002 is being prepared and should arrive on January 8.")]
+    [InlineData("Order #A-2001 was delivered on December 5; order #A-2002 is being prepared.")]
+    [InlineData("Your order #A-2001 has 3 Desk lamp at $30.00 each, $90.00 in total for that product.")]
+    [InlineData("Order #A-2002 includes 2 x Cable tray and 1 Standing desk. Its total is $250.00.")]
+    [InlineData("Your order includes a Standing desk.")]
+    [InlineData("Your most recent order is being prepared.")]
+    public void Verified_when_every_claim_matches_an_order_of_the_customer(string text) =>
+        Assert.True(FactChecker.Check(text, Orders).Verified, string.Join(" ", FactChecker.Check(text, Orders).Issues));
+
+    [Theory]
+    // An order of another customer, or one that does not exist.
+    [InlineData("Your order #A-1042 shipped on December 1.", "is not one of the customer's orders")]
+    [InlineData("Your order A-1042 is being prepared.", "Unverifiable number")]
+    // True of the other order, not of the one the reply names.
+    [InlineData("Your order #A-2002 was delivered on December 5.", "does not match any date")]
+    [InlineData("Your order #A-2002 was delivered.", "contradicts the record")]
+    [InlineData("The total of order #A-2002 is $105.00.", "has no source")]
+    [InlineData("Order #A-2002 includes a Desk lamp.", "Product 'Desk lamp' is not in order #A-2002")]
+    // Two orders named: each claim is read against the order of its own sentence.
+    [InlineData("Order #A-2001 is being prepared; order #A-2002 was delivered on December 5.", "contradicts the record")]
+    [InlineData("Order #A-2001 costs $105.00. Order #A-2002 costs $105.00.", "has no source")]
+    // A quantity that cannot be read does not pass.
+    [InlineData("Your order #A-2001 has 99999999999999999999 Desk lamp.", "Quantity 99999999999999999999 of 'Desk lamp'")]
+    [InlineData("Your order #A-2001 has ٣ Desk lamp.", "Quantity ٣ of 'Desk lamp'")]
+    // Products and quantities.
+    [InlineData("Your order #A-2001 has 2 Desk lamp.", "Quantity 2 of 'Desk lamp'")]
+    [InlineData("Your order #A-2001 has 3 Floor lamp.", "Unverifiable number")]
+    [InlineData("Each Desk lamp costs $35.00.", "has no source")]
+    public void Escalates_what_the_named_order_does_not_say(string text, string expectedIssue)
+    {
+        var result = FactChecker.Check(text, Orders);
+
+        Assert.False(result.Verified);
+        Assert.Contains(result.Issues, i => i.Contains(expectedIssue, StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void A_date_without_its_year_is_read_in_the_year_the_record_has_it()
+    {
+        // Shipped in December, arrives in January: neither year is written in the reply.
+        var order = Order.Create("A-2003", OrderStatus.Shipped, new DateOnly(2026, 12, 28), new DateOnly(2027, 1, 4), 10.00m, "USD");
+
+        Assert.True(FactChecker.Check("Your order shipped on December 28 and should arrive on January 4.", order).Verified);
+        Assert.True(FactChecker.Check("Su pedido se despachó el 28 de diciembre y llegaría el 4 de enero.", order, Language.Es).Verified);
+        Assert.False(FactChecker.Check("Your order should arrive on January 4, 2026.", order).Verified);
+    }
+
+    [Fact]
+    public void Any_claim_about_an_order_escalates_for_a_customer_with_no_orders()
+    {
+        Assert.True(FactChecker.Check("Thanks for writing. There are no orders on your account yet.", []).Verified);
+        Assert.False(FactChecker.Check("Your order #A-2001 shipped.", []).Verified);
+        Assert.False(FactChecker.Check("Your order has shipped.", []).Verified);
+    }
+
+    [Theory]
+    [InlineData("Su pedido #A-2001 fue entregado el 5 de diciembre.", true)]
+    [InlineData("Su pedido #A-2001 incluye 3 Desk lamp a $30,00 cada una.", true)]
+    [InlineData("Su pedido #A-2002 fue entregado el 5 de diciembre.", false)]
+    [InlineData("Su pedido #A-2001 incluye 4 Desk lamp.", false)]
+    public void The_same_rules_hold_in_Spanish(string text, bool verified) =>
+        Assert.Equal(verified, FactChecker.Check(text, Orders, Language.Es).Verified);
+}

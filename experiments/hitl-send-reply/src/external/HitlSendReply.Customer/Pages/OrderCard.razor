@@ -1,25 +1,42 @@
-@* What the customer knows about their order: the ticket support finds by their address and the
-   facts its replies are checked against. Without a sample address there is no ticket at all. *@
+@* What the customer knows about their orders: the ticket support finds by their address and the
+   facts its replies are checked against. An address support does not know has no ticket at all. *@
 <aside class="order" aria-label="@Text.YourOrder" data-testid="customer-order">
-    @if (Profile is null)
+    @if (Ticket is null)
     {
         <p class="order-none" data-testid="customer-no-ticket">@Text.NoTicket</p>
     }
     else
     {
-        <p class="order-name">@Customers.DisplayName(Profile.Address)</p>
+        <p class="order-name">@Customers.DisplayName(Ticket.CustomerAddress)</p>
         <dl>
             <dt>@Text.Ticket</dt>
-            <dd data-testid="customer-ticket">@Profile.TicketId</dd>
-            <dt>@Text.Order</dt>
-            <dd data-testid="customer-order-id">@Profile.OrderId · @Text.Word(Profile.OrderStatus) · @Profile.Total.ToString("0.00", Culture) USD</dd>
-            <dt>@Text.Shipped</dt>
-            <dd>@(Profile.ShippedOn is { } shipped ? Day(shipped) : Text.NotShipped)</dd>
-            <dt>@Text.Delivery</dt>
-            <dd>@Day(Profile.Delivery)</dd>
+            <dd data-testid="customer-ticket">@Ticket.Id</dd>
         </dl>
-        <p class="order-note">@string.Format(Text.AnswersIn, Text.Word(Profile.Language))</p>
-        @if (Profile.TicketClosed)
+        @if (Ticket.Orders.Count == 0)
+        {
+            <p class="order-note" data-testid="customer-no-orders">@Text.NoOrders</p>
+        }
+        @foreach (var order in Ticket.Orders)
+        {
+            <section class="order-one" data-testid="customer-order-one" data-order="@order.Id">
+                <dl>
+                    <dt>@Text.Order</dt>
+                    <dd data-testid="customer-order-id">@order.Id · @Text.Word(order.Status) · @order.Total.ToString("0.00", Culture) @order.Currency</dd>
+                    <dt>@Text.Shipped</dt>
+                    <dd>@(order.ShippedOn is { } shipped ? Day(shipped) : Text.NotShipped)</dd>
+                    <dt>@Text.Delivery</dt>
+                    <dd>@(order.EstimatedDelivery is { } delivery ? Day(delivery) : "—")</dd>
+                </dl>
+                <ul class="order-products">
+                    @foreach (var line in order.Lines)
+                    {
+                        <li data-testid="customer-order-line">@line.Quantity × @line.Name · @line.UnitPrice.ToString("0.00", Culture)</li>
+                    }
+                </ul>
+            </section>
+        }
+        <p class="order-note">@string.Format(Text.AnswersIn, Text.Word(Ticket.Language))</p>
+        @if (Ticket.IsClosed)
         {
             <p class="order-note closed">@Text.Closed</p>
         }
@@ -27,7 +44,7 @@
 </aside>
 
 @code {
-    [Parameter, EditorRequired] public CustomerProfile? Profile { get; set; }
+    [Parameter, EditorRequired] public CustomerTicket? Ticket { get; set; }
 
     [Parameter, EditorRequired] public Labels Text { get; set; } = Labels.En;
 

@@ -23,3 +23,4 @@ and were taken while building the experiment; they were moved here from the READ
 | [0016](0016-wolverine-for-module-messaging.md) | Wolverine carries the events between modules, hidden behind the event bus |
 | [0017](0017-inbound-email-by-polling-the-mail-server.md) | Inbound email comes in by polling the mail server, in a service of its own |
 | [0018](0018-a-promised-follow-up-goes-to-a-person.md) | A reply that promises a person's follow-up goes to a person |
+| [0019](0019-orders-are-their-own-module-read-through-a-port.md) | Orders are their own module, and Replies reads them through a port |
