@@ -130,14 +130,10 @@ public sealed class Run : AggregateRoot<string>
     public Result RecordDelivery(string ticketId, string textHash, bool delivered, string? error = null)
     {
         if (Sent.FirstOrDefault(s => s.Key.TicketId == ticketId && s.Key.TextHash == textHash) is not { } reply)
-        {
             return Result.Failure(RunErrors.ReplyNotSent(Id, ticketId, textHash));
-        }
 
         if (reply.Delivery != DeliveryStatus.Queued)
-        {
             return Result.Success();
-        }
 
         var reported = delivered ? reply.Delivered() : reply.Failed(error ?? "");
         Sent = [.. Sent.Select(s => s.Key == reply.Key ? reported : s)];
@@ -148,9 +144,7 @@ public sealed class Run : AggregateRoot<string>
     public Result CanReview(string callId)
     {
         if (Status is RunStatus.Starting or RunStatus.Failed)
-        {
             return Result.Failure(RunErrors.Starting(Error));
-        }
 
         return PendingReviews.Any(p => p.CallId == callId)
             ? Result.Success()

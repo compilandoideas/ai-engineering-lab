@@ -37,9 +37,7 @@ public sealed class NotificationsHost : IAsyncLifetime
     public async Task InitializeAsync()
     {
         if (new DockerFactAttribute().Skip is not null)
-        {
             return;
-        }
 
         await _postgres.StartAsync();
         var connectionString = _postgres.GetConnectionString();
@@ -73,12 +71,11 @@ public sealed class NotificationsHost : IAsyncLifetime
     internal static async Task<bool> EventuallyAsync(Func<Task<bool>> condition, TimeSpan? timeout = null)
     {
         var until = DateTime.UtcNow + (timeout ?? TimeSpan.FromSeconds(20));
+
         while (DateTime.UtcNow < until)
         {
             if (await condition())
-            {
                 return true;
-            }
 
             await Task.Delay(100);
         }
@@ -95,8 +92,6 @@ public sealed class NotificationsHost : IAsyncLifetime
         }
 
         if (new DockerFactAttribute().Skip is null)
-        {
             await _postgres.DisposeAsync();
-        }
     }
 }

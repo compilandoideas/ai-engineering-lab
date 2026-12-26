@@ -1,6 +1,7 @@
 using System.Collections.Concurrent;
 using HitlSendReply.Common.Application.Messaging;
 using HitlSendReply.Modules.Replies.Domain.Runs;
+using HitlSendReply.Modules.Replies.Domain.Tickets;
 using HitlSendReply.Modules.Replies.Domain.Abstractions.Repositories;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -18,6 +19,9 @@ public sealed class InMemoryRunRepository(IServiceScopeFactory? scopes = null) :
     public Task<Run?> FindAsync(string runId, CancellationToken cancellationToken = default) =>
         Task.FromResult(_runs.GetValueOrDefault(runId));
 
+    public Task<IReadOnlyList<Run>> ListForTicketAsync(string ticketId, Language language, CancellationToken cancellationToken = default) =>
+        Task.FromResult<IReadOnlyList<Run>>([.. _runs.Values.Where(r => r.TicketId == ticketId && r.Language == language)]);
+
     public Task AddAsync(Run run, CancellationToken cancellationToken = default)
     {
         _runs[run.Id] = run;
@@ -29,9 +33,7 @@ public sealed class InMemoryRunRepository(IServiceScopeFactory? scopes = null) :
     private async Task DispatchAsync(Run run, CancellationToken cancellationToken)
     {
         if (scopes is null)
-        {
             return;
-        }
 
         await using var scope = scopes.CreateAsyncScope();
         await scope.ServiceProvider.GetRequiredService<IDomainEventDispatcher>().DispatchAsync(run, cancellationToken);

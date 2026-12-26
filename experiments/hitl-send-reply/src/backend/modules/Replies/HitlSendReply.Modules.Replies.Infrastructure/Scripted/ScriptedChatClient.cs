@@ -25,6 +25,7 @@ public sealed class ScriptedChatClient(string ticketId, IReadOnlyList<string> dr
         var lastResultText = lastResult?.Result?.ToString() ?? "";
 
         var sentOrStopped = lastResult is not null && lastResultText.StartsWith("SENT", StringComparison.Ordinal);
+
         if (sentOrStopped || draftsUsed >= drafts.Count)
         {
             var summary = lastResult is null ? "No reply sent." : $"Last tool result: {lastResultText}";
@@ -43,6 +44,7 @@ public sealed class ScriptedChatClient(string ticketId, IReadOnlyList<string> dr
     public async IAsyncEnumerable<ChatResponseUpdate> GetStreamingResponseAsync(IEnumerable<ChatMessage> messages, ChatOptions? options = null, [System.Runtime.CompilerServices.EnumeratorCancellation] CancellationToken cancellationToken = default)
     {
         var response = await GetResponseAsync(messages, options, cancellationToken);
+
         foreach (var update in response.ToChatResponseUpdates())
         {
             yield return update;

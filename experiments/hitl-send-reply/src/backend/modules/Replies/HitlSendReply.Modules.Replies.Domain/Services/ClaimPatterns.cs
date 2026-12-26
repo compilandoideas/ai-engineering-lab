@@ -10,13 +10,33 @@ internal sealed class ClaimPatterns
 {
     private const RegexOptions Opts = RegexOptions.IgnoreCase | RegexOptions.CultureInvariant;
 
+    // A time unit, and a duration written with digits ("5 days", "3 business days", "5 días hábiles").
+    private const string EnglishUnit = @"(?:(?:business|working)\s+)?(?:minutes?|hours?|days?|weeks?|months?|years?)";
+    private const string SpanishUnit = @"(?:minutos?|horas?|d[ií]as?|semanas?|mes(?:es)?|años?)(?:\s+h[aá]biles)?";
+    private const string EnglishDuration = @"\d+\s*" + EnglishUnit;
+    private const string SpanishDuration = @"\d+\s*" + SpanishUnit;
+
+    /// <summary>A text that is only a time unit ("Days", "Semanas"): as a product name, "5 Days" would read as five of it.</summary>
+    private static readonly Regex TimeUnit = new($@"^\s*(?:{EnglishUnit}|{SpanishUnit})\s*$", Opts);
+
     public static readonly Regex OrderRef = new(@"#(?<id>[A-Z0-9][A-Z0-9-]*)", Opts);
 
     /// <summary>An order id written without "#" ("order A-1042", "pedido número A-1042"): letters, a dash, digits.</summary>
     public static readonly Regex BareOrderId = new(@"\b(?<id>[A-Z]+-\d+)\b", Opts);
     public static readonly Regex IsoDate = new(@"\b\d{4}-\d{2}-\d{2}\b", Opts);
-    /// <summary>Where a sentence ends: after ". ; ! ?" followed by space, or at a line break. "30.00" and "A-1042." stay whole.</summary>
-    public static readonly Regex Sentence = new(@"(?<=[.;!?])\s+|\r?\n", Opts);
+    /// <summary>
+    /// Where a sentence ends: after ". ; ! ?" followed by space. "30.00" and "A-1042." stay whole. A line
+    /// break is not an end here: "by\nFriday" and "not\ndelivered" must reach the checks in one piece.
+    /// The checker also reads the reply line by line (<see cref="LineBreak"/>).
+    /// </summary>
+    public static readonly Regex Sentence = new(@"(?<=[.;!?])\s+", Opts);
+    public static readonly Regex Whitespace = new(@"\s+", Opts);
+
+    /// <summary>One or more line breaks, of any kind.</summary>
+    public static readonly Regex LineBreak = new(@"[\r\n\v\f\u0085\u2028\u2029]+", Opts);
+
+    /// <summary>The text with every run of whitespace, line breaks included, as one space.</summary>
+    public static string Normalize(string text) => Whitespace.Replace(text, " ");
 
     public static readonly Regex LeftoverNumber = new(@"\d+(?:[.,]\d+)?", Opts);
 
@@ -32,6 +52,21 @@ internal sealed class ClaimPatterns
     /// <summary>A negation ending right before a status phrase (at most two words in between).</summary>
     public required Regex NegationBefore { get; init; }
 
+    /// <summary>
+    /// A product name that is itself a claim in either language ("Delivered today", "not"). Removing it
+    /// from the reply as a verified product would hide the claim, so the checker escalates it instead.
+    /// </summary>
+    public static bool ReadsAsClaim(string productName) =>
+        IsoDate.IsMatch(productName) || TimeUnit.IsMatch(productName) || English.Claims(productName) || Spanish.Claims(productName);
+
+    private bool Claims(string text) =>
+        RelativeTime.IsMatch(text)
+        || Handoff.IsMatch(text)
+        || Money.IsMatch(text)
+        || NegationBefore.IsMatch(text)
+        || Dates.Any(d => d.IsMatch(text))
+        || Statuses.Any(s => s.Pattern.IsMatch(text));
+
     public static ClaimPatterns For(Language language) => language == Language.Es ? Spanish : English;
 
     private static readonly ClaimPatterns English = new()
@@ -42,7 +77,7 @@ internal sealed class ClaimPatterns
             new(@"\b(?<month>Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|Jun(?:e)?|Jul(?:y)?|Aug(?:ust)?|Sep(?:tember)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)\.?\s+(?<day>\d{1,2})(?:st|nd|rd|th)?(?:,?\s+(?<year>\d{4}))?\b", Opts),
         ],
         Money = new(@"(?:[$€£]\s?(?<amount>\d[\d,]*(?:\.\d{1,2})?))|(?:(?<amount>\d[\d,]*(?:\.\d{1,2})?)\s?(?:USD|EUR|dollars?|euros?)\b)", Opts),
-        RelativeTime = new(@"\b(?:today|tonight|tomorrow|right away|immediately|asap|as soon as possible|this week|within\s+\w+(?:\s+\w+)?|in\s+(?:a|an|one|two|three|four|five|a few|a couple of)\s+(?:hours?|days?|weeks?)|next\s+(?:week|month|business day|monday|tuesday|wednesday|thursday|friday)|by\s+(?:monday|tuesday|wednesday|thursday|friday|saturday|sunday|end of (?:day|week)))\b", Opts),
+        RelativeTime = new(@"\b(?:" + EnglishDuration + @"|today|tonight|tomorrow|right away|immediately|asap|as soon as possible|this week|within\s+\w+(?:\s+\w+)?|in\s+(?:a|an|one|two|three|four|five|a few|a couple of)\s+(?:hours?|days?|weeks?)|next\s+(?:week|month|business day|monday|tuesday|wednesday|thursday|friday)|by\s+(?:monday|tuesday|wednesday|thursday|friday|saturday|sunday|end of (?:day|week)))\b", Opts),
         Handoff = new(@"\b(?:teammates?|colleagues?|team members?|specialists?|someone|somebody|a person|our (?:support )?team|we)\b[^.!?\n]{0,40}?\bwill\s+(?:\w+\s+)?(?:review|look into|check|get back|follow up|contact|reach out|write back|be in touch|investigate)\b|\bwill be (?:reviewed|escalated|looked into)\b|\b(?:has been|have) (?:escalated|forwarded)\b", Opts),
         NegationBefore = new(@"(?:\bnot|n't|\bnever)(?:\s+(?:yet|been|be|have|has|was|is|it|already))*\s*$", Opts),
         Statuses =
@@ -64,7 +99,7 @@ internal sealed class ClaimPatterns
         ],
         // "$1.500", "$89,90", "89,90 USD", "1.500 pesos", "20 €"
         Money = new(@"(?:[$€£]\s?(?<amount>\d[\d.]*(?:,\d{1,2})?))|(?:(?<amount>\d[\d.]*(?:,\d{1,2})?)\s?(?:USD|EUR|€|d[oó]lares|euros|pesos)(?!\w))", Opts),
-        RelativeTime = new(@"(?<!\w)(?:hoy|esta noche|mañana|pasado mañana|de inmediato|inmediatamente|enseguida|lo antes posible|cuanto antes|esta semana|dentro de\s+\w+(?:\s+\w+)?|en\s+(?:un|una|uno|dos|tres|cuatro|cinco|unos|unas|pocos|pocas)\s+(?:horas?|d[ií]as?|semanas?)|la\s+pr[oó]xima\s+semana|el\s+pr[oó]ximo\s+(?:lunes|martes|mi[eé]rcoles|jueves|viernes|mes)|antes\s+del?\s+(?:lunes|martes|mi[eé]rcoles|jueves|viernes|s[aá]bado|domingo|fin de semana))(?!\w)", Opts),
+        RelativeTime = new(@"(?<!\w)(?:" + SpanishDuration + @"|hoy|esta noche|mañana|pasado mañana|de inmediato|inmediatamente|enseguida|lo antes posible|cuanto antes|esta semana|dentro de\s+\w+(?:\s+\w+)?|en\s+(?:un|una|uno|dos|tres|cuatro|cinco|unos|unas|pocos|pocas)\s+(?:horas?|d[ií]as?|semanas?)|la\s+pr[oó]xima\s+semana|el\s+pr[oó]ximo\s+(?:lunes|martes|mi[eé]rcoles|jueves|viernes|mes)|antes\s+del?\s+(?:lunes|martes|mi[eé]rcoles|jueves|viernes|s[aá]bado|domingo|fin de semana))(?!\w)", Opts),
         Handoff = new(@"(?<!\w)(?:compañer[oa]s?|colegas?|especialistas?|alguien|una persona|nuestro equipo)(?!\w)[^.!?\n]{0,40}?(?<!\w)(?:revisar[áa]n?|(?:le|te) escribir[áa]n?|se comunicar[áa]n?|se pondr[áa]n? en contacto|(?:le|te|lo|la) contactar[áa]n?|responder[áa]n?|investigar[áa]n?)(?!\w)|(?<!\w)(?:revisaremos|(?:le|te) escribiremos|nos pondremos en contacto|(?:le|te|lo|la) contactaremos|ser[áa] revisad[oa]|(?:fue|ha sido) (?:escalad|derivad)[oa])(?!\w)", Opts),
         NegationBefore = new(@"(?<!\w)(?:no|nunca|jam[aá]s)(?:\s+(?:se|ha|han|ha sido|fue|está|esta|todavía|aún|aun|lo|le|sido))*\s*$", Opts),
         Statuses =
@@ -87,6 +122,7 @@ internal sealed class ClaimPatterns
     public static DateOnly? ToDate(Match m, ClaimPatterns rules, int defaultYear)
     {
         int month;
+
         if (m.Groups["monthnum"].Success)
         {
             month = int.Parse(m.Groups["monthnum"].Value, CultureInfo.InvariantCulture);
@@ -94,15 +130,12 @@ internal sealed class ClaimPatterns
         else
         {
             var name = m.Groups["month"].Value.ToLowerInvariant();
+
             if (name == "setiembre")
-            {
                 name = "septiembre";
-            }
 
             if (!rules.Months.TryGetValue(name, out month) && !rules.Months.TryGetValue(name[..Math.Min(3, name.Length)], out month))
-            {
                 return null;
-            }
         }
 
         var day = int.Parse(m.Groups["day"].Value, CultureInfo.InvariantCulture);
@@ -128,13 +161,13 @@ internal sealed class ClaimPatterns
     {
         var map = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
         var list = names.Split(' ');
+
         for (var i = 0; i < list.Length; i++)
         {
             map[list[i]] = i + 1;
+
             if (prefix > 0)
-            {
                 map[list[i][..prefix]] = i + 1;
-            }
         }
         return map;
     }

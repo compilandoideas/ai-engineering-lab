@@ -15,10 +15,9 @@ public sealed partial class MailboxPoller(IServiceScopeFactory scopes, IOptions<
             {
                 await using var scope = scopes.CreateAsyncScope();
                 var received = await scope.ServiceProvider.GetRequiredService<InboxIngestion>().PollAsync(stoppingToken);
+
                 if (received > 0)
-                {
                     LogReceived(received);
-                }
             }
             catch (Exception ex) when (!stoppingToken.IsCancellationRequested)
             {

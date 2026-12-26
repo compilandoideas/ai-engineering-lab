@@ -14,20 +14,17 @@ public sealed class DockerFactAttribute : FactAttribute
     public DockerFactAttribute()
     {
         if (!Available.Value)
-        {
             Skip = "Docker is not available: start Docker to run the Postgres mailbox tests.";
-        }
     }
 
     // The socket file can exist while the daemon is down, so the check connects to it.
     private static bool DockerAnswers()
     {
         if (OperatingSystem.IsWindows() || Environment.GetEnvironmentVariable("DOCKER_HOST") is { Length: > 0 })
-        {
             return true;
-        }
 
         string[] sockets = ["/var/run/docker.sock", Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".docker", "run", "docker.sock")];
+
         foreach (var path in sockets.Where(File.Exists))
         {
             try

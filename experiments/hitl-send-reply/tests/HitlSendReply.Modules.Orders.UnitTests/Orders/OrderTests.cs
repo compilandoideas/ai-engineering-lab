@@ -84,4 +84,40 @@ public class OrderTests
     [Fact]
     public void A_free_product_is_a_valid_line() =>
         Assert.Equal(0m, OrderLine.Create("Gift sticker", 3, 0m).Value.Subtotal);
+
+    [Fact]
+    public void An_order_moves_on_with_its_dates()
+    {
+        var order = Create().Value;
+
+        var changed = order.ChangeStatus(OrderStatus.Delivered, Shipped, Shipped.AddDays(4));
+
+        Assert.True(changed.IsSuccess);
+        Assert.Equal((OrderStatus.Delivered, Shipped, Shipped.AddDays(4)), (order.Status, order.ShippedOn, order.EstimatedDelivery));
+    }
+
+    [Theory]
+    [InlineData(OrderStatus.Shipped, false, 0, "Orders.ShippedWithoutDate")]
+    [InlineData(OrderStatus.Delivered, false, 0, "Orders.ShippedWithoutDate")]
+    [InlineData(OrderStatus.Processing, true, 0, "Orders.ProcessingWithShipDate")]
+    [InlineData(OrderStatus.Shipped, true, -1, "Orders.DeliveryBeforeShipping")]
+    public void A_change_of_status_follows_the_rules_of_a_new_order_and_changes_nothing_when_refused(
+        OrderStatus status, bool shipped, int deliveryAfterDays, string error)
+    {
+        var order = Create().Value;
+
+        var changed = order.ChangeStatus(status, shipped ? Shipped : null, deliveryAfterDays == 0 ? null : Shipped.AddDays(deliveryAfterDays));
+
+        Assert.Equal(error, changed.Error.Code);
+        Assert.Equal((OrderStatus.Processing, null, null), (order.Status, order.ShippedOn, order.EstimatedDelivery));
+    }
+
+    [Fact]
+    public void A_shipped_order_can_go_back_to_being_prepared_without_its_date()
+    {
+        var order = Create(OrderStatus.Shipped, Shipped).Value;
+
+        Assert.True(order.ChangeStatus(OrderStatus.Processing, null, null).IsSuccess);
+        Assert.Null(order.ShippedOn);
+    }
 }

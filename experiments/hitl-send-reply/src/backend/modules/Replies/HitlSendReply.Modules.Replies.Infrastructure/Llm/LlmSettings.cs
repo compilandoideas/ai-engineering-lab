@@ -35,10 +35,9 @@ public sealed record LlmSettings(
     public static LlmSettings? From(LlmOptions options, string? fallbackApiKey = null)
     {
         var key = NonEmpty(options.ApiKey) ?? NonEmpty(fallbackApiKey);
+
         if (key is null)
-        {
             return null;
-        }
 
         var endpoint = NonEmpty(options.Endpoint);
         return new LlmSettings(
@@ -52,10 +51,9 @@ public sealed record LlmSettings(
     public IChatClient CreateChatClient(string model)
     {
         var options = new OpenAIClientOptions();
+
         if (Endpoint is not null)
-        {
             options.Endpoint = Endpoint;
-        }
 
         return new OpenAIClient(new ApiKeyCredential(ApiKey), options).GetChatClient(model).AsIChatClient();
     }

@@ -32,6 +32,7 @@ public sealed class ActiveRun(RunSession session)
         Started = Task.Run(async () =>
         {
             await Gate.WaitAsync();
+
             try
             {
                 try
@@ -43,9 +44,7 @@ public sealed class ActiveRun(RunSession session)
                 {
                     // Nobody awaits this task: the failure is kept on the run, where GET /api/runs shows it.
                     if (_agentRun is null)
-                    {
                         run.Fail(ex.Message);
-                    }
 
                     onFailure(ex);
                 }
@@ -66,9 +65,7 @@ public sealed class ActiveRun(RunSession session)
     public async Task SyncAsync(Run run, CancellationToken cancellationToken = default)
     {
         if (_agentRun is not { } agent)
-        {
             return;
-        }
 
         run.Advance(
             agent.Status == ReplyRunStatus.AwaitingReview,

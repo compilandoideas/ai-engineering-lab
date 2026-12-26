@@ -14,9 +14,7 @@ internal sealed class GetOrderQueryHandler(ICustomerRepository customers, IOrder
     {
         if (await orders.FindAsync(query.OrderId, cancellationToken) is not { } order
             || await customers.FindAsync(order.CustomerId, cancellationToken) is not { } customer)
-        {
             return Result.Failure<OrderDto>(OrderErrors.NotFound(query.OrderId));
-        }
 
         return order.ToDto(customer);
     }

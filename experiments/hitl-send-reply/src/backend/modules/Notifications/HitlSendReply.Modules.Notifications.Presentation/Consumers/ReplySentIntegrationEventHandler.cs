@@ -24,9 +24,7 @@ internal sealed class ReplySentIntegrationEventHandler(
     public override async Task Handle(ReplySentIntegrationEvent integrationEvent, CancellationToken cancellationToken = default)
     {
         if (integrationEvent.Channel != EmailChannel)
-        {
             return;
-        }
 
         var queued = await queue.Handle(
             new QueueDeliveryCommand(
@@ -39,15 +37,13 @@ internal sealed class ReplySentIntegrationEventHandler(
                 integrationEvent.Language,
                 integrationEvent.CustomerMessage),
             cancellationToken);
+
         if (queued.IsFailure)
-        {
             throw new HitlSendReplyException(nameof(QueueDeliveryCommand), queued.Error);
-        }
 
         var sent = await send.Handle(new SendDeliveryCommand(queued.Value), cancellationToken);
+
         if (sent.IsFailure)
-        {
             throw new HitlSendReplyException(nameof(SendDeliveryCommand), sent.Error);
-        }
     }
 }

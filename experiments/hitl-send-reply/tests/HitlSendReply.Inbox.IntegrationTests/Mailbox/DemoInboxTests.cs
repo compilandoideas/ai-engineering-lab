@@ -18,6 +18,7 @@ public sealed class DemoInboxTests
     {
         var emails = DemoMailboxSeeder.Emails;
         var matched = new List<Ticket?>();
+
         foreach (var email in emails)
         {
             matched.Add(await Matcher.MatchAsync(email.From, email.Subject));

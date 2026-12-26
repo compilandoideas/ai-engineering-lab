@@ -12,8 +12,8 @@ namespace HitlSendReply.Modules.Replies.Domain.Services;
 /// which sends the draft to a human.
 /// </summary>
 /// <remarks>
-/// A customer may have several orders. A reply that names one or more of them is checked against
-/// those only; a reply that names none is checked against all of them.
+/// A customer may have several orders. A sentence (or a line) that names one or more of them is
+/// checked against those only; a reply that names none is checked against all of them.
 /// Deliberately narrow: it checks that a stated value exists in the record, not that it is attached
 /// to the right field ("shipped on" vs "arrives on") or, without an order id, to the right order.
 /// That gap is documented as a limitation.
@@ -27,17 +27,40 @@ public static class FactChecker
     public static FactCheckResult Check(string text, IReadOnlyList<Order> orders, Language language = Language.En)
     {
         var issues = new List<string>();
+        var rules = ClaimPatterns.For(language);
 
         // Each sentence is checked against the orders it names itself, so "#A-1 was delivered; #A-2 is
         // being prepared" is not verified by reading the first claim against the second order. A
-        // sentence that names none falls back to the orders the whole reply names, then to all.
-        var namedAnywhere = Named(text, orders);
-        foreach (var sentence in ClaimPatterns.Sentence.Split(text))
+        // sentence that names none is about the orders the nearest sentence before it names ("Order
+        // #A-1. It was delivered."); when none before it names one, the orders the whole reply
+        // names, then all.
+        // The reply is read twice and every issue of either reading counts. First with line breaks
+        // as spaces: a break in the middle of a claim must not hide it.
+        var whole = ClaimPatterns.Normalize(text);
+        var namedAnywhere = Named(whole, orders);
+        IReadOnlyList<Order> start = namedAnywhere.Count > 0 ? namedAnywhere : orders;
+
+        void Read(IEnumerable<string> sentences)
         {
-            CheckSentence(sentence, orders, namedAnywhere, ClaimPatterns.For(language), language, issues);
+            var carried = start;
+
+            foreach (var sentence in sentences)
+            {
+                var named = CheckSentence(sentence, orders, carried, rules, language, issues);
+
+                if (named.Count > 0)
+                    carried = named;
+            }
         }
 
-        return FactCheckResult.Create(issues);
+        Read(ClaimPatterns.Sentence.Split(whole));
+
+        // Then with a line break as the end of a sentence too: in a list with no punctuation
+        // ("Order #A-1: delivered\nOrder #A-2: being prepared") each line is about its own order.
+        if (ClaimPatterns.LineBreak.IsMatch(text))
+            Read(ClaimPatterns.LineBreak.Split(text).SelectMany(line => ClaimPatterns.Sentence.Split(ClaimPatterns.Normalize(line))));
+
+        return FactCheckResult.Create([.. issues.Distinct(StringComparer.Ordinal)]);
     }
 
     private static List<Order> Named(string text, IReadOnlyList<Order> orders) =>
@@ -47,8 +70,9 @@ public static class FactChecker
                 .Any(m => string.Equals(m.Groups["id"].Value, o.Id, StringComparison.OrdinalIgnoreCase))),
     ];
 
-    private static void CheckSentence(
-        string text, IReadOnlyList<Order> orders, IReadOnlyList<Order> namedAnywhere, ClaimPatterns rules, Language language, List<string> issues)
+    /// <summary>Checks one sentence and returns the orders it names.</summary>
+    private static List<Order> CheckSentence(
+        string text, IReadOnlyList<Order> orders, IReadOnlyList<Order> carried, ClaimPatterns rules, Language language, List<string> issues)
     {
         var masked = text;
         var named = new List<Order>();
@@ -58,23 +82,17 @@ public static class FactChecker
         void Name(Order order)
         {
             if (!named.Contains(order))
-            {
                 named.Add(order);
-            }
         }
 
         masked = Consume(masked, ClaimPatterns.OrderRef, m =>
         {
             if (Find(m.Groups["id"].Value) is { } order)
-            {
                 Name(order);
-            }
             else
-            {
                 issues.Add(orders.Count == 1
                     ? $"Order reference '{m.Value}' does not match the ticket's order #{orders[0].Id}."
                     : $"Order reference '{m.Value}' is not one of the customer's orders ({Ids(orders)}).");
-            }
         });
 
         // Without "#", only an order id of this customer counts as verified; any other id is left for
@@ -82,16 +100,14 @@ public static class FactChecker
         masked = ClaimPatterns.BareOrderId.Replace(masked, m =>
         {
             if (Find(m.Groups["id"].Value) is not { } order)
-            {
                 return m.Value;
-            }
 
             Name(order);
             return " ";
         });
 
-        // The orders this sentence talks about: the ones it names, else the ones the reply names, else all.
-        IReadOnlyList<Order> scope = named.Count > 0 ? named : namedAnywhere.Count > 0 ? namedAnywhere : orders;
+        // The orders this sentence talks about: the ones it names, else the ones carried from before it.
+        IReadOnlyList<Order> scope = named.Count > 0 ? named : carried;
         var years = Years(scope);
 
         masked = Consume(masked, ClaimPatterns.IsoDate, m =>
@@ -107,18 +123,29 @@ public static class FactChecker
         masked = Consume(masked, rules.Money, m =>
         {
             var amount = ClaimPatterns.ParseAmount(m.Groups["amount"].Value, language);
+
             if (!Amounts(scope).Contains(amount))
-            {
                 issues.Add(scope.Count == 1
                     ? $"Amount '{m.Value.Trim()}' has no source in the order record (total is {scope[0].Total.ToString("0.00", CultureInfo.InvariantCulture)} {scope[0].Currency})."
                     : $"Amount '{m.Value.Trim()}' has no source in the order record.");
-            }
         });
 
         // Longest names first, so "Laptop sleeve" is not read as "Laptop".
-        foreach (var name in orders.SelectMany(o => o.Lines).Select(l => l.Name).Distinct(StringComparer.OrdinalIgnoreCase).OrderByDescending(n => n.Length))
+        var names = orders.SelectMany(o => o.Lines).Select(l => l.Name).Distinct(StringComparer.OrdinalIgnoreCase).OrderByDescending(n => n.Length).ToList();
+
+        // Product names are taken out of the text below. What they would hide is looked for first.
+        CheckClaimsThroughProductNames(masked, names, rules, issues);
+
+        foreach (var name in names)
         {
-            masked = Consume(masked, ClaimPatterns.Product(name), m => CheckProduct(m, name, scope, issues));
+            // A name with no letter ("2024", "10") cannot be told from a number the reply states, and a
+            // name that reads as a claim ("Delivered today") is not taken as a verified product.
+            Action<Match> onMatch = !name.Any(char.IsLetter)
+                ? _ => issues.Add($"Product name '{name}' has no letters and cannot be told from a number.")
+                : ClaimPatterns.ReadsAsClaim(name)
+                    ? _ => issues.Add($"Product name '{name}' reads as a claim and cannot be verified.")
+                    : m => CheckProduct(m, name, scope, issues);
+            masked = Consume(masked, ClaimPatterns.Product(name), onMatch);
         }
 
         masked = Consume(masked, rules.RelativeTime, m =>
@@ -130,10 +157,9 @@ public static class FactChecker
             masked = Consume(masked, pattern, m =>
             {
                 var negated = rules.NegationBefore.IsMatch(current[..m.Index]);
+
                 if (!scope.Any(order => StatusClaimHolds(status, negated, order.Status)))
-                {
                     issues.Add($"Status claim '{(negated ? "not " : "")}{m.Value.Trim()}' contradicts the record ({Statuses(scope)}).");
-                }
             });
         }
 
@@ -141,6 +167,54 @@ public static class FactChecker
         foreach (Match m in ClaimPatterns.LeftoverNumber.Matches(masked))
         {
             issues.Add($"Unverifiable number '{m.Value}'.");
+        }
+
+        return named;
+    }
+
+    // A claim written with the words of a product name or with its quantity ("by Friday" when a
+    // product is called "Friday", "5 days" when one is called "Days") disappears when the product is
+    // taken out as verified, and a name between a negation and a status ("not Express delivered")
+    // turns the claim around. Both escalate. A claim wholly outside the products is left to the
+    // checks that run after they are taken out.
+    private static void CheckClaimsThroughProductNames(string text, IReadOnlyList<string> names, ClaimPatterns rules, List<string> issues)
+    {
+        var spans = names
+            .SelectMany(name => ClaimPatterns.Product(name).Matches(text))
+            .Select(m => (Start: m.Index, End: m.Index + m.Length))
+            .ToList();
+
+        if (spans.Count == 0)
+            return;
+
+        bool TouchesProduct(Match m) => spans.Any(s => m.Index < s.End && s.Start < m.Index + m.Length);
+
+        foreach (var pattern in (Regex[])[rules.RelativeTime, rules.Handoff, .. rules.Statuses.Select(s => s.Pattern)])
+        {
+            foreach (Match m in pattern.Matches(text))
+            {
+                if (TouchesProduct(m))
+                    issues.Add($"Claim '{m.Value.Trim()}' is written with the words or the quantity of a product and cannot be verified.");
+            }
+        }
+
+        // The same text with the products blanked, each character in its place.
+        var blank = text.ToCharArray();
+
+        foreach (var (start, end) in spans)
+        {
+            Array.Fill(blank, ' ', start, end - start);
+        }
+
+        var withoutProducts = new string(blank);
+
+        foreach (var (pattern, _) in rules.Statuses)
+        {
+            foreach (Match m in pattern.Matches(withoutProducts))
+            {
+                if (!TouchesProduct(m) && rules.NegationBefore.IsMatch(withoutProducts[..m.Index]) != rules.NegationBefore.IsMatch(text[..m.Index]))
+                    issues.Add($"Status claim '{m.Value.Trim()}' reads as negated only without the product name before it.");
+            }
         }
     }
 
@@ -157,14 +231,10 @@ public static class FactChecker
     internal static bool StatusClaimHolds(OrderStatus claimed, bool negated, OrderStatus actual)
     {
         if (claimed == OrderStatus.Cancelled || actual == OrderStatus.Cancelled)
-        {
             return negated ? actual != claimed : actual == claimed;
-        }
 
         if (claimed == OrderStatus.Processing)
-        {
             return negated ? actual != OrderStatus.Processing : actual == OrderStatus.Processing;
-        }
 
         return negated ? Progress(actual) < Progress(claimed) : Progress(actual) >= Progress(claimed);
     }
@@ -172,19 +242,16 @@ public static class FactChecker
     private static void CheckDate(IReadOnlyList<DateOnly> candidates, string raw, IReadOnlyList<Order> scope, List<string> issues)
     {
         if (candidates.Count == 0)
-        {
             issues.Add($"'{raw.Trim()}' is not a valid date.");
-        }
         else if (!candidates.Any(date => scope.Any(order => date == order.ShippedOn || date == order.EstimatedDelivery)))
-        {
             issues.Add($"Date '{raw.Trim()}' does not match any date in the order record.");
-        }
     }
 
     // A product is verified when the orders in scope have it and, if a quantity is written, with that quantity.
     private static void CheckProduct(Match m, string name, IReadOnlyList<Order> scope, List<string> issues)
     {
         var lines = scope.SelectMany(o => o.Lines).Where(l => string.Equals(l.Name, name, StringComparison.OrdinalIgnoreCase)).ToList();
+
         if (lines.Count == 0)
         {
             issues.Add($"Product '{name}' is not in {(scope.Count == 1 ? $"order #{scope[0].Id}" : "the orders the reply names")}.");
@@ -192,16 +259,13 @@ public static class FactChecker
         }
 
         if (!m.Groups["qty"].Success)
-        {
             return;
-        }
 
         // A quantity that cannot be read (too long, digits of another script) is not a match: it escalates.
         var raw = m.Groups["qty"].Value;
+
         if (!int.TryParse(raw, NumberStyles.None, CultureInfo.InvariantCulture, out var quantity) || lines.All(l => l.Quantity != quantity))
-        {
             issues.Add($"Quantity {raw} of '{name}' does not match the order record ({string.Join(", ", lines.Select(l => l.Quantity).Distinct())}).");
-        }
     }
 
     // What a reply may quote as money: an order's total, a product's price and what a line adds up to.

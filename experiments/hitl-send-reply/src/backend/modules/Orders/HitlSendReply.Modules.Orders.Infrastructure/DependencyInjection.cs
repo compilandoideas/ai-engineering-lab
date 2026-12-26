@@ -1,3 +1,4 @@
+using HitlSendReply.Modules.Orders.Infrastructure.Seeding;
 using HitlSendReply.Common.Application.Orders;
 using HitlSendReply.Modules.Orders.Domain.Abstractions.Repositories;
 using HitlSendReply.Modules.Orders.Infrastructure.Catalog;
@@ -46,12 +47,30 @@ public static class DependencyInjection
     public static async Task PrepareOrdersDatabaseAsync(this IServiceProvider services, CancellationToken cancellationToken = default)
     {
         if (services.GetService<IDbContextFactory<OrdersDbContext>>() is not { } contexts)
-        {
             return;
-        }
 
         await using var db = await contexts.CreateDbContextAsync(cancellationToken);
         await db.Database.MigrateAsync(cancellationToken);
+    }
+
+    /// <summary>
+    /// Back to the sample customers and orders: everything else is removed and the samples are as they
+    /// were written, whatever was changed on them. For a demo only. Nothing to do without a database.
+    /// </summary>
+    public static async Task ResetOrdersDatabaseAsync(this IServiceProvider services, CancellationToken cancellationToken = default)
+    {
+        if (services.GetService<IDbContextFactory<OrdersDbContext>>() is not { } contexts)
+            return;
+
+        await using var db = await contexts.CreateDbContextAsync(cancellationToken);
+        await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
+        // The lines go with their orders (cascade); the customers after, as orders point to them.
+        await db.Orders.ExecuteDeleteAsync(cancellationToken);
+        await db.Customers.ExecuteDeleteAsync(cancellationToken);
+        db.Customers.AddRange(SampleOrders.BuildCustomers());
+        db.Orders.AddRange(SampleOrders.BuildOrders());
+        await db.SaveChangesAsync(cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
     }
 
     /// <summary>Npgsql in snake_case, with the migration history inside the module's schema.</summary>

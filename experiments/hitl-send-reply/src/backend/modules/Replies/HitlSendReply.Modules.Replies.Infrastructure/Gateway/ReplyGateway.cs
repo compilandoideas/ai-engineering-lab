@@ -47,6 +47,7 @@ internal sealed class ReplyGateway(IDbContextFactory<RepliesDbContext> contexts,
             Text = text,
             SentAt = clock.GetUtcNow(),
         });
+
         try
         {
             await db.SaveChangesAsync(cancellationToken);

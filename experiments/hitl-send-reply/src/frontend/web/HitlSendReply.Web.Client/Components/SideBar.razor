@@ -1,5 +1,6 @@
-@* The sidebar every screen shares: who answers, the mail section (each screen fills it), the
-   records behind the replies, and the language and theme at the foot. On a phone it folds into a bar on top. *@
+@* The sidebar every screen shares: who answers, the mail section (the inbox fills it with its
+   folders), the simulator (what sets a case up: customers, their orders, the email they write) and
+   the language and theme at the foot. On a phone it folds into a bar on top. *@
 <aside class="mail-sidebar" data-testid="sidebar">
     <div class="side-brand">
         <span class="side-logo"><MudIcon Icon="@Icons.Material.Outlined.MarkEmailRead" Style="font-size: 18px" /></span>
@@ -10,18 +11,37 @@
     </div>
     <nav class="side-nav">
         <div class="side-label">@Text.MailSection</div>
-        @ChildContent
-        <div class="side-label side-label-next">@Orders.RecordsSection</div>
-        <a href="orders" class="@($"side-item {(OnOrders ? "on" : "")}")" data-testid="side-orders">
-            <MudIcon Icon="@Icons.Material.Outlined.Inventory2" Style="font-size: 18px" />
-            <span class="flex-grow-1">@Orders.NavOrders</span>
-        </a>
+        @if (ChildContent is not null)
+        {
+            @ChildContent
+        }
+        else
+        {
+            <a href="inbox" class="side-item" data-testid="side-inbox">
+                <MudIcon Icon="@Icons.Material.Outlined.Inbox" Style="font-size: 18px" />
+                <span class="flex-grow-1">@Text.NavInbox</span>
+            </a>
+        }
+        <div class="side-label side-label-next">@Sim.Section</div>
+        @foreach (var screen in Screens.Where(s => s.Key != Inbox))
+        {
+            <a href="@screen.Href" class="@($"side-item {(screen.Key == Current ? "on" : "")}")" data-testid="@($"side-{screen.Key}")">
+                <MudIcon Icon="@screen.Icon" Style="font-size: 18px" />
+                <span class="flex-grow-1">@screen.Name</span>
+            </a>
+        }
+        <button type="button" class="side-item side-reset" disabled="@_resetting" @onclick="ResetAsync" data-testid="side-reset">
+            <MudIcon Icon="@Icons.Material.Outlined.RestartAlt" Style="font-size: 18px" />
+            <span class="flex-grow-1">@Sim.ResetDemo</span>
+        </button>
     </nav>
-    @* On a phone the links above are folded away: this one goes to the other screen. *@
-    <a href="@(OnOrders ? "inbox" : "orders")" class="side-switch" aria-label="@(OnOrders ? Text.NavInbox : Orders.NavOrders)"
-       title="@(OnOrders ? Text.NavInbox : Orders.NavOrders)" data-testid="side-switch">
-        <MudIcon Icon="@(OnOrders ? Icons.Material.Outlined.Inbox : Icons.Material.Outlined.Inventory2)" Style="font-size: 18px" />
-    </a>
+    @* On a phone the links above are folded away: one icon for each of the other screens. *@
+    @foreach (var screen in Screens.Where(s => s.Key != Current))
+    {
+        <a href="@screen.Href" class="side-switch" aria-label="@screen.Name" title="@screen.Name" data-testid="side-switch" data-screen="@screen.Key">
+            <MudIcon Icon="@screen.Icon" Style="font-size: 18px" />
+        </a>
+    }
     <div class="side-foot">
         <a class="side-item" href="https://github.com/compilandoideas/ai-engineering-lab/tree/main/experiments/hitl-send-reply" target="_blank" rel="noopener">
             <MudIcon Icon="@Icons.Custom.Brands.GitHub" Style="font-size: 18px" />
@@ -39,13 +59,56 @@
 </aside>
 
 @code {
+    public const string Inbox = "inbox";
+    public const string Customers = "customers";
+    public const string Orders = "orders";
+    public const string Write = "write";
+
     [CascadingParameter] public Labels Text { get; set; } = Labels.En;
 
-    /// <summary>The links of the mail section.</summary>
+    /// <summary>The links of the mail section. Only the inbox gives them (its folders); the other screens get a link to it.</summary>
     [Parameter] public RenderFragment? ChildContent { get; set; }
 
-    /// <summary>True on the orders screen: its link shows as the current one.</summary>
-    [Parameter] public bool OnOrders { get; set; }
+    /// <summary>The screen shown: its link is the current one.</summary>
+    [Parameter] public string Current { get; set; } = Inbox;
 
-    private OrderLabels Orders => OrderLabels.For(Text.Code);
+    [Inject] private MailboxClient Mailbox { get; set; } = default!;
+
+    [Inject] private IDialogService Dialogs { get; set; } = default!;
+
+    [Inject] private ISnackbar Snackbar { get; set; } = default!;
+
+    [Inject] private NavigationManager Navigation { get; set; } = default!;
+
+    private bool _resetting;
+
+    // Asked first: it removes what the person made. Then the inbox is loaded again, as on a first visit.
+    private async Task ResetAsync()
+    {
+        if (await Dialogs.ShowMessageBoxAsync(Sim.ResetDemo, Sim.ResetConfirm, yesText: Sim.ResetYes, cancelText: Sim.ResetNo) != true)
+            return;
+
+        _resetting = true;
+        var error = await Mailbox.ResetDemoAsync();
+        _resetting = false;
+
+        if (error is not null)
+        {
+            Snackbar.Add(error, Severity.Error);
+            return;
+        }
+
+        Snackbar.Add(Sim.ResetDone, Severity.Success);
+        Navigation.NavigateTo("inbox", forceLoad: true);
+    }
+
+    private SimulatorLabels Sim => SimulatorLabels.For(Text.Code);
+
+    private IReadOnlyList<(string Key, string Href, string Icon, string Name)> Screens =>
+    [
+        (Inbox, "inbox", Icons.Material.Outlined.Inbox, Text.NavInbox),
+        (Customers, "customers", Icons.Material.Outlined.PeopleAlt, Sim.NavCustomers),
+        (Orders, "orders", Icons.Material.Outlined.Inventory2, OrderLabels.For(Text.Code).NavOrders),
+        (Write, "write", Icons.Material.Outlined.Edit, Sim.NavWrite),
+    ];
 }

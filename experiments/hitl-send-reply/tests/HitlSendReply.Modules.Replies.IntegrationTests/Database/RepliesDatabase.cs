@@ -43,9 +43,7 @@ public sealed class RepliesDatabase : IAsyncLifetime
     public async Task InitializeAsync()
     {
         if (new DockerFactAttribute().Skip is not null)
-        {
             return;
-        }
 
         await _postgres.StartAsync();
 
@@ -74,8 +72,6 @@ public sealed class RepliesDatabase : IAsyncLifetime
         }
 
         if (new DockerFactAttribute().Skip is null)
-        {
             await _postgres.DisposeAsync();
-        }
     }
 }

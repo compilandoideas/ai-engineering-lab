@@ -131,9 +131,7 @@
     protected override async Task OnParametersSetAsync()
     {
         if (_loaded == RunId)
-        {
             return;
-        }
 
         _loaded = RunId;
         _run = null;
@@ -150,9 +148,7 @@
     private async Task FollowDeliveryAsync(string runId)
     {
         if (_following)
-        {
             return;
-        }
 
         _following = true;
         try
@@ -174,9 +170,7 @@
             StateHasChanged();
             await Task.Delay(1000);
             if (_loaded == runId)
-            {
                 await LoadAsync();
-            }
         }
     }
 

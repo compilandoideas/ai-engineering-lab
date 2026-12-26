@@ -27,17 +27,14 @@ public sealed class OrdersApi : WebApplicationFactory<HitlSendReply.Api.ApiMarke
     public async Task InitializeAsync()
     {
         if (new DockerFactAttribute().Skip is null)
-        {
             await _postgres.StartAsync();
-        }
     }
 
     async Task IAsyncLifetime.DisposeAsync()
     {
         await base.DisposeAsync();
+
         if (new DockerFactAttribute().Skip is null)
-        {
             await _postgres.DisposeAsync();
-        }
     }
 }

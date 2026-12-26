@@ -15,4 +15,11 @@ public interface IOrderCatalog
     /// </summary>
     Task<IReadOnlyDictionary<string, IReadOnlyList<OrderFacts>>> ForCustomersAsync(
         IReadOnlyCollection<string> addresses, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// The names of the customers with those addresses, by address (case does not matter). An
+    /// address with no customer is simply absent.
+    /// </summary>
+    Task<IReadOnlyDictionary<string, string>> NamesAsync(
+        IReadOnlyCollection<string> addresses, CancellationToken cancellationToken = default);
 }

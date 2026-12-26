@@ -35,9 +35,7 @@ public sealed class MailboxServiceTests : IAsyncLifetime
     public async Task DisposeAsync()
     {
         if (new DockerFactAttribute().Skip is null)
-        {
             await _postgres.DisposeAsync();
-        }
     }
 
     private MailboxDbContext NewDb() =>
@@ -191,6 +189,7 @@ public sealed class MailboxServiceTests : IAsyncLifetime
     {
         await using var db = NewDb();
         var service = Service(db);
+
         foreach (var i in Enumerable.Range(1, 12))
         {
             await service.ReceiveAsync(Compose($"customer{i:00}@example.com", i % 3 == 0 ? $"Refund {i}" : $"Where is my order {i}"), CancellationToken.None);
@@ -212,6 +211,7 @@ public sealed class MailboxServiceTests : IAsyncLifetime
     {
         await using var db = NewDb();
         var service = Service(db);
+
         foreach (var status in new[] { EmailStatus.AwaitingReview, EmailStatus.AwaitingReview, EmailStatus.Sent, EmailStatus.Blocked })
         {
             _runs.Status = status;

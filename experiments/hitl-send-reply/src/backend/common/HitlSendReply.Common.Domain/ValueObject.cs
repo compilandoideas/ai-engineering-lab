@@ -11,14 +11,10 @@ public abstract class ValueObject : IEquatable<ValueObject>
     public bool Equals(ValueObject? other)
     {
         if (other is null)
-        {
             return false;
-        }
 
         if (ReferenceEquals(this, other))
-        {
             return true;
-        }
 
         return GetType() == other.GetType() && GetEqualityComponents().SequenceEqual(other.GetEqualityComponents());
     }
@@ -28,6 +24,7 @@ public abstract class ValueObject : IEquatable<ValueObject>
     public sealed override int GetHashCode()
     {
         HashCode hash = new();
+
         foreach (var component in GetEqualityComponents())
         {
             hash.Add(component);

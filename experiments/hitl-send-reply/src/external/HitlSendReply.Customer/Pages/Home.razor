@@ -157,9 +157,7 @@
     {
         _ticket = await Tickets.FindAsync(_address, _stop.Token);
         if (_ticket is not null)
-        {
             Text = _ticket.Language == "es" ? Labels.Es : Labels.En;
-        }
     }
 
     private void Write() => (_writing, _open, _sentNote) = (true, null, false);
@@ -174,9 +172,7 @@
     private async Task SendAsync()
     {
         if (!CanSend)
-        {
             return;
-        }
 
         _sending = true;
         try

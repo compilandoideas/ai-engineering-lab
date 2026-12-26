@@ -100,12 +100,8 @@
         var created = await Api.CreateOrderAsync(_draft.ToRequest());
         _busy = false;
         if (created.Value is { } order)
-        {
             Dialog?.Close(DialogResult.Ok(order));
-        }
         else
-        {
             _error = created.Error;
-        }
     }
 }

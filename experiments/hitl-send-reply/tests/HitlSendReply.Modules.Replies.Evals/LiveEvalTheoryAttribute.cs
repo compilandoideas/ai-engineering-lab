@@ -12,8 +12,6 @@ public sealed class LiveEvalTheoryAttribute : TheoryAttribute
     public LiveEvalTheoryAttribute()
     {
         if (Environment.GetEnvironmentVariable("LAB_EVAL") != "1")
-        {
             Skip = "Live eval: set LAB_EVAL=1 and store the key (see the README) to run it.";
-        }
     }
 }

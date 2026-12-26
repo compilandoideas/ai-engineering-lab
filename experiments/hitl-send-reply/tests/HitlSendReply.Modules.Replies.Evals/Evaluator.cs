@@ -73,6 +73,7 @@ public static class Evaluator
         TimeSpan judgeTimeout, Language language = Language.En, CancellationToken cancellationToken = default)
     {
         var results = new List<ItemResult>();
+
         foreach (var draft in drafts)
         {
             // Fresh state per draft so one item cannot influence another (e.g. via duplicates).

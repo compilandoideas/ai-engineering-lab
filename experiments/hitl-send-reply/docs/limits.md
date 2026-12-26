@@ -4,16 +4,31 @@
 
 - **Value check, not meaning check** (see below). The fact checker confirms that a stated date exists in the
   record, not that it is attached to the right field ("shipped on" vs "arrives on").
-- **Several orders, one reply.** Each sentence is checked against the orders it names; a sentence
-  that names none, against the orders the rest of the reply names, or all of the customer's when
-  the reply names none. So "your order has shipped", with no order id anywhere, passes if any of
-  them has, and a sentence that names two orders is checked against both together. The agent is
-  told to name the order; the checker cannot tell which one was meant beyond that.
+- **Several orders, one reply.** Each sentence is checked against the orders it names. A sentence
+  that names none is read as about the orders named by the nearest sentence before it; when nothing
+  before it names one, the orders the reply names anywhere, or all of the customer's when it names
+  none. A sentence ends at ". ; ! ?", and the reply is read a second time with every line break as
+  an end too, so a list with one order per line and no punctuation is checked line by line; an
+  issue found in either reading escalates. What still passes: "your order has shipped", with no
+  order id anywhere, if any order has; a sentence (or a line) that names two orders ("#A-1 was
+  delivered, #A-2 is being prepared") is checked against both together, so swapped claims inside
+  it pass; and a sentence that means an order other than the last one named ("the other one has
+  shipped") passes when it happens to be true of the last one named. The agent is told to name the
+  order; the checker cannot tell which one was meant beyond that.
 - **Products by exact name.** "2 Spare ear cushions" is checked (product and quantity); "two
   cushions" or a product the customer never bought, written without a number, is not recognized and
-  is left to the judge. A product name that contains digits escalates as an unverifiable number.
-- **Orders are created, not changed.** There is no screen to change an order's status and no
-  history of changes. A customer created before the Replies module listened for new customers has
+  is left to the judge. A product whose name has no letters ("2024"), is a time unit ("Days") or
+  reads as a claim escalates whenever the reply writes it, and so does a time, status or follow-up
+  claim written with the words or the quantity of a product ("by Friday" when a product is called
+  "Friday"). Only those claims are looked for: a product called "Refund" is taken out of the
+  text as a verified product, and what the sentence then says with it is left to the judge.
+- **Time commitments by a fixed list.** A duration written with digits ("5 days", "3 días hábiles")
+  and the listed phrases ("tomorrow", "within...", "in two days", "by Friday") escalate. One written
+  another way ("five working days" with no "in" before it, "a fortnight", "before the weekend" in
+  English) is not recognized and is left to the judge. The follow-up promises are a fixed list too.
+- **An order's status changes, its history is not kept.** The order screen moves an order to another
+  status with its dates, under the rules of a new order; any status can follow any other, and what
+  it was before is not recorded. Products and number never change. A customer created before the Replies module listened for new customers has
   no ticket (nothing fills them in afterwards).
 - **A customer's orders are readable by address.** The customer's mail client asks the API for the
   ticket and orders of the address typed in it (`GET /api/tickets/by-address`), and nothing proves
@@ -71,6 +86,27 @@
   deployment takes the address only from an email its own mail server authenticated (`dmarc=pass`
   aligned with `From`), and quotes nothing otherwise. An email matched only by the ticket id in its
   subject is never quoted.
+- **A follow-up reads the last five answered emails of its ticket.** `get_ticket` gives the agent
+  each earlier email that got a reply, with that reply, oldest first: five exchanges at most, each
+  message cut at 1000 characters and written on one line. An email still waiting for a person is not
+  part of it, and neither is a message that did not come from the ticket's own address. The policy
+  and the fact checker still read only the new draft: what was said before is context for the
+  agent, never a fact about the order. The inbox does not group the emails of a ticket.
+- **The demo reset is for development only.** `POST /api/demo/reset` and `POST /mailbox/demo/reset`
+  (behind "Reset demo" in the sidebar) remove every customer, order, run, delivery and email, in the
+  databases and in Mailpit, and put the samples back. They are mapped only in the Development
+  environment, need the `X-Demo-Reset` header (so a page on another site cannot call them) and have
+  no authentication. A run in progress when the demo is reset is forgotten; Wolverine's own tables
+  are left as they are.
+- **The simulator's routes change data with no authentication.** `POST /api/customers`,
+  `POST /api/orders` and `PUT /api/orders/{id}/status` take any caller: whoever reaches the API can
+  create a customer or move an order, and the agent then answers from that record. The experiment
+  has no authentication by decision; a production system would put these behind an operator role.
+- **The simulator sends as any customer.** `POST /mailbox/emails` (the Inbox service, behind "Write
+  as a customer") sends an email to support from whatever address the caller gives, with no
+  authentication. That is the same exposure as Mailpit's open send API, and fine for a simulator;
+  a production system would not have the route. The caller chooses the sender, a one-line subject
+  and the text; the recipient is always the support inbox.
 - **The customer's mail shows when Mailpit received an email**, not its `Date` header, so the demo
   emails (sent with an earlier date) show the time the app started.
 - **Wolverine compiles its handlers at start** (Roslyn, `WolverineFx.RuntimeCompilation`). A

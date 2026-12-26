@@ -3,6 +3,7 @@
 @page "/inbox/{EmailId:guid}"
 @implements IAsyncDisposable
 @inject MailboxClient Mailbox
+@inject OrdersApiClient Orders
 @inject ISnackbar Snackbar
 
 <PageTitle>@Text.InboxTitle</PageTitle>
@@ -10,7 +11,7 @@
 @* Laid out like a mail client: the sidebar with the categories, the list, and the open email with
    the agent's draft in the reply composer under it. On a phone the list and the email take turns. *@
 <div class="@($"mail-shell {(_sidebar ? "" : "no-sidebar")}")">
-    <SideBar>
+    <SideBar Current="@SideBar.Inbox">
         @foreach (var folder in Enum.GetValues<MailFolder>())
         {
             <a href="@FolderHref(folder)" class="@($"side-item {(folder == Folder ? "on" : "")}")" data-testid="side-folder" data-folder="@folder">
@@ -53,10 +54,10 @@
             {
                 var waiting = row.Reply is { Status: ReplyStatus.Pending } && !Lost(row);
                 <a href="@EmailHref(row.Id)" class="@($"mail-row {(row.Id == EmailId ? "selected" : "")}")" data-testid="mail-row" data-subject="@row.Subject">
-                    <span class="@($"mail-avatar {Senders.Tint(row.From)}")">@Senders.Initial(row.From)</span>
+                    <span class="@($"mail-avatar {Senders.Tint(row.From)}")">@InitialOf(row.From)</span>
                     <span class="mail-row-text">
                         <span class="mail-row-line">
-                            <span class="mail-sender">@Senders.DisplayName(row.From)</span>
+                            <span class="mail-sender">@NameOf(row.From)</span>
                             @if (waiting)
                             {
                                 <span class="mail-dot" title="@Text.ReplyPending"></span>
@@ -120,15 +121,15 @@
                         <span class="mail-tag"><MudIcon Icon="@Icons.Material.Outlined.ConfirmationNumber" Size="Size.Small" />@ticket</span>
                     }
                     <span class="mail-tag">
-                        <span class="@($"mail-avatar xs {Senders.Tint(email.From)}")">@Senders.Initial(email.From)</span>@Senders.DisplayName(email.From)
+                        <span class="@($"mail-avatar xs {Senders.Tint(email.From)}")">@InitialOf(email.From)</span>@NameOf(email.From)
                     </span>
                 </div>
 
                 <div class="mail-divider"></div>
                 <div class="mail-head">
-                    <span class="@($"mail-avatar {Senders.Tint(email.From)}")">@Senders.Initial(email.From)</span>
+                    <span class="@($"mail-avatar {Senders.Tint(email.From)}")">@InitialOf(email.From)</span>
                     <div class="mail-head-text">
-                        <div><span class="mail-head-name">@Senders.DisplayName(email.From)</span> <span class="mail-head-address">&lt;@email.From&gt;</span></div>
+                        <div><span class="mail-head-name">@NameOf(email.From)</span> <span class="mail-head-address">&lt;@email.From&gt;</span></div>
                         <div class="mail-head-to">@Text.ToLabel: @email.To</div>
                     </div>
                     <span class="mail-head-time">@Senders.Stamp(email.ReceivedAt, Text.Code)</span>
@@ -185,15 +186,41 @@
 
     private EmailRowDto? Selected => _emails.FirstOrDefault(e => e.Id == EmailId) ?? (_outside?.Id == EmailId ? _outside : null);
 
-    protected override async Task OnInitializedAsync() => await ReloadAsync();
+    // The names support has for its customers, by address: a known customer shows with their own
+    // name; any other sender with one made from the address.
+    private Dictionary<string, string> _names = new(StringComparer.OrdinalIgnoreCase);
+
+    protected override async Task OnInitializedAsync()
+    {
+        await ReloadAsync();
+        await LoadNamesAsync();
+    }
+
+    private async Task LoadNamesAsync()
+    {
+        try
+        {
+            var customers = await Orders.ListCustomersAsync(_stop.Token);
+            _names = customers
+                .GroupBy(customer => customer.Address, StringComparer.OrdinalIgnoreCase)
+                .ToDictionary(group => group.Key, group => group.First().Name, StringComparer.OrdinalIgnoreCase);
+        }
+        catch (Exception ex) when (ex is HttpRequestException or OperationCanceledException or System.Text.Json.JsonException)
+        {
+            // Without the customers the inbox still works: senders show with the name from their address.
+        }
+    }
+
+    private string NameOf(string address) =>
+        _names.TryGetValue(address, out var name) && !string.IsNullOrWhiteSpace(name) ? name : Senders.DisplayName(address);
+
+    private string InitialOf(string address) => NameOf(address) is { Length: > 0 } name ? name[..1].ToUpperInvariant() : "?";
 
     // A new category in the URL reloads the list; opening another email does not.
     protected override async Task OnParametersSetAsync()
     {
         if (_loadedFolder is not null && (_loadedFolder != Folder || (EmailId is { } id && Selected is null && _emails.All(e => e.Id != id))))
-        {
             await ReloadAsync();
-        }
     }
 
     private string FolderQuery(MailFolder folder) => folder == MailFolder.All ? "" : $"?folder={folder}";
@@ -226,9 +253,7 @@
     protected override void OnAfterRender(bool firstRender)
     {
         if (firstRender)
-        {
             _ = PollAsync();
-        }
     }
 
     private async Task PollAsync()
@@ -240,9 +265,7 @@
             while (await timer.WaitForNextTickAsync(_stop.Token))
             {
                 if (++tick % 3 == 0 || _emails.Any(InProgress))
-                {
                     await InvokeAsync(ReloadAsync);
-                }
             }
         }
         catch (OperationCanceledException)

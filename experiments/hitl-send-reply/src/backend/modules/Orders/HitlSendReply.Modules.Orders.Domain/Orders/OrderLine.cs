@@ -26,19 +26,13 @@ public sealed class OrderLine : Entity<Guid>
     public static Result<OrderLine> Create(string name, int quantity, decimal unitPrice, Guid? id = null)
     {
         if (string.IsNullOrWhiteSpace(name))
-        {
             return Result.Failure<OrderLine>(OrderErrors.LineWithoutName);
-        }
 
         if (quantity < 1)
-        {
             return Result.Failure<OrderLine>(OrderErrors.LineQuantity(name.Trim(), quantity));
-        }
 
         if (unitPrice < 0)
-        {
             return Result.Failure<OrderLine>(OrderErrors.LinePrice(name.Trim(), unitPrice));
-        }
 
         return new OrderLine { Id = id ?? Guid.CreateVersion7(), Name = name.Trim(), Quantity = quantity, UnitPrice = unitPrice };
     }

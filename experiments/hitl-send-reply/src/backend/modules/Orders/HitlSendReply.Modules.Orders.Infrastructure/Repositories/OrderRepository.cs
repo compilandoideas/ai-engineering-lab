@@ -36,4 +36,17 @@ internal sealed class OrderRepository(IDbContextFactory<OrdersDbContext> context
         db.Orders.Add(order);
         await db.SaveChangesAsync(cancellationToken);
     }
+
+    public async Task SaveStatusAsync(Order order, CancellationToken cancellationToken = default)
+    {
+        await using var db = await contexts.CreateDbContextAsync(cancellationToken);
+        await db.Orders
+            .Where(o => o.Id == order.Id)
+            .ExecuteUpdateAsync(
+                update => update
+                    .SetProperty(o => o.Status, order.Status)
+                    .SetProperty(o => o.ShippedOn, order.ShippedOn)
+                    .SetProperty(o => o.EstimatedDelivery, order.EstimatedDelivery),
+                cancellationToken);
+    }
 }

@@ -4,5 +4,5 @@ root = true
 indent_style = space
 indent_size = 4
 csharp_style_namespace_declarations = file_scoped:warning
-csharp_prefer_braces = true:warning
+csharp_prefer_braces = false:silent
 dotnet_sort_system_directives_first = true

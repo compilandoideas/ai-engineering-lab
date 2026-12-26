@@ -18,33 +18,28 @@ internal sealed class CreateOrderCommandHandler(ICustomerRepository customers, I
     public async Task<Result<OrderDto>> Handle(CreateOrderCommand command, CancellationToken cancellationToken)
     {
         if (await customers.FindAsync(command.CustomerId, cancellationToken) is not { } customer)
-        {
             return Result.Failure<OrderDto>(CustomerErrors.NotFound(command.CustomerId));
-        }
 
         if (!Enum.TryParse<OrderStatus>(command.Status, ignoreCase: true, out var status) || !Enum.IsDefined(status))
-        {
             return Result.Failure<OrderDto>(OrderErrors.UnknownStatus(command.Status));
-        }
 
         var lines = new List<OrderLine>();
+
         foreach (var line in command.Lines)
         {
             var created = OrderLine.Create(line.Name, line.Quantity, line.UnitPrice);
+
             if (created.IsFailure)
-            {
                 return Result.Failure<OrderDto>(created.Error);
-            }
 
             lines.Add(created.Value);
         }
 
         var taken = await orders.NumbersOfAsync(customer.Id, cancellationToken);
         var number = string.IsNullOrWhiteSpace(command.Number) ? NextNumber(taken) : command.Number.Trim().ToUpperInvariant();
+
         if (taken.Contains(number, StringComparer.OrdinalIgnoreCase))
-        {
             return Result.Failure<OrderDto>(OrderErrors.NumberTaken(number));
-        }
 
         var order = Order.Create(
             Guid.CreateVersion7(),
@@ -55,10 +50,9 @@ internal sealed class CreateOrderCommandHandler(ICustomerRepository customers, I
             command.EstimatedDelivery,
             lines,
             time.GetUtcNow());
+
         if (order.IsFailure)
-        {
             return Result.Failure<OrderDto>(order.Error);
-        }
 
         await orders.AddAsync(order.Value, cancellationToken);
 

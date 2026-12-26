@@ -3,6 +3,7 @@ using HitlSendReply.Common.Domain;
 using HitlSendReply.Common.Presentation.Endpoints;
 using HitlSendReply.Common.Presentation.Results;
 using HitlSendReply.Contracts.Orders;
+using HitlSendReply.Modules.Orders.Application.Orders.ChangeOrderStatus;
 using HitlSendReply.Modules.Orders.Application.Orders.CreateOrder;
 using HitlSendReply.Modules.Orders.Application.Orders.GetOrder;
 using HitlSendReply.Modules.Orders.Application.Orders.ListOrders;
@@ -34,6 +35,25 @@ internal sealed class OrdersEndpoints : IEndpoint
             .WithName(nameof(GetOrder))
             .Produces<OrderDto>()
             .ProducesProblem(StatusCodes.Status404NotFound);
+
+        orders.MapPut("{orderId:guid}/status", ChangeOrderStatus)
+            .WithName(nameof(ChangeOrderStatus))
+            .Produces<OrderDto>()
+            .ProducesProblem(StatusCodes.Status400BadRequest)
+            .ProducesProblem(StatusCodes.Status404NotFound);
+    }
+
+    private static async Task<IResult> ChangeOrderStatus(
+        Guid orderId,
+        ChangeOrderStatusRequest request,
+        ICommandHandler<ChangeOrderStatusCommand, OrderDto> handler,
+        CancellationToken cancellationToken)
+    {
+        var command = new ChangeOrderStatusCommand(orderId, request.Status, request.ShippedOn, request.EstimatedDelivery);
+
+        Result<OrderDto> result = await handler.Handle(command, cancellationToken);
+
+        return result.Match(Results.Ok, ApiResults.Problem);
     }
 
     private static async Task<IResult> CreateOrder(

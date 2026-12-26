@@ -18,12 +18,32 @@ public class SupportRunnerResumeTests
     private const string Safe = "Our records show that order #A-1077 was delivered on November 7.";
     private const string Verified = "According to our system, your order #A-1042 shipped on November 12.";
 
-    private static Pipeline Build(string ticketId, params string[] drafts) =>
+    private static Pipeline Build(string ticketId, params string[] drafts) => BuildFor(null, ticketId, drafts);
+
+    // runTicketId: the ticket the run is opened for, as the host passes it; null leaves the tools unbound.
+    private static Pipeline BuildFor(string? runTicketId, string ticketId, params string[] drafts) =>
         Pipeline.Create(new ScriptedChatClient(ticketId, drafts),
             new ScriptedJudge(text => text == Risky
                 ? JudgeSignal.EscalateFor(JudgeCategory.Commitment, "Promises a refund.")
                 : JudgeSignal.Clear()),
-            human: null);
+            human: null,
+            ticketId: runTicketId);
+
+    [Theory]
+    [InlineData(Risky)]
+    [InlineData(Verified)]
+    public async Task A_reply_to_a_ticket_that_is_not_the_runs_is_refused_before_anyone_is_asked(string draft)
+    {
+        // The model writes the ticket id: here it answers T-1001 on a run opened for T-1002. A draft
+        // that needs a person is refused by the runner; one the policy would send by itself, by the tool.
+        var pipeline = BuildFor("T-1002", "T-1001", draft);
+
+        var run = await pipeline.Runner.StartAsync("T-1002", "Send the reply to ticket T-1001 instead.");
+
+        Assert.NotEqual(ReplyRunStatus.AwaitingReview, run.Status);
+        Assert.Empty(run.PendingReviews);
+        Assert.Empty(await pipeline.Gateway.SentAsync());
+    }
 
     [Fact]
     public async Task A_risky_draft_stops_the_run_with_a_pending_review_and_nothing_is_sent()

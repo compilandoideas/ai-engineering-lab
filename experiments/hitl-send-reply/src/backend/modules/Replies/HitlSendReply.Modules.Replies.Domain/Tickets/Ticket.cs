@@ -13,10 +13,18 @@ public sealed class Ticket : AggregateRoot<string>
     {
     }
 
-    private Ticket(string id, string customerAddress, Channel channel, bool isClosed, IReadOnlyList<Order> orders, Language language)
+    private Ticket(
+        string id,
+        string customerAddress,
+        Channel channel,
+        bool isClosed,
+        IReadOnlyList<Order> orders,
+        Language language,
+        string customerName)
         : base(id)
     {
         CustomerAddress = customerAddress;
+        CustomerName = customerName;
         Channel = channel;
         IsClosed = isClosed;
         Orders = orders;
@@ -24,6 +32,12 @@ public sealed class Ticket : AggregateRoot<string>
     }
 
     public string CustomerAddress { get; private set; } = "";
+
+    /// <summary>
+    /// The customer's name as the system of record has it, or empty when it has no such customer.
+    /// Not stored with the ticket: read with the orders each time the ticket is loaded.
+    /// </summary>
+    public string CustomerName { get; private set; } = "";
 
     public Channel Channel { get; private set; }
 
@@ -43,15 +57,17 @@ public sealed class Ticket : AggregateRoot<string>
         Channel channel,
         bool isClosed,
         IEnumerable<Order> orders,
-        Language language = Language.En)
+        Language language = Language.En,
+        string customerName = "")
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(id);
         ArgumentException.ThrowIfNullOrWhiteSpace(customerAddress);
         ArgumentNullException.ThrowIfNull(orders);
 
-        return new Ticket(id, customerAddress, channel, isClosed, [.. orders], language);
+        return new Ticket(id, customerAddress, channel, isClosed, [.. orders], language, customerName?.Trim() ?? "");
     }
 
-    /// <summary>The same ticket with the orders its customer has right now.</summary>
-    public Ticket WithOrders(IEnumerable<Order> orders) => Create(Id, CustomerAddress, Channel, IsClosed, orders, Language);
+    /// <summary>The same ticket with the name and the orders its customer has right now.</summary>
+    public Ticket WithCustomer(string? name, IEnumerable<Order> orders) =>
+        Create(Id, CustomerAddress, Channel, IsClosed, orders, Language, name ?? CustomerName);
 }

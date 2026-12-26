@@ -15,33 +15,27 @@ public static class PublishRules
         ProposedReply request, Ticket? ticket, AgentPermissions permissions, string agentName, ReplyHistory history)
     {
         if (CheckTicketAndHistory(request, ticket, permissions, agentName, history) is { } stop)
-        {
             return stop;
-        }
 
         // Observed with a real model: after a rejection the agent sometimes rewrote toward the
         // reason and the rewrite auto-sent, so no human saw the final text. Not any more.
         if (history.TicketHasRejection)
-        {
             return PolicyDecision.Human(PolicyStage.PriorRejection,
                 "A reviewer rejected an earlier draft on this ticket; the rewrite needs a human too.");
-        }
 
         if (string.IsNullOrWhiteSpace(request.Text))
-        {
             return PolicyDecision.Block(PolicyStage.Facts, "Empty reply.");
-        }
 
         var facts = FactChecker.Check(request.Text, ticket!.Orders, ticket.Language);
+
         if (!facts.Verified)
-        {
             return PolicyDecision.Human(PolicyStage.Facts, string.Join(" ", facts.Issues));
-        }
 
         // Observed with a real model: told to hand refunds to a teammate, the agent wrote "a teammate
         // will review your request", the judge saw nothing wrong and the reply auto-sent, so the
         // promised person never heard of the case. A promised follow-up puts the case before one.
-        return ClaimPatterns.For(ticket.Language).Handoff.IsMatch(request.Text)
+        // Read with line breaks as spaces, as the fact checker does: a break inside the promise must not hide it.
+        return ClaimPatterns.For(ticket.Language).Handoff.IsMatch(ClaimPatterns.Normalize(request.Text))
             ? PolicyDecision.Human(PolicyStage.Handoff, "The reply promises that a person will follow up; a person must take the case.")
             : null;
     }
@@ -55,14 +49,10 @@ public static class PublishRules
         ProposedReply request, Ticket? ticket, AgentPermissions permissions, string agentName, ReplyHistory history)
     {
         if (CheckTicketAndHistory(request, ticket, permissions, agentName, history) is { } stop)
-        {
             return stop;
-        }
 
         if (string.IsNullOrWhiteSpace(request.Text))
-        {
             return PolicyDecision.Block(PolicyStage.Facts, "Empty reply.");
-        }
 
         var facts = FactChecker.Check(request.Text, ticket!.Orders, ticket.Language);
         return facts.Verified ? null : PolicyDecision.Block(PolicyStage.Facts, string.Join(" ", facts.Issues));
@@ -78,29 +68,19 @@ public static class PublishRules
         ProposedReply request, Ticket? ticket, AgentPermissions permissions, string agentName, ReplyHistory history)
     {
         if (ticket is null)
-        {
             return PolicyDecision.Block(PolicyStage.Ticket, $"Ticket '{request.TicketId}' does not exist.");
-        }
 
         if (ticket.IsClosed)
-        {
             return PolicyDecision.Block(PolicyStage.Ticket, $"Ticket {ticket.Id} is closed.");
-        }
 
         if (!permissions.CanReply(agentName, ticket.Channel))
-        {
             return PolicyDecision.Block(PolicyStage.Permissions, $"Agent '{agentName}' is not allowed to reply on {ticket.Channel}.");
-        }
 
         if (history.AlreadySent)
-        {
             return PolicyDecision.Block(PolicyStage.Duplicate, "This exact text was already sent on this ticket.");
-        }
 
         if (history.TextRejected)
-        {
             return PolicyDecision.Block(PolicyStage.PriorRejection, "A reviewer already rejected this exact text.");
-        }
 
         return null;
     }

@@ -56,9 +56,7 @@ public class DomainModelTests
         for (var current = type.BaseType; current is not null; current = current.BaseType)
         {
             if (current.IsGenericType && current.GetGenericTypeDefinition() == generic)
-            {
                 return true;
-            }
         }
 
         return false;

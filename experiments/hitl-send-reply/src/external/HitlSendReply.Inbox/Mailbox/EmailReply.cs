@@ -30,9 +30,7 @@ public sealed class EmailReply
     public bool Decide(bool approved, string? reason, string? reviewer, DateTimeOffset at, bool edited = false, string? finalText = null)
     {
         if (Status != ReplyStatus.Pending)
-        {
             return false;
-        }
 
         Status = approved ? ReplyStatus.Approved : ReplyStatus.Rejected;
         Reason = reason;

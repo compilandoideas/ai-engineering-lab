@@ -39,10 +39,9 @@ public sealed class MailpitMailboxSourceTests : IAsyncLifetime
     public async Task DisposeAsync()
     {
         _http?.Dispose();
+
         if (new DockerFactAttribute().Skip is null)
-        {
             await _mailpit.DisposeAsync();
-        }
     }
 
     private MailpitMailboxSource Source() => new(_http!);

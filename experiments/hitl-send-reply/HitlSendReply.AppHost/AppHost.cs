@@ -5,10 +5,9 @@ var builder = DistributedApplication.CreateBuilder(args);
 var registry = builder.Configuration["Postgres:Registry"];
 
 var postgres = builder.AddPostgres("postgres").WithDataVolume("hitl-send-reply-postgres");
+
 if (!string.IsNullOrWhiteSpace(registry))
-{
     postgres.WithImageRegistry(registry);
-}
 
 // One database for the product, one schema per owner: replies, notifications and wolverine
 // (messaging). The Inbox service, the simulated email provider, has a database of its own: it is
@@ -41,19 +40,16 @@ var api = builder.AddProject<Projects.HitlSendReply_Api>("api")
 // (or the environment variable Parameters__openai-api-key). It goes to the Agent API only, as Llm__ApiKey.
 // Without it the agent is scripted (designed scenarios), so the app runs without a key and costs nothing.
 var liveModel = !string.IsNullOrWhiteSpace(builder.Configuration["Parameters:openai-api-key"]);
+
 if (liveModel)
-{
     api.WithEnvironment("Llm__ApiKey", builder.AddParameter("openai-api-key", secret: true));
-}
 
 // The rest of the model settings (AgentModel, JudgeModel, Judge, Endpoint) are not secret: set them in
 // this project's "Llm" section (appsettings.json, user secrets or Llm__* variables) and they are passed on.
 foreach (var setting in builder.Configuration.GetSection("Llm").GetChildren())
 {
     if (setting.Key != "ApiKey" && !string.IsNullOrWhiteSpace(setting.Value))
-    {
         api.WithEnvironment($"Llm__{setting.Key}", setting.Value);
-    }
 }
 
 // The simulated email provider: it polls Mailpit for the support inbox (support@example.com) and

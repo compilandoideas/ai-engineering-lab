@@ -17,13 +17,9 @@ var inbox = builder.Configuration["Inbox:BaseUrl"]
 var app = builder.Build();
 
 if (app.Environment.IsDevelopment())
-{
     app.UseWebAssemblyDebugging();
-}
 else
-{
     app.UseExceptionHandler("/Error", createScopeForErrors: true);
-}
 
 app.UseAntiforgery();
 app.MapStaticAssets();

@@ -16,8 +16,10 @@ internal sealed class TicketDirectory(IDbContextFactory<RepliesDbContext> contex
     {
         await using var db = await contexts.CreateDbContextAsync(cancellationToken);
         var tickets = await db.Tickets.AsNoTracking().Where(t => t.Language == language).OrderBy(t => t.Id).ToListAsync(cancellationToken);
-        var orders = await catalog.ForCustomersAsync([.. tickets.Select(t => t.CustomerAddress)], cancellationToken);
-        return [.. tickets.Select(t => t.WithOrdersFrom(orders))];
+        string[] addresses = [.. tickets.Select(t => t.CustomerAddress)];
+        var names = await catalog.NamesAsync(addresses, cancellationToken);
+        var orders = await catalog.ForCustomersAsync(addresses, cancellationToken);
+        return [.. tickets.Select(t => t.WithCustomerFrom(names, orders))];
     }
 
     public async Task AddAsync(Ticket ticket, CancellationToken cancellationToken = default)

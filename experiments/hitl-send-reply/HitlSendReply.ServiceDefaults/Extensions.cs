@@ -56,9 +56,7 @@ public static class Extensions
 
         // Only when Aspire (or another collector) gives an endpoint; otherwise telemetry stays local.
         if (!string.IsNullOrWhiteSpace(builder.Configuration["OTEL_EXPORTER_OTLP_ENDPOINT"]))
-        {
             builder.Services.AddOpenTelemetry().UseOtlpExporter();
-        }
 
         return builder;
     }

@@ -22,14 +22,16 @@ public sealed class OrdersApiClient(HttpClient http)
     public async Task<ApiResult<OrderDto>> CreateOrderAsync(CreateOrderRequest request, CancellationToken cancellationToken = default) =>
         await ReadAsync<OrderDto>(await http.PostAsJsonAsync("api/orders", request, cancellationToken), cancellationToken);
 
+    public async Task<ApiResult<OrderDto>> ChangeStatusAsync(Guid orderId, ChangeOrderStatusRequest request, CancellationToken cancellationToken = default) =>
+        await ReadAsync<OrderDto>(await http.PutAsJsonAsync($"api/orders/{orderId}/status", request, cancellationToken), cancellationToken);
+
     private static async Task<ApiResult<T>> ReadAsync<T>(HttpResponseMessage response, CancellationToken cancellationToken)
     {
         if (response.IsSuccessStatusCode)
-        {
             return new ApiResult<T>(await response.Content.ReadFromJsonAsync<T>(cancellationToken), null);
-        }
 
         Problem? problem = null;
+
         try
         {
             problem = await response.Content.ReadFromJsonAsync<Problem>(cancellationToken);

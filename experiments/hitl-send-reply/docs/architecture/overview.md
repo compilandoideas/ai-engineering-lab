@@ -95,6 +95,10 @@ the agent's reply. When the policy sends it to a person, the reply is kept in em
 (Pending) until the person approves, edits or rejects it.
 ```
 
+- **The simulator writes the same way.** "Write as a customer" in the support web posts to
+  `POST /mailbox/emails` on the Inbox service, which saves nothing: it checks the email (one sender
+  address, a one-line subject, a text body) and sends it by SMTP to `support@example.com` with
+  `DemoMailer`, as the demo emails are. The poller then reads it from Mailpit like any other.
 - **Save first, then mark read, then notify.** A failure at any step leaves the email to be read
   again; the `Message-ID` (unique per sender) keeps it from being received twice. If the Agent API
   cannot be reached, the email stays in the inbox as `NotifyFailed` with the error, and Retry hands
@@ -245,11 +249,13 @@ src/backend/modules/Notifications/ the Notifications module, the same five proje
 src/shared/HitlSendReply.Contracts/  request and response records shared by the API and the UI, one folder per module
                                      (Replies/InboundEmails, Runs, Tickets), one type per file; references nothing
 src/frontend/web/HitlSendReply.Web/        serves the client, forwards /api (future BFF) and /mailbox with YARP; no data
-src/frontend/web/HitlSendReply.Web.Client/ the screens: Pages/Inbox (the mail-style inbox), Components/, Api/, Mailbox/, Localization/
+src/frontend/web/HitlSendReply.Web.Client/ the screens: Pages/Inbox (the mail-style inbox) and the simulator's
+                                           Customers, Orders and Write; Components/, Api/, Mailbox/, Localization/
 src/external/                     the outside world, not the product; each knows at most the HTTP contract
   HitlSendReply.Inbox/            the email provider: Ingestion/ (IMailboxSource, MailpitMailboxSource, MailboxPoller,
                                   InboxIngestion), Mailbox/ (InboundEmail, EmailReply, MailboxDbContext + migrations,
-                                  database "inbox"; webhook notifier, PendingReplyTracker, /mailbox endpoints),
+                                  database "inbox"; webhook notifier, PendingReplyTracker, /mailbox endpoints,
+                                  OutgoingEmail: what the simulator may send),
                                   Seeding/ (the demo emails, sent by SMTP with DemoMailer)
   HitlSendReply.Customer/         the customer's mail: Blazor WebAssembly with no server; Mail/MailpitClient sends and
                                   lists through Mailpit's HTTP API

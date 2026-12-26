@@ -1,7 +1,9 @@
 using System.Net;
 using System.Net.Http.Json;
+using HitlSendReply.Contracts.Demo;
 using HitlSendReply.Contracts.Orders;
 using HitlSendReply.Modules.Orders.IntegrationTests.Support;
+using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Xunit;
@@ -94,5 +96,85 @@ public sealed class OrdersApiTests(OrdersApi api) : IClassFixture<OrdersApi>
 
         Assert.Equal(HttpStatusCode.Conflict, again.StatusCode);
         Assert.Equal(HttpStatusCode.BadRequest, notAnEmail.StatusCode);
+    }
+
+    [DockerFact]
+    public async Task An_order_changes_status_and_is_read_back_with_it()
+    {
+        var customer = await NewCustomerAsync();
+        var created = await Http.PostAsJsonAsync("/api/orders", Order(customer.Id, lines: TwoLines));
+        var order = (await created.Content.ReadFromJsonAsync<OrderDto>())!;
+
+        var response = await Http.PutAsJsonAsync($"/api/orders/{order.Id}/status",
+            new ChangeOrderStatusRequest("Delivered", new DateOnly(2026, 12, 2), new DateOnly(2026, 12, 6)));
+        var read = await Http.GetFromJsonAsync<OrderDto>($"/api/orders/{order.Id}");
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Equal(("Delivered", new DateOnly(2026, 12, 6)), (read!.Status, read.EstimatedDelivery));
+        Assert.Equal(order.Lines, read.Lines);
+    }
+
+    [DockerFact]
+    public async Task A_change_of_status_without_its_date_or_to_no_status_or_of_no_order_is_refused()
+    {
+        var customer = await NewCustomerAsync();
+        var created = await Http.PostAsJsonAsync("/api/orders", Order(customer.Id, lines: TwoLines));
+        var order = (await created.Content.ReadFromJsonAsync<OrderDto>())!;
+
+        var noDate = await Http.PutAsJsonAsync($"/api/orders/{order.Id}/status", new ChangeOrderStatusRequest("Delivered", null, null));
+        var noStatus = await Http.PutAsJsonAsync($"/api/orders/{order.Id}/status", new ChangeOrderStatusRequest("Lost", null, null));
+        var nobody = await Http.PutAsJsonAsync($"/api/orders/{Guid.NewGuid()}/status", new ChangeOrderStatusRequest("Cancelled", null, null));
+        var read = await Http.GetFromJsonAsync<OrderDto>($"/api/orders/{order.Id}");
+
+        Assert.Equal(HttpStatusCode.BadRequest, noDate.StatusCode);
+        Assert.Equal("Orders.ShippedWithoutDate", (await noDate.Content.ReadFromJsonAsync<ProblemDetails>())!.Title);
+        Assert.Equal(HttpStatusCode.BadRequest, noStatus.StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, nobody.StatusCode);
+        Assert.Equal("Shipped", read!.Status);
+    }
+
+    private static HttpRequestMessage Reset(bool withHeader = true)
+    {
+        var request = new HttpRequestMessage(HttpMethod.Post, $"/{DemoReset.ApiRoute}");
+
+        if (withHeader)
+            request.Headers.Add(DemoReset.Header, DemoReset.HeaderValue);
+
+        return request;
+    }
+
+    [DockerFact]
+    public async Task A_demo_reset_leaves_only_the_samples_as_they_were_written()
+    {
+        var customer = await NewCustomerAsync();
+        await Http.PostAsJsonAsync("/api/orders", Order(customer.Id, lines: TwoLines));
+        var samples = await Http.GetFromJsonAsync<List<CustomerDto>>("/api/customers");
+        var ana = samples!.Single(c => c.Address == "ana.perez@example.com");
+        var hers = (await Http.GetFromJsonAsync<List<OrderDto>>($"/api/customers/{ana.Id}/orders"))!.Single();
+        await Http.PutAsJsonAsync($"/api/orders/{hers.Id}/status", new ChangeOrderStatusRequest("Cancelled", null, null));
+
+        var refused = await Http.SendAsync(Reset(withHeader: false));
+        var stillThere = await Http.GetFromJsonAsync<List<CustomerDto>>("/api/customers");
+        var reset = await Http.SendAsync(Reset());
+        var customers = await Http.GetFromJsonAsync<List<CustomerDto>>("/api/customers");
+        var orders = await Http.GetFromJsonAsync<List<OrderDto>>("/api/orders");
+
+        Assert.Equal(HttpStatusCode.BadRequest, refused.StatusCode);
+        Assert.Contains(stillThere!, c => c.Id == customer.Id);
+        Assert.Equal(HttpStatusCode.NoContent, reset.StatusCode);
+        Assert.DoesNotContain(customers!, c => c.Id == customer.Id);
+        Assert.Equal(9, customers!.Count);
+        Assert.Equal("Shipped", orders!.Single(o => o.Id == hers.Id).Status);
+        Assert.All(orders!, o => Assert.NotEmpty(o.Lines));
+    }
+
+    [DockerFact]
+    public async Task Outside_development_there_is_no_demo_reset()
+    {
+        using var production = api.WithWebHostBuilder(builder => builder.UseEnvironment("Production"));
+
+        var response = await production.CreateClient().SendAsync(Reset());
+
+        Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
     }
 }

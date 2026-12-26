@@ -51,12 +51,8 @@
         var created = await Api.CreateCustomerAsync(new CreateCustomerRequest(_name.Trim(), _address.Trim(), _language));
         _busy = false;
         if (created.Value is { } customer)
-        {
             Dialog?.Close(DialogResult.Ok(customer));
-        }
         else
-        {
             _error = created.Error;
-        }
     }
 }

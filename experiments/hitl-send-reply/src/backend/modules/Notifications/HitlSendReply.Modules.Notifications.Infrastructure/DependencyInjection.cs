@@ -42,16 +42,12 @@ public static class DependencyInjection
             .Configure(options =>
             {
                 if (configuration.GetConnectionString(MailServerName) is { Length: > 0 } mailServer)
-                {
                     options.UseConnectionString(mailServer);
-                }
             });
 
         if (configuration.GetConnectionString(MailServerName) is { Length: > 0 }
             || configuration[$"{SmtpOptions.SectionName}:{nameof(SmtpOptions.Host)}"] is { Length: > 0 })
-        {
             services.TryAddSingleton<IEmailSender, SmtpEmailSender>();
-        }
 
         services.TryAddSingleton<IEmailSender, InMemoryEmailSender>();
 
@@ -62,12 +58,20 @@ public static class DependencyInjection
     public static async Task PrepareNotificationsDatabaseAsync(this IServiceProvider services, CancellationToken cancellationToken = default)
     {
         if (services.GetService<IDbContextFactory<NotificationsDbContext>>() is not { } contexts)
-        {
             return;
-        }
 
         await using var db = await contexts.CreateDbContextAsync(cancellationToken);
         await db.Database.MigrateAsync(cancellationToken);
+    }
+
+    /// <summary>Removes every delivery. For a demo only. Nothing to do without a database.</summary>
+    public static async Task ResetNotificationsDatabaseAsync(this IServiceProvider services, CancellationToken cancellationToken = default)
+    {
+        if (services.GetService<IDbContextFactory<NotificationsDbContext>>() is not { } contexts)
+            return;
+
+        await using var db = await contexts.CreateDbContextAsync(cancellationToken);
+        await db.Deliveries.ExecuteDeleteAsync(cancellationToken);
     }
 
     /// <summary>Npgsql in snake_case, with the migration history inside the module's schema.</summary>

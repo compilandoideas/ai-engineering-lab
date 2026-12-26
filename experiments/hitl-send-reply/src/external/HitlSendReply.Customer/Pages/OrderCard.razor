@@ -7,7 +7,7 @@
     }
     else
     {
-        <p class="order-name">@Customers.DisplayName(Ticket.CustomerAddress)</p>
+        <p class="order-name" data-testid="customer-name">@(string.IsNullOrWhiteSpace(Ticket.CustomerName) ? Customers.DisplayName(Ticket.CustomerAddress) : Ticket.CustomerName)</p>
         <dl>
             <dt>@Text.Ticket</dt>
             <dd data-testid="customer-ticket">@Ticket.Id</dd>

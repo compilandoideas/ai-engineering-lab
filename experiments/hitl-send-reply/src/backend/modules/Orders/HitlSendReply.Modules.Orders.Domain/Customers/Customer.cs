@@ -30,20 +30,15 @@ public sealed class Customer : AggregateRoot<Guid>
     public static Result<Customer> Create(Guid id, string name, string address, string? language, DateTimeOffset createdAt)
     {
         if (string.IsNullOrWhiteSpace(name))
-        {
             return Result.Failure<Customer>(CustomerErrors.NameRequired);
-        }
 
         if (string.IsNullOrWhiteSpace(address))
-        {
             return Result.Failure<Customer>(CustomerErrors.AddressRequired);
-        }
 
         var code = string.IsNullOrWhiteSpace(language) ? DefaultLanguage : language.Trim().ToLowerInvariant();
+
         if (!Languages.Contains(code))
-        {
             return Result.Failure<Customer>(CustomerErrors.UnknownLanguage(code));
-        }
 
         var customer = new Customer
         {

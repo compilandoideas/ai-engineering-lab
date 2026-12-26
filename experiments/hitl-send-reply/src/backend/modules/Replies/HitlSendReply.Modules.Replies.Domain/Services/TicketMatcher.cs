@@ -15,27 +15,23 @@ public sealed partial class TicketMatcher(ITicketDirectory directory) : ITicketM
     public async Task<Ticket?> MatchAsync(string from, string subject, CancellationToken cancellationToken = default)
     {
         var address = from.Trim();
+
         foreach (var language in Languages)
         {
             var tickets = await directory.ForAsync(language, cancellationToken);
+
             if (tickets.FirstOrDefault(t => string.Equals(t.CustomerAddress, address, StringComparison.OrdinalIgnoreCase)) is { } bySender)
-            {
                 return bySender;
-            }
         }
 
         if (TicketId().Match(subject) is not { Success: true } id)
-        {
             return null;
-        }
 
         // The sample tickets share ids across languages; without a known sender, English goes first.
         foreach (var language in Languages)
         {
             if ((await directory.ForAsync(language, cancellationToken)).FirstOrDefault(t => t.Id == id.Value) is { } bySubject)
-            {
                 return bySubject;
-            }
         }
 
         return null;

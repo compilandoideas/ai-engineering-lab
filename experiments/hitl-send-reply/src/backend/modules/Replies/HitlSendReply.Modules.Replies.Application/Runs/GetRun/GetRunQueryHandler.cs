@@ -18,9 +18,7 @@ internal sealed class GetRunQueryHandler(IRunRepository runs, IActiveRuns active
     public async Task<Result<RunDto>> Handle(GetRunQuery query, CancellationToken cancellationToken)
     {
         if (await runs.FindAsync(query.RunId, cancellationToken) is not { } run)
-        {
             return Result.Failure<RunDto>(RunErrors.NotFound(query.RunId));
-        }
 
         // The process that drives the run holds its audit; once it is gone, the saved audit is read.
         var audit = active.Find(run.Id) is { } session

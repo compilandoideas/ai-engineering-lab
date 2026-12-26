@@ -18,21 +18,20 @@ public sealed class InMemoryTicketDirectory(IOrderCatalog? catalog = null) : ITi
     public async Task<IReadOnlyList<Ticket>> ForAsync(Language language, CancellationToken cancellationToken = default)
     {
         var tickets = _tickets.Values.Where(t => t.Language == language).OrderBy(t => t.Id, StringComparer.Ordinal).ToList();
-        if (catalog is null)
-        {
-            return tickets;
-        }
 
-        var orders = await catalog.ForCustomersAsync([.. tickets.Select(t => t.CustomerAddress)], cancellationToken);
-        return [.. tickets.Select(t => t.WithOrdersFrom(orders))];
+        if (catalog is null)
+            return tickets;
+
+        string[] addresses = [.. tickets.Select(t => t.CustomerAddress)];
+        var names = await catalog.NamesAsync(addresses, cancellationToken);
+        var orders = await catalog.ForCustomersAsync(addresses, cancellationToken);
+        return [.. tickets.Select(t => t.WithCustomerFrom(names, orders))];
     }
 
     public Task AddAsync(Ticket ticket, CancellationToken cancellationToken = default)
     {
         if (!_tickets.TryAdd((ticket.Language, ticket.Id), ticket))
-        {
             throw new InvalidOperationException($"Ticket {ticket.Id} already exists.");
-        }
 
         return Task.CompletedTask;
     }

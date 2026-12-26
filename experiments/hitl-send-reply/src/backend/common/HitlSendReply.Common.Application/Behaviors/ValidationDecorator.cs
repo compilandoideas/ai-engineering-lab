@@ -18,9 +18,7 @@ internal static class ValidationDecorator
             ValidationFailure[] validationFailures = await ValidateAsync(command, validators);
 
             if (validationFailures.Length == 0)
-            {
                 return await innerHandler.Handle(command, cancellationToken);
-            }
 
             return Result.Failure(CreateValidationError(validationFailures));
         }
@@ -37,9 +35,7 @@ internal static class ValidationDecorator
             ValidationFailure[] validationFailures = await ValidateAsync(command, validators);
 
             if (validationFailures.Length == 0)
-            {
                 return await innerHandler.Handle(command, cancellationToken);
-            }
 
             return Result.Failure<TResponse>(CreateValidationError(validationFailures));
         }
@@ -50,9 +46,7 @@ internal static class ValidationDecorator
         IEnumerable<IValidator<TCommand>> validators)
     {
         if (!validators.Any())
-        {
             return [];
-        }
 
         var context = new ValidationContext<TCommand>(command);
 

@@ -10,9 +10,7 @@ public abstract class Entity<TId> : IEquatable<Entity<TId>>
     protected Entity(TId id)
     {
         if (EqualityComparer<TId>.Default.Equals(id, default!))
-        {
             throw new ArgumentException("Entity Id cannot be the default value.", nameof(id));
-        }
 
         Id = id;
     }
@@ -28,19 +26,13 @@ public abstract class Entity<TId> : IEquatable<Entity<TId>>
     public bool Equals(Entity<TId>? other)
     {
         if (other is null)
-        {
             return false;
-        }
 
         if (ReferenceEquals(this, other))
-        {
             return true;
-        }
 
         if (GetType() != other.GetType() || IsTransient || other.IsTransient)
-        {
             return false;
-        }
 
         return EqualityComparer<TId>.Default.Equals(Id, other.Id);
     }

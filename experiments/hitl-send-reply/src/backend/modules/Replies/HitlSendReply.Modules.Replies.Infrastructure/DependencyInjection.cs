@@ -41,9 +41,7 @@ public static class DependencyInjection
     public static IServiceCollection AddRepliesModule(this IServiceCollection services, IConfiguration configuration)
     {
         if (configuration.GetConnectionString(DatabaseName) is { Length: > 0 } connectionString)
-        {
             services.AddRepliesDatabase(connectionString);
-        }
 
         // The runs this process drives stay in memory: an agent session cannot be saved.
         services.AddSingleton<IActiveRuns, InMemoryActiveRuns>();
@@ -84,9 +82,7 @@ public static class DependencyInjection
     public static async Task PrepareRepliesDatabaseAsync(this IServiceProvider services, CancellationToken cancellationToken = default)
     {
         if (services.GetService<IDbContextFactory<RepliesDbContext>>() is not { } contexts)
-        {
             return;
-        }
 
         await using var db = await contexts.CreateDbContextAsync(cancellationToken);
         await db.Database.MigrateAsync(cancellationToken);
@@ -94,12 +90,38 @@ public static class DependencyInjection
         var open = await db.Runs
             .Where(r => r.Status == RunStatus.Starting || r.Status == RunStatus.AwaitingReview)
             .ToListAsync(cancellationToken);
+
         foreach (var run in open)
         {
             run.Fail(InterruptedReason);
         }
 
         await db.SaveChangesAsync(cancellationToken);
+    }
+
+    /// <summary>
+    /// Back to the sample tickets with nothing said on them: runs, reviews, audit and received emails
+    /// are removed, and so are the tickets opened for customers created since. The runs this process
+    /// was driving are forgotten. For a demo only. Nothing to do without a database.
+    /// </summary>
+    public static async Task ResetRepliesDatabaseAsync(this IServiceProvider services, CancellationToken cancellationToken = default)
+    {
+        if (services.GetService<IDbContextFactory<RepliesDbContext>>() is not { } contexts)
+            return;
+
+        (services.GetService<IActiveRuns>() as InMemoryActiveRuns)?.Clear();
+
+        string[] samples = [.. SampleTickets.For(Language.En).Concat(SampleTickets.For(Language.Es)).Select(t => t.Id).Distinct()];
+        await using var db = await contexts.CreateDbContextAsync(cancellationToken);
+        await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
+        await db.SentReplies.ExecuteDeleteAsync(cancellationToken);
+        await db.Approvals.ExecuteDeleteAsync(cancellationToken);
+        await db.Rejections.ExecuteDeleteAsync(cancellationToken);
+        await db.AuditEntries.ExecuteDeleteAsync(cancellationToken);
+        await db.InboundEmails.ExecuteDeleteAsync(cancellationToken);
+        await db.Runs.ExecuteDeleteAsync(cancellationToken);
+        await db.Tickets.Where(t => !samples.Contains(t.Id)).ExecuteDeleteAsync(cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
     }
 
     /// <summary>

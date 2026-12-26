@@ -79,9 +79,7 @@ public sealed class SupportRunner(
         var answer = applied.IsSuccess ? applied.Value : throw new EditRefusedException(applied.Error);
 
         if (!run.TryTakeAwaiting(callId, out var request, out _))
-        {
             throw new InvalidOperationException($"No pending review '{callId}' on this run.");
-        }
 
         run.Answer(CreateResponse(request, answer.Approved, answer.Reason));
         return await ContinueAsync(run, cancellationToken);
@@ -96,9 +94,7 @@ public sealed class SupportRunner(
     private async Task<ApprovalRun> ContinueAsync(ApprovalRun run, CancellationToken cancellationToken)
     {
         if (run.Status == ReplyRunStatus.AwaitingReview)
-        {
             return run;
-        }
 
         var response = await agent.RunAsync([new ChatMessage(ChatRole.User, run.TakeAnswers())], run.Session, cancellationToken: cancellationToken);
         await AdvanceAsync(run, response, cancellationToken);
@@ -111,28 +107,22 @@ public sealed class SupportRunner(
         while (run.ApprovalRounds < maxApprovalRounds)
         {
             var pending = response.Messages.SelectMany(m => m.Contents).OfType<ToolApprovalRequestContent>().ToList();
+
             if (pending.Count == 0)
-            {
                 break;
-            }
 
             run.ApprovalRounds++;
+
             foreach (var request in pending)
             {
-                if (await ResolveWithoutHumanAsync(request, cancellationToken) is { } answer)
-                {
+                if (await ResolveWithoutHumanAsync(run, request, cancellationToken) is { } answer)
                     run.Answer(answer);
-                }
                 else
-                {
                     run.Await(request, await PromptForAsync(request, cancellationToken));
-                }
             }
 
             if (run.Status == ReplyRunStatus.AwaitingReview)
-            {
                 return;
-            }
 
             response = await agent.RunAsync([new ChatMessage(ChatRole.User, run.TakeAnswers())], run.Session, cancellationToken: cancellationToken);
         }
@@ -140,14 +130,17 @@ public sealed class SupportRunner(
         run.FinalText = response.Text;
     }
 
-    private async Task<AIContent?> ResolveWithoutHumanAsync(ToolApprovalRequestContent request, CancellationToken cancellationToken)
+    private async Task<AIContent?> ResolveWithoutHumanAsync(ApprovalRun run, ToolApprovalRequestContent request, CancellationToken cancellationToken)
     {
-        if (request.ToolCall is not FunctionCallContent call || SendReplyArguments.TryRead(call) is null)
-        {
+        if (request.ToolCall is not FunctionCallContent call || SendReplyArguments.TryRead(call) is not { } reply)
             return CreateResponse(request, false, "Unsupported tool call.");
-        }
 
-        var decision = await gate.EvaluateAsync(call.CallId, SendReplyArguments.TryRead(call), cancellationToken);
+        // The run answers one ticket. A reply to any other is refused here, before the policy reads it
+        // and before a person is asked: nothing a reviewer approves or edits can reach another customer.
+        if (!string.Equals(reply.TicketId.Trim(), run.TicketId, StringComparison.OrdinalIgnoreCase))
+            return CreateResponse(request, false, $"Ticket {reply.TicketId} is not the ticket of this conversation.");
+
+        var decision = await gate.EvaluateAsync(call.CallId, reply, cancellationToken);
         return decision.Outcome == PolicyOutcome.Block
             ? CreateResponse(request, false, $"Blocked by policy: {decision.Reason}")
             : null; // NeedsHuman, or an AutoSend that surfaced anyway (auto-approval cap reached): a person decides.

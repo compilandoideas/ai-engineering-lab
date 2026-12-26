@@ -12,14 +12,11 @@ internal sealed class ReviewHistory(IDbContextFactory<RepliesDbContext> contexts
     {
         await using var db = await contexts.CreateDbContextAsync(cancellationToken);
         var row = await db.Rejections.FindAsync([runId, key.TicketId, key.TextHash], cancellationToken);
+
         if (row is null)
-        {
             db.Rejections.Add(new RejectionRow { RunId = runId, TicketId = key.TicketId, TextHash = key.TextHash, Reason = reason });
-        }
         else
-        {
             row.Reason = reason;
-        }
 
         await db.SaveChangesAsync(cancellationToken);
     }

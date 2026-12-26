@@ -48,6 +48,7 @@ public sealed partial class MailboxService(
             ReceivedAt = received.SentAt == default ? now : Clamp(received.SentAt, now - SentAtWindow, now),
         };
         db.Emails.Add(email);
+
         try
         {
             await db.SaveChangesAsync(cancellationToken);
@@ -69,15 +70,12 @@ public sealed partial class MailboxService(
     public async Task<EmailRowDto?> HandOverAsync(Guid id, CancellationToken cancellationToken)
     {
         var email = await db.Emails.FindAsync([id], cancellationToken);
+
         if (email is null)
-        {
             return null;
-        }
 
         if (email.Status is EmailStatus.NotifyFailed or EmailStatus.Received)
-        {
             await NotifyAsync(email, cancellationToken);
-        }
 
         return (await ToRowsAsync([email], cancellationToken))[0];
     }
@@ -101,10 +99,9 @@ public sealed partial class MailboxService(
     public async Task<EmailRowDto?> GetAsync(Guid id, CancellationToken cancellationToken)
     {
         var email = await db.Emails.FindAsync([id], cancellationToken);
+
         if (email is null)
-        {
             return null;
-        }
 
         await RefreshAsync([email], cancellationToken);
         return (await ToRowsAsync([email], cancellationToken))[0];
@@ -113,6 +110,7 @@ public sealed partial class MailboxService(
     public async Task<EmailPageDto> ListAsync(EmailQuery query, CancellationToken cancellationToken)
     {
         var emails = db.Emails.AsQueryable();
+
         if (!string.IsNullOrWhiteSpace(query.Search))
         {
             var pattern = $"%{query.Search.Trim()}%";
@@ -215,10 +213,9 @@ public sealed partial class MailboxService(
         }
 
         await db.SaveChangesAsync(CancellationToken.None);
+
         if (email.Status == EmailStatus.Notified)
-        {
             await RefreshAsync([email], cancellationToken);
-        }
     }
 
     // Rows whose run is still going are read back from the Agent API. If the API is down or no
@@ -226,11 +223,13 @@ public sealed partial class MailboxService(
     private async Task RefreshAsync(IEnumerable<InboundEmail> emails, CancellationToken cancellationToken)
     {
         var changed = false;
+
         foreach (var email in emails.Where(e => e.RunId is not null && InProgress.Contains(e.Status) && e.Detail != RunGone))
         {
             try
             {
                 var state = await runs.ReadAsync(email.RunId!, cancellationToken);
+
                 if (state is null && email.Detail != RunGone)
                 {
                     email.Detail = RunGone;
@@ -255,9 +254,7 @@ public sealed partial class MailboxService(
         }
 
         if (changed)
-        {
             await db.SaveChangesAsync(cancellationToken);
-        }
     }
 
     // A review the policy sent to a person is stored once as Pending; a person's verdict moves it
@@ -266,6 +263,7 @@ public sealed partial class MailboxService(
     {
         var known = await db.Replies.Where(r => r.EmailId == email.Id).ToDictionaryAsync(r => r.CallId, cancellationToken);
         var changed = false;
+
         foreach (var pending in state.Pending ?? [])
         {
             if (!known.ContainsKey(pending.CallId))
@@ -289,9 +287,7 @@ public sealed partial class MailboxService(
         foreach (var verdict in state.Verdicts ?? [])
         {
             if (known.TryGetValue(verdict.CallId, out var reply))
-            {
                 changed |= reply.Decide(verdict.Approved, verdict.Reason, verdict.Reviewer, verdict.At, verdict.Edited, verdict.FinalText);
-            }
         }
 
         return changed;

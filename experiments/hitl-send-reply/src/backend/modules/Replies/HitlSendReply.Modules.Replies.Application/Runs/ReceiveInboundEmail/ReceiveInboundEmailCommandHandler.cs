@@ -35,9 +35,7 @@ internal sealed partial class ReceiveInboundEmailCommandHandler(
     private async Task<InboundEmailResult> RegisterAsync(ReceiveInboundEmailCommand email, CancellationToken cancellationToken)
     {
         if (await matcher.MatchAsync(email.From, email.Subject, cancellationToken) is not { } ticket)
-        {
             return new InboundEmailResult(InboundEmailStatus.Unmatched, null, null, "No ticket for this sender or subject.");
-        }
 
         var session = sessions.Create(ticket);
         // A ticket matched by the id in the subject can come from any address: its text is answered, never quoted.

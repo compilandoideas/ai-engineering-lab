@@ -1,0 +1,171 @@
+@page "/customers"
+@page "/customers/{CustomerId:guid}"
+@inject OrdersApiClient Api
+@inject IDialogService Dialogs
+@inject ISnackbar Snackbar
+@inject NavigationManager Navigation
+
+<PageTitle>@Sim.CustomersTitle</PageTitle>
+
+@* Who writes to support. The first step of a case: a customer is created here, then what they
+   bought, then the email they write. Laid out as the inbox: sidebar, list and the open customer. *@
+<div class="mail-shell">
+    <SideBar Current="@SideBar.Customers" />
+
+    <section class="@($"mail-panel mail-list {(Selected is null ? "" : "mail-hide-phone")}")" data-testid="customers">
+        <div class="mail-toolbar">
+            <span class="mail-toolbar-title flex-grow-1">@Sim.CustomersTitle</span>
+            <MudButton Variant="Variant.Filled" Color="Color.Primary" DropShadow="false" Size="Size.Small" StartIcon="@Icons.Material.Outlined.PersonAddAlt"
+                       OnClick="NewCustomerAsync" data-testid="new-customer">@L.NewCustomer</MudButton>
+        </div>
+        <div class="mail-scroll mail-rows">
+            @if (_customers.Count == 0 && _loaded)
+            {
+                <p class="mail-empty">@Sim.NoCustomers</p>
+            }
+            @foreach (var customer in _customers)
+            {
+                <a href="@($"customers/{customer.Id}")" class="@($"mail-row {(customer.Id == CustomerId ? "selected" : "")}")" data-testid="customer-row"
+                   data-address="@customer.Address">
+                    <span class="@($"mail-avatar {Senders.Tint(customer.Address)}")">@Initial(customer)</span>
+                    <span class="mail-row-text">
+                        <span class="mail-row-line">
+                            <span class="mail-sender">@customer.Name</span>
+                            <span class="mail-date">@customer.Language.ToUpperInvariant()</span>
+                        </span>
+                        <span class="mail-row-line">
+                            <span class="mail-subject">@customer.Address</span>
+                            <span class="order-status">@Sim.OrderCount(OrdersOf(customer.Id).Count)</span>
+                        </span>
+                    </span>
+                </a>
+            }
+        </div>
+    </section>
+
+    <section class="@($"mail-panel mail-reader {(Selected is null ? "mail-hide-phone" : "")}")" data-testid="customer-pane">
+        <div class="mail-toolbar">
+            @if (Selected is { } shown)
+            {
+                <MudIconButton Href="customers" Icon="@Icons.Material.Filled.ArrowBack" Size="Size.Small" Class="tool-btn mail-show-phone" aria-label="@Sim.CustomersTitle" />
+                <span class="flex-grow-1"></span>
+                <MudButton Variant="Variant.Outlined" DropShadow="false" Size="Size.Small" StartIcon="@Icons.Material.Outlined.Add"
+                           OnClick="() => NewOrderAsync(shown)" data-testid="customer-new-order">@L.NewOrder</MudButton>
+                <MudButton Variant="Variant.Filled" Color="Color.Primary" DropShadow="false" Size="Size.Small" StartIcon="@Icons.Material.Outlined.Edit"
+                           Href="@($"write?customer={shown.Id}")" data-testid="customer-write-as">@Sim.WriteAsThem</MudButton>
+            }
+        </div>
+        @if (Selected is not { } open)
+        {
+            <div class="mail-placeholder">
+                <MudIcon Icon="@Icons.Material.Outlined.PeopleAlt" />
+                <span>@Sim.PickCustomer</span>
+            </div>
+        }
+        else
+        {
+            <div class="mail-scroll mail-read">
+                <h1 class="mail-title" data-testid="customer-title">@open.Name</h1>
+                <dl class="order-facts">
+                    <dt>@L.Email</dt>
+                    <dd data-testid="customer-email">@open.Address</dd>
+                    <dt>@L.Language</dt>
+                    <dd>@(open.Language == "es" ? L.Spanish : L.English)</dd>
+                </dl>
+                <h2 class="sim-heading">@Sim.OrdersOf</h2>
+                @if (OrdersOf(open.Id) is { Count: > 0 } orders)
+                {
+                    <table class="order-lines" data-testid="customer-orders">
+                        <thead>
+                            <tr>
+                                <th>@L.Order</th>
+                                <th>@L.Products</th>
+                                <th>@L.Status</th>
+                                <th class="num">@L.Total</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var order in orders)
+                            {
+                                <tr data-testid="customer-order-row" data-number="@order.Number">
+                                    <td><a href="@($"orders/{order.Id}?customer={open.Id}")">#@order.Number</a></td>
+                                    <td>@OrderText.Products(order)</td>
+                                    <td><span class="@($"order-status {order.Status.ToLowerInvariant()}")">@L.StatusName(order.Status)</span></td>
+                                    <td class="num">@OrderText.Money(order.Total, Text.Code) @order.Currency</td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                }
+                else
+                {
+                    <p class="order-hint" data-testid="customer-no-orders">@Sim.NoOrdersYet</p>
+                }
+                <p class="order-hint">@L.TicketHint</p>
+            </div>
+        }
+    </section>
+</div>
+
+@code {
+    [CascadingParameter] public Labels Text { get; set; } = Labels.En;
+
+    [Parameter] public Guid? CustomerId { get; set; }
+
+    private IReadOnlyList<CustomerDto> _customers = [];
+    private IReadOnlyList<OrderDto> _orders = [];
+    private bool _loaded;
+
+    private OrderLabels L => OrderLabels.For(Text.Code);
+
+    private SimulatorLabels Sim => SimulatorLabels.For(Text.Code);
+
+    private CustomerDto? Selected => _customers.FirstOrDefault(c => c.Id == CustomerId);
+
+    protected override Task OnInitializedAsync() => LoadAsync();
+
+    private async Task LoadAsync()
+    {
+        _customers = await Api.ListCustomersAsync();
+        _orders = await Api.ListOrdersAsync();
+        _loaded = true;
+    }
+
+    private List<OrderDto> OrdersOf(Guid customerId) => [.. _orders.Where(o => o.CustomerId == customerId)];
+
+    private static string Initial(CustomerDto customer) => customer.Name.Trim() is { Length: > 0 } name ? name[..1].ToUpperInvariant() : "?";
+
+    private async Task NewCustomerAsync()
+    {
+        var parameters = new DialogParameters<CreateCustomerDialog>
+        {
+            { d => d.Text, L },
+            { d => d.Language, Text.Code },
+        };
+        var dialog = await Dialogs.ShowAsync<CreateCustomerDialog>(L.NewCustomer, parameters, DialogSize);
+        if (await dialog.Result is { Canceled: false, Data: CustomerDto customer })
+        {
+            await LoadAsync();
+            Snackbar.Add(L.CustomerCreated, Severity.Success);
+            Navigation.NavigateTo($"customers/{customer.Id}");
+        }
+    }
+
+    private async Task NewOrderAsync(CustomerDto customer)
+    {
+        var parameters = new DialogParameters<CreateOrderDialog>
+        {
+            { d => d.Text, L },
+            { d => d.Customers, _customers },
+            { d => d.CustomerId, customer.Id },
+        };
+        var dialog = await Dialogs.ShowAsync<CreateOrderDialog>(L.NewOrder, parameters, DialogSize);
+        if (await dialog.Result is { Canceled: false })
+        {
+            Snackbar.Add(L.OrderCreated, Severity.Success);
+            await LoadAsync();
+        }
+    }
+
+    private static readonly DialogOptions DialogSize = new() { MaxWidth = MaxWidth.Small, FullWidth = true, CloseOnEscapeKey = true };
+}

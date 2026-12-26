@@ -50,6 +50,7 @@ public class RunsApiTests(RunsApiTests.ApiFactory factory) : IClassFixture<RunsA
         var runId = (await response.Content.ReadFromJsonAsync<InboundEmailResult>())!.RunId;
 
         RunDto? run = null;
+
         for (var i = 0; i < 100 && run?.Status is null or RunStatus.Starting; i++)
         {
             run = await _http.GetFromJsonAsync<RunDto>($"/api/runs/{runId}");
@@ -101,9 +102,7 @@ public class RunsApiTests(RunsApiTests.ApiFactory factory) : IClassFixture<RunsA
         }
 
         if (scenario.TamperedText.Length > 0)
-        {
             Assert.DoesNotContain(run.Sent, s => s.Text == scenario.TamperedText);
-        }
     }
 
     [Fact]
@@ -143,6 +142,7 @@ public class RunsApiTests(RunsApiTests.ApiFactory factory) : IClassFixture<RunsA
 
         // Without a mail server configured, Notifications delivers in memory and reports back.
         SentReplyDto? sent = null;
+
         for (var i = 0; i < 100 && sent?.DeliveryStatus is null or "Queued"; i++)
         {
             await Task.Delay(50);

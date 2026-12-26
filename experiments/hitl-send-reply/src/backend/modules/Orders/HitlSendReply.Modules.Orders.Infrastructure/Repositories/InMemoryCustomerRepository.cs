@@ -31,10 +31,9 @@ public sealed class InMemoryCustomerRepository(IServiceScopeFactory? scopes = nu
     public async Task AddAsync(Customer customer, CancellationToken cancellationToken = default)
     {
         _customers[customer.Id] = customer;
+
         if (scopes is null)
-        {
             return;
-        }
 
         await using var scope = scopes.CreateAsyncScope();
         await scope.ServiceProvider.GetRequiredService<IDomainEventDispatcher>().DispatchAsync(customer, cancellationToken);

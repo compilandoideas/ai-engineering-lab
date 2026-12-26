@@ -38,9 +38,7 @@ internal sealed class EvaluateReplyCommandHandler(
             decision.Stage.ToString(), decision.Reason, actor: "policy", cancellationToken: cancellationToken);
 
         if (decision.Outcome == PolicyOutcome.AutoSend)
-        {
             await ledger.AuthorizeAsync(reply.Key, "policy", cancellationToken);
-        }
 
         return decision;
     }

@@ -7,15 +7,10 @@
 
 <PageTitle>@L.Title</PageTitle>
 
-@* The system of record behind the replies: customers and what they bought. Laid out as the inbox:
-   the sidebar, the list of orders and the open order with its products. *@
+@* What the customers bought: the system of record behind the replies. Laid out as the inbox: the
+   sidebar, the list of orders (all, or one customer's) and the open order with its products. *@
 <div class="mail-shell">
-    <SideBar OnOrders="true">
-        <a href="inbox" class="side-item" data-testid="side-inbox">
-            <MudIcon Icon="@Icons.Material.Outlined.Inbox" Style="font-size: 18px" />
-            <span class="flex-grow-1">@Text.NavInbox</span>
-        </a>
-    </SideBar>
+    <SideBar Current="@SideBar.Orders" />
 
     <section class="@($"mail-panel mail-list {(Selected is null ? "" : "mail-hide-phone")}")" data-testid="orders">
         <div class="mail-toolbar">
@@ -26,10 +21,6 @@
                     <MudSelectItem T="Guid?" Value="@customer.Id">@customer.Name</MudSelectItem>
                 }
             </MudSelect>
-            <MudTooltip Text="@L.NewCustomer">
-                <MudIconButton Icon="@Icons.Material.Outlined.PersonAddAlt" Size="Size.Small" Class="tool-btn" aria-label="@L.NewCustomer"
-                               OnClick="NewCustomerAsync" data-testid="new-customer" />
-            </MudTooltip>
             <MudButton Variant="Variant.Filled" Color="Color.Primary" DropShadow="false" Size="Size.Small" StartIcon="@Icons.Material.Outlined.Add"
                        OnClick="NewOrderAsync" data-testid="new-order">@L.NewOrder</MudButton>
         </div>
@@ -49,7 +40,7 @@
                             <span class="mail-date">@Money(order.Total) @order.Currency</span>
                         </span>
                         <span class="mail-row-line">
-                            <span class="mail-subject">#@order.Number · @Products(order)</span>
+                            <span class="mail-subject">#@order.Number · @OrderText.Products(order)</span>
                             <span class="@($"order-status {order.Status.ToLowerInvariant()}")">@L.StatusName(order.Status)</span>
                         </span>
                     </span>
@@ -79,7 +70,7 @@
                 <h1 class="mail-title" data-testid="order-title">@L.Order #@open.Number</h1>
                 <dl class="order-facts">
                     <dt>@L.Customer</dt>
-                    <dd data-testid="order-customer-name">@open.CustomerName · @open.CustomerAddress</dd>
+                    <dd data-testid="order-customer-name"><a href="@($"customers/{open.CustomerId}")">@open.CustomerName</a> · @open.CustomerAddress</dd>
                     <dt>@L.Status</dt>
                     <dd><span class="@($"order-status {open.Status.ToLowerInvariant()}")" data-testid="order-status-name">@L.StatusName(open.Status)</span></dd>
                     <dt>@L.ShippedOn</dt>
@@ -87,6 +78,32 @@
                     <dt>@L.EstimatedDelivery</dt>
                     <dd>@(open.EstimatedDelivery is { } delivery ? Day(delivery) : L.Unknown)</dd>
                 </dl>
+                @* The order moves on: preparing, on its way, arrived. The next reply is checked against the new status. *@
+                <div class="order-change" data-testid="order-change-status">
+                    <h2 class="sim-heading">@L.ChangeStatus</h2>
+                    <div class="order-form-row">
+                        <MudSelect T="string" @bind-Value="_change.Status" Label="@L.Status" Variant="Variant.Outlined" Margin="Margin.Dense"
+                                   data-testid="order-new-status">
+                            @foreach (var status in OrderDraft.Statuses)
+                            {
+                                <MudSelectItem T="string" Value="@status">@L.StatusName(status)</MudSelectItem>
+                            }
+                        </MudSelect>
+                        @if (_change.AsksShipDate)
+                        {
+                            <MudTextField T="DateOnly?" @bind-Value="_change.ShippedOn" Label="@L.ShippedOn" InputType="InputType.Date" Format="yyyy-MM-dd"
+                                          Variant="Variant.Outlined" Margin="Margin.Dense" data-testid="order-new-shipped" />
+                        }
+                        <MudTextField T="DateOnly?" @bind-Value="_change.EstimatedDelivery" Label="@L.EstimatedDelivery" InputType="InputType.Date" Format="yyyy-MM-dd"
+                                      Variant="Variant.Outlined" Margin="Margin.Dense" data-testid="order-new-delivery" />
+                        <MudButton Variant="Variant.Filled" Color="Color.Primary" DropShadow="false" Disabled="@(_saving || !_change.DiffersFrom(open))"
+                                   OnClick="() => SaveStatusAsync(open)" data-testid="order-save-status">@L.Save</MudButton>
+                    </div>
+                    @if (_changeError is not null)
+                    {
+                        <MudAlert Severity="Severity.Error" Dense="true" data-testid="order-change-error">@_changeError</MudAlert>
+                    }
+                </div>
                 <table class="order-lines" data-testid="order-lines">
                     <thead>
                         <tr>
@@ -125,6 +142,9 @@
 
     [Parameter] public Guid? OrderId { get; set; }
 
+    /// <summary>?customer=: the list starts with that customer's orders (the link from the customers screen).</summary>
+    [SupplyParameterFromQuery(Name = "customer")] public Guid? Customer { get; set; }
+
     private IReadOnlyList<CustomerDto> _customers = [];
     private IReadOnlyList<OrderDto> _orders = [];
     private Guid? _customerId;
@@ -140,6 +160,43 @@
     protected override async Task OnInitializedAsync()
     {
         _customers = await Api.ListCustomersAsync();
+        _customerId = Customer;
+        await LoadOrdersAsync();
+    }
+
+    // The status being picked for the open order; it starts as what the order has.
+    private OrderStatusChange _change = new();
+    private Guid? _changeFor;
+    private string? _changeError;
+    private bool _saving;
+
+    protected override void OnParametersSet() => StartChange();
+
+    private void StartChange()
+    {
+        if (Selected is not { } open || _changeFor == open.Id)
+            return;
+
+        _change = OrderStatusChange.From(open);
+        _changeFor = open.Id;
+        _changeError = null;
+    }
+
+    private async Task SaveStatusAsync(OrderDto open)
+    {
+        _saving = true;
+        _changeError = null;
+        var result = await Api.ChangeStatusAsync(open.Id, _change.ToRequest());
+        _saving = false;
+
+        if (result.Value is null)
+        {
+            _changeError = result.Error;
+            return;
+        }
+
+        Snackbar.Add(L.StatusChanged, Severity.Success);
+        _changeFor = null;
         await LoadOrdersAsync();
     }
 
@@ -147,28 +204,13 @@
     {
         _orders = await Api.ListOrdersAsync(_customerId);
         _loaded = true;
+        StartChange();
     }
 
     private async Task FilterAsync(Guid? customerId)
     {
         _customerId = customerId;
         await LoadOrdersAsync();
-    }
-
-    private async Task NewCustomerAsync()
-    {
-        var parameters = new DialogParameters<CreateCustomerDialog>
-        {
-            { d => d.Text, L },
-            { d => d.Language, Text.Code },
-        };
-        var dialog = await Dialogs.ShowAsync<CreateCustomerDialog>(L.NewCustomer, parameters, DialogSize);
-        if (await dialog.Result is { Canceled: false, Data: CustomerDto customer })
-        {
-            _customers = await Api.ListCustomersAsync();
-            Snackbar.Add(L.CustomerCreated, Severity.Success);
-            await FilterAsync(customer.Id);
-        }
     }
 
     private async Task NewOrderAsync()
@@ -189,8 +231,6 @@
     }
 
     private static readonly DialogOptions DialogSize = new() { MaxWidth = MaxWidth.Small, FullWidth = true, CloseOnEscapeKey = true };
-
-    private static string Products(OrderDto order) => string.Join(", ", order.Lines.Select(l => l.Quantity == 1 ? l.Name : $"{l.Quantity} × {l.Name}"));
 
     private string Money(decimal amount) => amount.ToString("N2", Culture);
 

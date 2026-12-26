@@ -30,4 +30,10 @@ public sealed class InMemoryOrderRepository : IOrderRepository
         _orders[order.Id] = order;
         return Task.CompletedTask;
     }
+
+    public Task SaveStatusAsync(Order order, CancellationToken cancellationToken = default)
+    {
+        _orders[order.Id] = order;
+        return Task.CompletedTask;
+    }
 }

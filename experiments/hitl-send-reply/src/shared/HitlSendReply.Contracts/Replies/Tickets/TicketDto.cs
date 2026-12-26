@@ -4,6 +4,7 @@ namespace HitlSendReply.Contracts.Replies.Tickets;
 public sealed record TicketDto(
     string Id,
     string CustomerAddress,
+    string CustomerName,
     string Channel,
     bool IsClosed,
     string Language,

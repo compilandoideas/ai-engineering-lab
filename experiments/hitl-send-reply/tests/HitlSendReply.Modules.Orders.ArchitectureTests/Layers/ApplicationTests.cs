@@ -28,9 +28,7 @@ public class ApplicationTests
     private static bool IsPlaced(string ns)
     {
         if (!ns.StartsWith(Root + ".", StringComparison.Ordinal))
-        {
             return false;
-        }
 
         return ns[(Root.Length + 1)..].Split('.') switch
         {

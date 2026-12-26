@@ -13,9 +13,7 @@ internal sealed class ListOrdersQueryHandler(ICustomerRepository customers, IOrd
     public async Task<Result<IReadOnlyList<OrderDto>>> Handle(ListOrdersQuery query, CancellationToken cancellationToken)
     {
         if (query.CustomerId is { } customerId && await customers.FindAsync(customerId, cancellationToken) is null)
-        {
             return Result.Failure<IReadOnlyList<OrderDto>>(CustomerErrors.NotFound(customerId));
-        }
 
         var owners = (await customers.ListAsync(cancellationToken)).ToDictionary(c => c.Id);
         IReadOnlyList<OrderDto> found =

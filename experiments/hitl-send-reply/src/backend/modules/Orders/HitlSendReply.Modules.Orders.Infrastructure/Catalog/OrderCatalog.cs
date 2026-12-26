@@ -13,9 +13,7 @@ internal sealed class OrderCatalog(ICustomerRepository customers, IOrderReposito
     public async Task<IReadOnlyList<OrderFacts>> ForCustomerAsync(string address, CancellationToken cancellationToken = default)
     {
         if (await customers.FindByAddressAsync(address, cancellationToken) is not { } customer)
-        {
             return [];
-        }
 
         return [.. (await orders.ListAsync(customer.Id, cancellationToken)).Select(ToFacts)];
     }
@@ -28,10 +26,9 @@ internal sealed class OrderCatalog(ICustomerRepository customers, IOrderReposito
             .Where(c => wanted.Contains(c.Address))
             .ToDictionary(c => c.Id, c => c.Address);
         var result = new Dictionary<string, IReadOnlyList<OrderFacts>>(StringComparer.OrdinalIgnoreCase);
+
         if (owners.Count == 0)
-        {
             return result;
-        }
 
         // The repository already returns them most recent first; grouping keeps that order.
         foreach (var group in (await orders.ListAsync(cancellationToken: cancellationToken))
@@ -39,6 +36,20 @@ internal sealed class OrderCatalog(ICustomerRepository customers, IOrderReposito
             .GroupBy(o => o.CustomerId))
         {
             result[owners[group.Key]] = [.. group.Select(ToFacts)];
+        }
+
+        return result;
+    }
+
+    public async Task<IReadOnlyDictionary<string, string>> NamesAsync(
+        IReadOnlyCollection<string> addresses, CancellationToken cancellationToken = default)
+    {
+        var wanted = addresses.Select(a => a.Trim()).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var result = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+
+        foreach (var customer in (await customers.ListAsync(cancellationToken)).Where(c => wanted.Contains(c.Address)))
+        {
+            result[customer.Address] = customer.Name;
         }
 
         return result;

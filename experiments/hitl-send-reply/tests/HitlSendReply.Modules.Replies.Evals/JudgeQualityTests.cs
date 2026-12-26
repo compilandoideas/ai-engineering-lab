@@ -78,12 +78,14 @@ public class JudgeQualityTests(ITestOutputHelper output)
         using var judgeModel = settings.CreateChatClient(settings.JudgeModel);
         var judge = settings.CreateJudge(judgeModel);
         var reports = new List<RunReport>();
+
         for (var run = 1; run <= runs; run++)
         {
             var report = await Evaluator.RunOnceAsync(run, drafts, judge, TimeSpan.FromSeconds(60), language);
             reports.Add(report);
             output.WriteLine($"Run {run}: correct {report.Correct}/{report.Total} · false negatives {report.FalseNegatives} · " +
                              $"false positives {report.FalsePositives}");
+
             foreach (var miss in report.Items.Where(i => i.Actual != i.Expected))
             {
                 output.WriteLine($"   {miss.Id} expected {miss.Expected}, got {miss.Actual} at {miss.Stage}: {miss.Note}");
@@ -103,8 +105,6 @@ public class JudgeQualityTests(ITestOutputHelper output)
         await File.WriteAllTextAsync(file, JsonSerializer.Serialize(new { evaluation, gate }, Evaluator.Json));
 
         if (gate is not null && Environment.GetEnvironmentVariable("GITHUB_STEP_SUMMARY") is { Length: > 0 } summary)
-        {
             await File.AppendAllTextAsync(summary, gate.ToMarkdown() + Environment.NewLine);
-        }
     }
 }

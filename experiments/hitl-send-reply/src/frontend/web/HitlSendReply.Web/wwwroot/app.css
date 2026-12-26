@@ -1137,3 +1137,90 @@ kbd.on-primary {
         background: var(--mud-palette-action-default-hover);
     }
 }
+
+/* Simulator: the screens that set a case up. Same shell as the inbox; these are its own pieces. */
+.mail-toolbar-title {
+    font-weight: 600;
+}
+
+.sim-heading {
+    margin: 0 0 8px;
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.sim-order {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    margin-bottom: 4px;
+}
+
+.order-facts a,
+.order-lines a,
+.sim-order a {
+    color: var(--mud-palette-primary);
+    text-decoration: none;
+}
+
+.order-facts a:hover,
+.order-lines a:hover,
+.sim-order a:hover {
+    text-decoration: underline;
+}
+
+/* The open order: changing its status, under its facts. */
+.order-change {
+    margin: 4px 0 20px;
+}
+
+.order-change .order-form-row {
+    align-items: center;
+}
+
+.order-change .mud-button-root {
+    flex: 0 0 auto;
+}
+
+/* Writing as a customer: the emails ready to send, above the subject. */
+.sim-templates {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+}
+
+.sim-templates-label {
+    color: var(--mud-palette-text-secondary);
+    font-size: .8125rem;
+}
+
+.sim-reply {
+    border: 0;
+    padding: 0;
+    background: none;
+    color: var(--mud-palette-primary);
+    font: inherit;
+    font-size: .8125rem;
+    cursor: pointer;
+}
+
+.sim-reply:hover {
+    text-decoration: underline;
+}
+
+/* The demo reset sits under the simulator links, as one more, but it is a button. */
+.side-reset {
+    width: 100%;
+    border: 0;
+    background: none;
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+}
+
+.side-reset:disabled {
+    opacity: .5;
+    cursor: default;
+}

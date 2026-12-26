@@ -113,9 +113,7 @@
     public async Task OnShortcutAsync(string key)
     {
         if (Busy || _editing || _rejecting)
-        {
             return;
-        }
 
         switch (key)
         {

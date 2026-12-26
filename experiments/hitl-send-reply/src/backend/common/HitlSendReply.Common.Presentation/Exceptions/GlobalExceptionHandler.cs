@@ -54,9 +54,7 @@ public sealed class GlobalExceptionHandler(ILogger<GlobalExceptionHandler> logge
         for (Exception? e = exception; e is not null; e = e.InnerException)
         {
             if (e is JsonException)
-            {
                 return true;
-            }
         }
 
         return false;

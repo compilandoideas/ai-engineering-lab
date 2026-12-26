@@ -32,9 +32,7 @@ public sealed class InMemoryDeliveryRepository(IServiceScopeFactory? scopes = nu
     private async Task DispatchAsync(Delivery delivery, CancellationToken cancellationToken)
     {
         if (scopes is null)
-        {
             return;
-        }
 
         await using var scope = scopes.CreateAsyncScope();
         await scope.ServiceProvider.GetRequiredService<IDomainEventDispatcher>().DispatchAsync(delivery, cancellationToken);

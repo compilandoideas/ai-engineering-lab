@@ -9,6 +9,7 @@ internal static class TicketMappings
     public static TicketDto ToDto(this Ticket ticket) => new(
         ticket.Id,
         ticket.CustomerAddress,
+        ticket.CustomerName,
         ticket.Channel.ToString(),
         ticket.IsClosed,
         ticket.Language.ToString().ToLowerInvariant(),

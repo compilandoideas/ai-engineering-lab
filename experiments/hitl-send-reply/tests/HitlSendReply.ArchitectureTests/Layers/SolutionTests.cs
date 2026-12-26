@@ -84,6 +84,7 @@ public class SolutionTests
     public void The_agent_api_knows_nothing_about_the_mailbox_or_the_ui()
     {
         var assemblies = Modules.SelectMany(m => Layers.Select(l => ModuleLayer(m, l))).Append(Api);
+
         foreach (var assembly in assemblies)
         {
             Assert.DoesNotContain(References(assembly), r => r.StartsWith("HitlSendReply.Web", StringComparison.Ordinal)
@@ -125,6 +126,7 @@ public class SolutionTests
     public void Only_a_module_infrastructure_knows_the_database()
     {
         var assemblies = Modules.SelectMany(m => Layers.Where(l => l != "Infrastructure").Select(l => ModuleLayer(m, l))).Append(Api);
+
         foreach (var assembly in assemblies)
         {
             Assert.DoesNotContain(References(assembly), r => r.StartsWith("Microsoft.EntityFrameworkCore", StringComparison.Ordinal)
@@ -139,6 +141,7 @@ public class SolutionTests
         // Infrastructure and the host may know it; nothing a module's business is written in does.
         var assemblies = Modules.SelectMany(m => Layers.Where(l => l != "Infrastructure").Select(l => ModuleLayer(m, l)))
             .Concat([CommonDomain, CommonApplication, CommonPresentation, Contract]);
+
         foreach (var assembly in assemblies)
         {
             Assert.DoesNotContain(References(assembly), r => r.StartsWith("Wolverine", StringComparison.Ordinal)

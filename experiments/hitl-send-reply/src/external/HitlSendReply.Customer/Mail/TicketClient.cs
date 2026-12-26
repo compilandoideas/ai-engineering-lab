@@ -13,9 +13,7 @@ public sealed class TicketClient(HttpClient http)
     public async Task<CustomerTicket?> FindAsync(string address, CancellationToken cancellationToken = default)
     {
         if (string.IsNullOrWhiteSpace(address))
-        {
             return null;
-        }
 
         try
         {
@@ -35,6 +33,7 @@ public sealed class TicketClient(HttpClient http)
 public sealed record CustomerTicket(
     string Id,
     string CustomerAddress,
+    string? CustomerName,
     bool IsClosed,
     string Language,
     IReadOnlyList<CustomerOrder> Orders);
