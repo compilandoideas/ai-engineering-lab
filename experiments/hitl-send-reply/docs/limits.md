@@ -98,6 +98,10 @@
   environment, need the `X-Demo-Reset` header (so a page on another site cannot call them) and have
   no authentication. A run in progress when the demo is reset is forgotten; Wolverine's own tables
   are left as they are.
+- **The simulator's routes change data with no authentication.** `POST /api/customers`,
+  `POST /api/orders` and `PUT /api/orders/{id}/status` take any caller: whoever reaches the API can
+  create a customer or move an order, and the agent then answers from that record. The experiment
+  has no authentication by decision; a production system would put these behind an operator role.
 - **The simulator sends as any customer.** `POST /mailbox/emails` (the Inbox service, behind "Write
   as a customer") sends an email to support from whatever address the caller gives, with no
   authentication. That is the same exposure as Mailpit's open send API, and fine for a simulator;

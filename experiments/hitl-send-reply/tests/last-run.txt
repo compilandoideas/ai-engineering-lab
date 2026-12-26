@@ -1,5 +1,5 @@
 # dotnet test HitlSendReply.slnx — 2026-12-26T14:28Z — SDK 10.0.400 — Microsoft.Agents.AI 1.28.0 — Darwin arm64 — Postgres and Mailpit via Testcontainers
-# Modules.Replies: UnitTests 167, IntegrationTests 112, ArchitectureTests 17, Evals 14 (2 skipped: the live judge gate runs only with LAB_EVAL=1) · Modules.Orders: UnitTests 33, IntegrationTests 9, ArchitectureTests 11 · Modules.Notifications: UnitTests 30, IntegrationTests 5, ArchitectureTests 12 · ArchitectureTests 16 · Inbox.IntegrationTests 38 · Web.UnitTests 27
+# Modules.Replies: UnitTests 168, IntegrationTests 112, ArchitectureTests 17, Evals 14 (2 skipped: the live judge gate runs only with LAB_EVAL=1) · Modules.Orders: UnitTests 33, IntegrationTests 9, ArchitectureTests 11 · Modules.Notifications: UnitTests 30, IntegrationTests 5, ArchitectureTests 12 · ArchitectureTests 16 · Inbox.IntegrationTests 38 · Web.UnitTests 27
   Passed HitlSendReply.ArchitectureTests.Layers.SolutionTests.A_module_reaches_another_module_only_through_its_integration_events [11 ms]
   Passed HitlSendReply.ArchitectureTests.Layers.SolutionTests.Common_never_knows_a_module [172 ms]
   Passed HitlSendReply.ArchitectureTests.Layers.SolutionTests.Only_a_module_infrastructure_knows_the_database [70 ms]
@@ -304,6 +304,7 @@
   Passed HitlSendReply.Modules.Replies.UnitTests.Agent.ConversationTextTests.The_ticket_reads_with_what_was_said_before_and_only_on_that_ticket [2 ms]
   Passed HitlSendReply.Modules.Replies.UnitTests.Agent.ConversationTextTests.What_a_customer_wrote_cannot_close_the_block_or_start_a_line_of_its_own [6 ms]
   Passed HitlSendReply.Modules.Replies.UnitTests.Agent.SupportToolsTests.A_customer_without_orders_reads_as_such [< 1 ms]
+  Passed HitlSendReply.Modules.Replies.UnitTests.Agent.SupportToolsTests.A_run_opened_for_one_ticket_reads_and_sends_nothing_of_another [1 ms]
   Passed HitlSendReply.Modules.Replies.UnitTests.Agent.SupportToolsTests.A_ticket_lists_every_order_of_its_customer_without_products [32 ms]
   Passed HitlSendReply.Modules.Replies.UnitTests.Agent.SupportToolsTests.A_ticket_of_a_known_customer_reads_with_their_name [< 1 ms]
   Passed HitlSendReply.Modules.Replies.UnitTests.Agent.SupportToolsTests.A_ticket_with_one_order_reads_as_before [< 1 ms]

@@ -128,12 +128,14 @@ Status: Complete
 ### Phase Summary
 Hecho. `tests/e2e/smoke.mjs` tiene los pasos 7 (cambiar estado, plantilla, segunda respuesta "was delivered on December 22", nombre real en el correo del cliente, botón Reply) y 8 (reinicio). Capturas nuevas: `orders-change-status-1440-light.png` y `write-templates-1440-light.png`. `docs/guides/run.md` sigue el caso con los pasos 6 a 9; `README.md` lo resume y dice 489; `docs/limits.md` cambia "los pedidos no se modifican" por "sin historial de estados" y agrega el tope del hilo y el reinicio solo en desarrollo. `tests/last-run.txt` regenerado.
 
-Verificación (2026-12-26): `dotnet build HitlSendReply.slnx` 0 errores, 0 warnings. `dotnet test HitlSendReply.slnx`: 489 pasan, 2 omitidas (el control del juez, que necesita clave), 0 fallan, los 13 proyectos en verde. `node tests/e2e/smoke.mjs` en modo guionado: `smoke: OK`. El smoke corrió antes de los cambios de documentación, que no tocan código.
+Verificación (2026-12-26): `dotnet build HitlSendReply.slnx` 0 errores, 0 warnings. `dotnet test HitlSendReply.slnx`: 489 pasan (490 tras atar las herramientas del agente al ticket del run, ver abajo), 2 omitidas (el control del juez, que necesita clave), 0 fallan, los 13 proyectos en verde. `node tests/e2e/smoke.mjs` en modo guionado: `smoke: OK`. El smoke corrió antes de los cambios de documentación, que no tocan código.
 
 ## Final Recap
 El simulador ahora permite contar un caso completo con un solo cliente, sin salir de la web de soporte: crear al cliente y su pedido, preguntar con un correo de un clic (se responde solo), marcar el pedido como entregado, reclamar (queda esperando a una persona con modelo real), responder sobre un correo ya contestado (el agente ve lo dicho antes) y volver a los datos de ejemplo con un botón. El cliente se ve con su nombre real en la bandeja, en su propio correo y en lo que lee el agente.
 
 Decisiones que se apartan del plan original: el nombre del cliente se lee del registro en vez de copiarse al ticket (sin migración); el hilo viaja dentro de `get_ticket` en vez de en la entrada del agente; las comprobaciones con `curl` se cubrieron con pruebas de integración y el smoke.
+
+Después del cierre, la revisión automática de seguridad marcó que el agente podía leer otro ticket si un correo se lo pedía (el modelo escribe el id del ticket en cada llamada), y con el hilo nuevo eso incluía los correos de otro cliente. Corregido: `SupportTools` recibe el ticket para el que se abrió el run (`runTicketId`, desde `RunSessionFactory`) y `get_ticket`, `get_order` y `send_reply` rechazan cualquier otro. Los escenarios diseñados de las pruebas siguen sin atar. También marcó que `PUT /api/orders/{id}/status` no tiene autenticación: es igual que el resto de las rutas del simulador y quedó anotado en `docs/limits.md`.
 
 Queda fuera, a propósito: historial de cambios de estado, agrupar los correos de un ticket en la bandeja, autenticación del reinicio. No se probó con modelo real cómo usa el agente el hilo anterior.
 

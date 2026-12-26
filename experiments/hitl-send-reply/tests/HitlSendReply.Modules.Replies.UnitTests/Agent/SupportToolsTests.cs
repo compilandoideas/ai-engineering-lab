@@ -111,4 +111,22 @@ public class SupportToolsTests
         Assert.Equal("Según nuestro sistema, todavía no hay pedidos asociados a su cuenta.", draft);
         Assert.True(FactChecker.Check(draft, ticket.Orders, Language.Es).Verified);
     }
+
+    [Fact]
+    public async Task A_run_opened_for_one_ticket_reads_and_sends_nothing_of_another()
+    {
+        var other = SampleTickets.Get("T-1001");
+        var runs = new InMemoryRunRepository();
+        var tools = new SupportTools(new InMemoryTicketRepository([TwoOrders, other]), sender: null!, runs, runTicketId: "T-2001");
+
+        var ticket = await tools.GetTicket("T-1001");
+        var order = await tools.GetOrder("t-1001", "A-1042");
+        var sent = await tools.SendReply("T-1001", "Your order shipped.");
+        var own = await tools.GetTicket("t-2001");
+
+        Assert.Equal("Ticket T-1001 is not the ticket of this conversation.", ticket);
+        Assert.Equal("Ticket t-1001 is not the ticket of this conversation.", order);
+        Assert.Equal("Ticket T-1001 is not the ticket of this conversation.", sent);
+        Assert.StartsWith("Ticket T-2001.", own, StringComparison.Ordinal);
+    }
 }

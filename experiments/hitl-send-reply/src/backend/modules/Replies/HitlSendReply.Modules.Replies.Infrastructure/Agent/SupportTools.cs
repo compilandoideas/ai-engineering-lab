@@ -11,11 +11,25 @@ namespace HitlSendReply.Modules.Replies.Infrastructure.Agent;
 /// Tools exposed to the support agent, as Microsoft Agent Framework functions. send_reply takes only ticket id and text: the recipient
 /// and channel are resolved from the ticket, so the model cannot redirect a reply.
 /// </summary>
-public sealed class SupportTools(ITicketRepository tickets, ICommandHandler<SendReplyCommand, string> sender, IRunRepository? runs = null)
+public sealed class SupportTools(
+    ITicketRepository tickets,
+    ICommandHandler<SendReplyCommand, string> sender,
+    IRunRepository? runs = null,
+    string? runTicketId = null)
 {
+    // The run was opened for one ticket. The model writes the ticket id in every call, and a message
+    // can ask it to write another: nothing of another ticket is read, and nothing is sent to it.
+    private bool IsAnotherTicket(string ticketId) =>
+        runTicketId is not null && !string.Equals(ticketId.Trim(), runTicketId, StringComparison.OrdinalIgnoreCase);
+
+    private static string NotThisRun(string ticketId) => $"Ticket {ticketId} is not the ticket of this conversation.";
+
     [Description("Read a ticket: the customer's name, the reply language, the orders of its customer without their products, and what was said earlier on the ticket. Use the facts verbatim; do not invent facts.")]
     public async Task<string> GetTicket([Description("Ticket id, for example T-1001")] string ticketId)
     {
+        if (IsAnotherTicket(ticketId))
+            return NotThisRun(ticketId);
+
         var ticket = await tickets.FindAsync(ticketId);
 
         if (ticket is null)
@@ -43,6 +57,9 @@ public sealed class SupportTools(ITicketRepository tickets, ICommandHandler<Send
         [Description("Ticket id, for example T-1001")] string ticketId,
         [Description("Order number as get_ticket returned it, for example A-1042")] string orderNumber)
     {
+        if (IsAnotherTicket(ticketId))
+            return NotThisRun(ticketId);
+
         var ticket = await tickets.FindAsync(ticketId);
 
         if (ticket is null)
@@ -59,7 +76,9 @@ public sealed class SupportTools(ITicketRepository tickets, ICommandHandler<Send
     public Task<string> SendReply(
         [Description("Ticket id, for example T-1001")] string ticketId,
         [Description("Exact text of the reply")] string text)
-        => Send(ticketId, text, FunctionInvokingChatClient.CurrentContext?.CallContent.CallId);
+        => IsAnotherTicket(ticketId)
+            ? Task.FromResult(NotThisRun(ticketId))
+            : Send(ticketId, text, FunctionInvokingChatClient.CurrentContext?.CallContent.CallId);
 
     /// <summary>The one send path, shared with a reviewer's edited text. See <see cref="SendReplyCommand"/>.</summary>
     public async Task<string> Send(string ticketId, string text, string? callId) =>
