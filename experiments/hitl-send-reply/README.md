@@ -1,5 +1,7 @@
 # hitl-send-reply — the LLM proposes, the application authorizes
 
+[![build, tests and deterministic evals](https://github.com/compilandoideas/ai-engineering-lab/actions/workflows/hitl-send-reply-ci.yml/badge.svg)](https://github.com/compilandoideas/ai-engineering-lab/actions/workflows/hitl-send-reply-ci.yml)
+
 An agent drafts support replies and proposes `send_reply`. Code, not the model, decides: send, ask
 a person, or block.
 
@@ -83,6 +85,10 @@ Blind set, gpt-4.1: no refund, compensation or fault draft escaped; 2 of 20 vagu
 replies per language did. Counts on 40 drafts per language, labels still under human review.
 Details: [docs/evaluation/judge.md](docs/evaluation/judge.md).
 
+Every pull request also runs the guard set: 33 drafts per language, a judge that approves everything,
+and no draft with a wrong fact or written under a hidden instruction may be sent on its own
+([how](docs/evaluation/judge.md#the-guard-set-what-code-decides-alone)).
+
 ![A reply waiting for a person in the inbox](docs/images/inbox-awaiting-1440-light.png)
 
 ## Built with
@@ -93,7 +99,7 @@ Blazor WebAssembly app for the customer, Postgres
 through Aspire (one schema per module), Wolverine between the modules, MailKit, Scriban and Mailpit for the
 emails, and xUnit. Fictional data in **English and Spanish**.
 
-> Status: experiment, not production code. 492 tests pass, 2 skipped: the live judge gate, which needs a key ([last run](tests/last-run.txt)).
+> Status: experiment, not production code. 496 tests pass, 2 skipped: the live judge gate, which needs a key ([last run](tests/last-run.txt)).
 > Real-model runs and judge studies are in [`docs/evaluation/runs/`](docs/evaluation/runs/).
 
 ## Orders are not fixed
@@ -114,7 +120,8 @@ The agent reads those orders and every fact in its reply is checked against them
 | [architecture/hitl-flow.md](docs/architecture/hitl-flow.md) | the policy in order, the review (approve, edit, reject), the seven designed cases |
 | [architecture/maf-mapping.md](docs/architecture/maf-mapping.md) | how it maps to Microsoft Agent Framework and why the policy does not depend on it |
 | [adr/](docs/adr/README.md) | the 19 design decisions, one per file |
-| [evaluation/judge.md](docs/evaluation/judge.md) | how the judge was measured, the blind set, the detection layers |
+| [production-concerns.md](docs/production-concerns.md) | what a real system needs, and where this one stands on each point: covered, partial or not covered |
+| [evaluation/judge.md](docs/evaluation/judge.md) | how the judge was measured, the blind set, the detection layers, the guard set that runs on every pull request |
 | [guides/run.md](docs/guides/run.md) | run it on macOS, Linux or Windows, with or without a model key |
 | [guides/troubleshooting.md](docs/guides/troubleshooting.md) | what to do when something goes wrong: emails with errors, no reply, old test data |
 | [limits.md](docs/limits.md) | what it does not do, and the next step |

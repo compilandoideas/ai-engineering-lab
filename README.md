@@ -1,5 +1,8 @@
 # AI Engineering Lab
 
+[![hitl-send-reply](https://github.com/compilandoideas/ai-engineering-lab/actions/workflows/hitl-send-reply-ci.yml/badge.svg)](https://github.com/compilandoideas/ai-engineering-lab/actions/workflows/hitl-send-reply-ci.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+
 Small, independent experiments in AI engineering. Each one is runnable, tested and documented,
 with its design decisions, trade-offs and real execution evidence. No hype, no definitions:
 code you can clone and run.
@@ -30,3 +33,7 @@ Each experiment's README has the full steps: tests, a real model, evaluations.
 - Fictional data and simulated providers by default; a real model is optional and configurable.
   Keys go in user secrets or the environment, never in the repo.
 - Results in a README come from a run that produced a file in the repo, or they are not there.
+
+## License
+
+[MIT](LICENSE): use it, copy it, change it.
