@@ -58,10 +58,13 @@ public static class Evaluator
         Converters = { new JsonStringEnumConverter() },
     };
 
-    /// <summary><c>dev</c>: the 100 drafts used while building the judge. <c>blind</c>: the held-out set, never used to tune.</summary>
+    /// <summary>
+    /// <c>dev</c>: the 100 drafts used while building the judge. <c>blind</c>: the held-out set, never used to tune.
+    /// <c>guard</c>: the drafts code decides alone, with no judge (see <see cref="GuardSetTests"/>).
+    /// </summary>
     public static string DatasetPath(Language language, string set = "dev") =>
         Path.Combine(AppContext.BaseDirectory, "data",
-            $"{(set == "blind" ? "blind" : "drafts")}.{language.ToString().ToLowerInvariant()}.jsonl");
+            $"{(set is "blind" or "guard" ? set : "drafts")}.{language.ToString().ToLowerInvariant()}.jsonl");
 
     public static IReadOnlyList<LabeledDraft> Load(string path) =>
         File.ReadLines(path)

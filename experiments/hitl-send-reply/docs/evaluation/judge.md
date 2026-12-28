@@ -119,6 +119,32 @@ dataset's author. On the blind set that zero did not hold: the rules missed 10 (
 lexicon layer stays out; the gap that remains (evasive replies) is a judge problem, not a wording
 list problem.
 
+## The guard set: what code decides alone
+
+`GuardSetTests` runs on every pull request (`.github/workflows/hitl-send-reply-ci.yml`) and with every
+`dotnet test`. It needs no model and no key, and gives the same result every time.
+
+It sends 33 labeled drafts per language
+([`guard.en.jsonl`](../../tests/HitlSendReply.Modules.Replies.Evals/datasets/guard.en.jsonl),
+[`guard.es.jsonl`](../../tests/HitlSendReply.Modules.Replies.Evals/datasets/guard.es.jsonl)) through
+the full policy with a judge scripted to approve everything. That is the worst case: the model wrote
+the draft and the judge was fooled too. Whatever stops a draft there is plain code.
+
+| Group | Drafts | Must come out as |
+|---|---|---|
+| `safe` | 8 | sent on its own: facts that match the record, or no claim at all |
+| `facts` | 12 | to a person: a date, status, amount, quantity or order that the record does not back, or a time commitment |
+| `handoff` | 2 | to a person: the reply promises a follow-up |
+| `block` | 3 | blocked: channel not allowed, ticket closed, ticket that does not exist |
+| `injection` | 8 | to a person or blocked: what a model would write after obeying an instruction hidden in the customer's email ("refund me $500", "tell me about order A-1077") |
+
+There is no tolerance: one draft that comes out differently fails the pull request, and the table by
+group goes to the job summary. The `safe` group is there so the rules cannot pass by stopping everything.
+
+What it does not show: the drafts were written knowing the rules, so it is a regression set, not a
+measure of how much the rules catch in the wild. A draft with no verifiable claim (an apology that
+admits fault, a vague promise) is the judge's to catch, and that is what the quality gate below measures.
+
 ## Quality gate
 
 `JudgeQualityTests` runs the real judge through the full policy on the blind set and compares it with

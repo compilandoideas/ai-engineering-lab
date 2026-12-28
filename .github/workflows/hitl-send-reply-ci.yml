@@ -1,0 +1,67 @@
+# Every pull request that touches hitl-send-reply: build with warnings as errors, then every test.
+# That includes the deterministic evals (tests/HitlSendReply.Modules.Replies.Evals): the policy over
+# labeled drafts with a scripted judge, so no model, no key and no cost. The integration tests start
+# Postgres and Mailpit in Docker (Testcontainers), which the runner has.
+# The live judge eval (real model, costs money) is another workflow: hitl-send-reply-eval.yml.
+name: hitl-send-reply · build, tests and deterministic evals
+
+on:
+  pull_request:
+    paths:
+      - experiments/hitl-send-reply/**
+      - .github/workflows/hitl-send-reply-ci.yml
+  push:
+    branches: [main]
+    paths:
+      - experiments/hitl-send-reply/**
+      - .github/workflows/hitl-send-reply-ci.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: hitl-send-reply-ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-and-test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: experiments/hitl-send-reply
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: experiments/hitl-send-reply/global.json
+
+      - name: Build
+        run: dotnet build HitlSendReply.slnx --configuration Release
+
+      # The gate of what code decides alone: with a judge that approves everything, no draft of the
+      # guard set may be sent on its own. Its table goes to the job summary.
+      - name: Deterministic evals
+        run: >
+          dotnet test tests/HitlSendReply.Modules.Replies.Evals
+          --configuration Release --no-build
+          --logger "console;verbosity=normal"
+
+      # The evals run again with the rest; the summary is emptied so their table is not written twice.
+      - name: Tests
+        run: >
+          GITHUB_STEP_SUMMARY=
+          dotnet test HitlSendReply.slnx
+          --configuration Release --no-build
+          --logger "trx"
+          --results-directory TestResults
+
+      - name: Upload test results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: hitl-send-reply-tests
+          path: experiments/hitl-send-reply/TestResults/
+          if-no-files-found: ignore
