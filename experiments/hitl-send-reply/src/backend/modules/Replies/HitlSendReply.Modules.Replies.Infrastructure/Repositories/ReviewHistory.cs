@@ -32,7 +32,8 @@ internal sealed class ReviewHistory(IDbContextFactory<RepliesDbContext> contexts
     public async Task<bool> HasRejectionAsync(TicketId ticketId, CancellationToken cancellationToken = default)
     {
         await using var db = await contexts.CreateDbContextAsync(cancellationToken);
+        // Both sides in one form: a rejection recorded as "t-1002 " still counts for "T-1002".
         var id = ticketId.Value.Trim().ToUpperInvariant();
-        return await db.Rejections.AnyAsync(r => r.RunId == runId && r.TicketId.ToUpper() == id, cancellationToken);
+        return await db.Rejections.AnyAsync(r => r.RunId == runId && r.TicketId.Trim().ToUpper() == id, cancellationToken);
     }
 }

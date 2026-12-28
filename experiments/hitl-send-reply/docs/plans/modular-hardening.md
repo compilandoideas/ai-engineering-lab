@@ -243,8 +243,13 @@ Hecho el 2026-12-27 en la rama `compilandoideas/hitl-send-reply-typed-ids`, crea
 - Para la consulta que aplica `upper()` a una columna convertida (`TicketRepository.FindAsync`) se
   lee la columna como texto con un cast `(string)(object)`.
 - Los tests de arquitectura del dominio aceptan `IEntityId` como parte del modelo.
+- Corrección tras la revisión de seguridad del commit `dae05f5`: `ReviewHistory.HasRejectionAsync`
+  quitaba espacios solo al id consultado, así que un rechazo guardado como "T-1002 " dejaba de
+  contar y el siguiente borrador podía enviarse sin una persona. Ahora normaliza ambos lados,
+  `SendReplyArguments` quita los espacios al leer el id que escribe el modelo, y un test en
+  Postgres lo sostiene (`A_rejection_is_found_however_the_ticket_id_was_typed`).
 
-Verificado: build con 0 errores y 0 advertencias; suite 532 pasan, 2 omitidas, 0 fallan;
+Verificado: build con 0 errores y 0 advertencias; suite 533 pasan, 2 omitidas, 0 fallan;
 `smoke: OK` en modo guionizado; el JSON de `/api/customers` y `/api/orders` y el OpenAPI siguen
 con `uuid` y `string` planos.
 
@@ -252,7 +257,7 @@ con `uuid` y `string` planos.
 Status: In progress
 
 - [x] `docs/production-concerns.md` y `docs/limits.md` al día con las fases 1 a 5
-- [x] `tests/last-run.txt` regenerado (desde los `.trx`, no desde la consola: con todo en paralelo la consola pierde líneas) y el conteo de tests del README: 532
+- [x] `tests/last-run.txt` regenerado (desde los `.trx`, no desde la consola: con todo en paralelo la consola pierde líneas) y el conteo de tests del README: 533
 - [x] Fases 1 a 5: commit `7c0509b`, PR #13 sobre la rama del PR #12, CI verde
 - [x] Fase 6 (ids fuertemente tipados): completa, en la rama `compilandoideas/hitl-send-reply-typed-ids`
 - [ ] Fase 6: commit, push y PR cuando el usuario lo pida; CI verde en ese PR
@@ -263,7 +268,7 @@ Status: In progress
 ### Phase Summary
 Estado al 2026-12-27: fases 1 a 5 en el PR #13 (rama `compilandoideas/hitl-send-reply-hardening`,
 sobre el PR #12, ambos abiertos, CI verde). Fase 6 completa y sin commit en la rama local
-`compilandoideas/hitl-send-reply-typed-ids`, creada sobre la del PR #13. Suite: 532 pasan,
+`compilandoideas/hitl-send-reply-typed-ids`, creada sobre la del PR #13. Suite: 533 pasan,
 2 omitidas, 0 fallan. `smoke: OK` en modo guionizado.
 
 Para seguir: commit, push y PR de la fase 6 (apilado sobre el PR #13) cuando el usuario lo pida.

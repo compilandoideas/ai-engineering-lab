@@ -17,7 +17,7 @@ public static class SendReplyArguments
 
         var ticketId = ReadString(call.Arguments, "ticketId");
         var text = ReadString(call.Arguments, "text");
-        return ticketId is null || text is null ? null : ProposedReply.Create(new TicketId(ticketId), text);
+        return ticketId is null || text is null ? null : ProposedReply.Create(new TicketId(ticketId.Trim()), text);
     }
 
     private static string? ReadString(IDictionary<string, object?> args, string name) =>

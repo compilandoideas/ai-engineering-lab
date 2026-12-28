@@ -28,6 +28,23 @@ public sealed class PostgresStoreTests(RepliesDatabase database) : IClassFixture
 {
     private static string NewRunId() => Guid.NewGuid().ToString("n");
 
+    // A rejection must be found however the model typed the id when it was recorded: missing it
+    // would let the next draft on that ticket be sent without a person.
+    [DockerFact]
+    public async Task A_rejection_is_found_however_the_ticket_id_was_typed()
+    {
+        (string Recorded, string Asked)[] cases = [("T-1002 ", "T-1002"), (" t-1002", "T-1002"), ("T-1002", " t-1002 ")];
+
+        foreach (var (recorded, asked) in cases)
+        {
+            var history = new ReviewHistory(database.Contexts, NewRunId());
+
+            await history.RecordRejectionAsync(ReplyKey.For(new TicketId(recorded), "Draft."), "Wrong tone.");
+
+            Assert.True(await history.HasRejectionAsync(new TicketId(asked)), $"recorded '{recorded}', asked '{asked}'");
+        }
+    }
+
     // The typed ids changed no column: the tables are the ones the last migration left.
     [DockerFact]
     public async Task The_model_matches_the_last_migration()
