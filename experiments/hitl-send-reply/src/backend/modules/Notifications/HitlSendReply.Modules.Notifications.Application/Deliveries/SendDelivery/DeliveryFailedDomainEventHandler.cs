@@ -18,7 +18,7 @@ internal sealed partial class DeliveryFailedDomainEventHandler(IEventBus eventBu
             new EmailFailedIntegrationEvent(
                 domainEvent.Id,
                 domainEvent.OccurredOnUtc,
-                domainEvent.DeliveryId,
+                domainEvent.DeliveryId.Value,
                 domainEvent.RunId,
                 domainEvent.TicketId,
                 domainEvent.TextHash,

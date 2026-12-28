@@ -1,5 +1,5 @@
-# dotnet test HitlSendReply.slnx — 2026-12-27T22:51Z — SDK 10.0.400 — Microsoft.Agents.AI 1.28.0 — Darwin arm64 — Postgres and Mailpit via Testcontainers
-# Modules.Replies: UnitTests 179, IntegrationTests 119, ArchitectureTests 17, Evals 18 (2 skipped: the live judge gate runs only with LAB_EVAL=1) · Modules.Orders: UnitTests 33, IntegrationTests 11, ArchitectureTests 11 · Modules.Notifications: UnitTests 35, IntegrationTests 8, ArchitectureTests 12 · ArchitectureTests 17 · Inbox.IntegrationTests 38 · Web.UnitTests 27
+# dotnet test HitlSendReply.slnx — 2026-12-28T01:21Z — SDK 10.0.400 — Microsoft.Agents.AI 1.28.0 — Darwin arm64 — Postgres and Mailpit via Testcontainers
+# Modules.Replies: UnitTests 185, IntegrationTests 120, ArchitectureTests 17, Evals 18 (2 skipped: the live judge gate runs only with LAB_EVAL=1) · Modules.Orders: UnitTests 33, IntegrationTests 12, ArchitectureTests 11 · Modules.Notifications: UnitTests 35, IntegrationTests 9, ArchitectureTests 12 · ArchitectureTests 17 · Inbox.IntegrationTests 38 · Web.UnitTests 27
   Passed HitlSendReply.ArchitectureTests.Layers.SolutionTests.A_module_reaches_another_module_only_through_its_public_api_and_its_integration_events
   Passed HitlSendReply.ArchitectureTests.Layers.SolutionTests.Common_never_knows_a_module
   Passed HitlSendReply.ArchitectureTests.Layers.SolutionTests.Only_a_module_infrastructure_knows_the_database
@@ -73,6 +73,7 @@
   Passed HitlSendReply.Modules.Notifications.IntegrationTests.Deliveries.ReplyDeliveryTests.A_reply_is_delivered_in_the_language_of_its_ticket
   Passed HitlSendReply.Modules.Notifications.IntegrationTests.Deliveries.ReplyDeliveryTests.A_reply_on_another_channel_is_not_emailed
   Passed HitlSendReply.Modules.Notifications.IntegrationTests.Deliveries.ReplyDeliveryTests.A_sent_reply_is_delivered_by_email_and_announced
+  Passed HitlSendReply.Modules.Notifications.IntegrationTests.Deliveries.ReplyDeliveryTests.The_model_matches_the_last_migration
   Passed HitlSendReply.Modules.Notifications.IntegrationTests.Deliveries.ReplyDeliveryTests.The_same_reply_delivered_twice_sends_one_email
   Passed HitlSendReply.Modules.Notifications.IntegrationTests.Deliveries.ReplyDeliveryTests.Two_attempts_at_the_same_moment_send_one_email
   Passed HitlSendReply.Modules.Notifications.UnitTests.Deliveries.DeliveryTests.A_claim_that_never_came_back_is_taken_over_once_it_is_old_enough
@@ -131,6 +132,7 @@
   Passed HitlSendReply.Modules.Orders.IntegrationTests.Api.OrdersApiTests.An_order_without_products_or_for_nobody_is_refused
   Passed HitlSendReply.Modules.Orders.IntegrationTests.Api.OrdersApiTests.Outside_development_there_is_no_demo_reset
   Passed HitlSendReply.Modules.Orders.IntegrationTests.Api.OrdersApiTests.The_database_starts_with_the_sample_customers_and_orders
+  Passed HitlSendReply.Modules.Orders.IntegrationTests.Api.OrdersApiTests.The_model_matches_the_last_migration
   Passed HitlSendReply.Modules.Orders.IntegrationTests.Api.OrdersApiTests.The_same_number_twice_for_one_customer_is_a_conflict
   Passed HitlSendReply.Modules.Orders.UnitTests.Customers.CustomerTests.A_customer_needs_a_name_an_address_and_a_known_language(name: "", address: "a@example.com", language: "en", error: "Customers.NameRequired")
   Passed HitlSendReply.Modules.Orders.UnitTests.Customers.CustomerTests.A_customer_needs_a_name_an_address_and_a_known_language(name: "Sam", address: " ", language: "en", error: "Customers.AddressRequired")
@@ -235,6 +237,7 @@
   Passed HitlSendReply.Modules.Replies.IntegrationTests.Database.PostgresStoreTests.The_gateway_sends_a_text_once_per_run_and_runs_do_not_see_each_other
   Passed HitlSendReply.Modules.Replies.IntegrationTests.Database.PostgresStoreTests.The_ledger_keeps_the_last_authorizer_and_the_history_its_rejections
   Passed HitlSendReply.Modules.Replies.IntegrationTests.Database.PostgresStoreTests.The_migration_seeds_the_tickets_of_both_languages
+  Passed HitlSendReply.Modules.Replies.IntegrationTests.Database.PostgresStoreTests.The_model_matches_the_last_migration
   Passed HitlSendReply.Modules.Replies.IntegrationTests.Database.RunConcurrencyTests.A_save_that_read_the_run_before_another_save_is_refused
   Passed HitlSendReply.Modules.Replies.IntegrationTests.Database.RunConcurrencyTests.Reading_after_the_other_save_goes_through
   Passed HitlSendReply.Modules.Replies.IntegrationTests.Database.RunConcurrencyTests.The_same_object_can_be_saved_again_after_its_own_save
@@ -496,6 +499,12 @@
   Passed HitlSendReply.Modules.Replies.UnitTests.Runs.RunTests.The_customer_message_is_quoted_only_when_the_sender_is_the_ticket_customer
   Passed HitlSendReply.Modules.Replies.UnitTests.Runs.RunTests.The_email_subject_is_reused_only_when_the_sender_is_the_ticket_customer
   Passed HitlSendReply.Modules.Replies.UnitTests.Runs.RunTests.The_first_delivery_report_stands
+  Passed HitlSendReply.Modules.Replies.UnitTests.Tickets.TicketIdTests.An_id_reads_as_the_text_it_wraps
+  Passed HitlSendReply.Modules.Replies.UnitTests.Tickets.TicketIdTests.An_id_typed_by_a_model_or_a_person_matches_its_ticket(typed: " T-1001 ")
+  Passed HitlSendReply.Modules.Replies.UnitTests.Tickets.TicketIdTests.An_id_typed_by_a_model_or_a_person_matches_its_ticket(typed: "T-1001")
+  Passed HitlSendReply.Modules.Replies.UnitTests.Tickets.TicketIdTests.An_id_typed_by_a_model_or_a_person_matches_its_ticket(typed: "t-1001")
+  Passed HitlSendReply.Modules.Replies.UnitTests.Tickets.TicketIdTests.Another_ticket_does_not_match
+  Passed HitlSendReply.Modules.Replies.UnitTests.Tickets.TicketIdTests.Equality_is_exact_so_a_stored_id_is_never_confused_with_how_it_was_typed
   Passed HitlSendReply.Web.UnitTests.Mailbox.SendersTests.A_sender_is_shown_by_a_name_from_the_address(address: ".@example.com", name: ".@example.com")
   Passed HitlSendReply.Web.UnitTests.Mailbox.SendersTests.A_sender_is_shown_by_a_name_from_the_address(address: "ana.perez@example.com", name: "Ana Perez")
   Passed HitlSendReply.Web.UnitTests.Mailbox.SendersTests.A_sender_is_shown_by_a_name_from_the_address(address: "billing@northwind.example", name: "Northwind Billing")

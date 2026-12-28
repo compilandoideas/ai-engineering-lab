@@ -6,6 +6,7 @@ using HitlSendReply.Contracts.Orders;
 using HitlSendReply.Modules.Orders.Application.Customers.CreateCustomer;
 using HitlSendReply.Modules.Orders.Application.Customers.ListCustomers;
 using HitlSendReply.Modules.Orders.Application.Orders.ListOrders;
+using HitlSendReply.Modules.Orders.Domain.Customers;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
@@ -61,7 +62,7 @@ internal sealed class CustomersEndpoints : IEndpoint
         IQueryHandler<ListOrdersQuery, IReadOnlyList<OrderDto>> handler,
         CancellationToken cancellationToken)
     {
-        Result<IReadOnlyList<OrderDto>> result = await handler.Handle(new ListOrdersQuery(customerId), cancellationToken);
+        Result<IReadOnlyList<OrderDto>> result = await handler.Handle(new ListOrdersQuery(new CustomerId(customerId)), cancellationToken);
 
         return result.Match(Results.Ok, ApiResults.Problem);
     }

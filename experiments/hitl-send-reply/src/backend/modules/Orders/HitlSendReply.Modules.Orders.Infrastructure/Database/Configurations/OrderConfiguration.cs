@@ -43,7 +43,7 @@ internal sealed class OrderConfiguration : IEntityTypeConfiguration<Order>
             line.HasData(SampleOrders.Orders.SelectMany(order => order.Lines.Select((sample, position) => new
             {
                 Id = SampleOrders.LineId(order.CustomerAddress, order.Number, position),
-                OrderId = SampleOrders.OrderId(order.CustomerAddress, order.Number),
+                OrderId = SampleOrders.OrderIdOf(order.CustomerAddress, order.Number),
                 sample.Name,
                 sample.Quantity,
                 sample.UnitPrice,
@@ -54,8 +54,8 @@ internal sealed class OrderConfiguration : IEntityTypeConfiguration<Order>
 
         builder.HasData(SampleOrders.Orders.Select(sample => new
         {
-            Id = SampleOrders.OrderId(sample.CustomerAddress, sample.Number),
-            CustomerId = SampleOrders.CustomerId(sample.CustomerAddress),
+            Id = SampleOrders.OrderIdOf(sample.CustomerAddress, sample.Number),
+            CustomerId = SampleOrders.CustomerIdOf(sample.CustomerAddress),
             sample.Number,
             sample.Status,
             sample.ShippedOn,

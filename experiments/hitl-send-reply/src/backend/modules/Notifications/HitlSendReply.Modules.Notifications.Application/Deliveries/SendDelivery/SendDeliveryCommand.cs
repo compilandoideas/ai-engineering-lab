@@ -8,5 +8,5 @@ namespace HitlSendReply.Modules.Notifications.Application.Deliveries.SendDeliver
 /// a failure result means this attempt failed and the delivery waits for the next one.
 /// </summary>
 public sealed record SendDeliveryCommand(
-    Guid DeliveryId)
+    DeliveryId DeliveryId)
     : ICommand<DeliveryStatus>;

@@ -3,6 +3,7 @@ using HitlSendReply.Contracts.Orders;
 using HitlSendReply.Contracts.Replies.InboundEmails;
 using HitlSendReply.Modules.Orders.Application.Customers.CreateCustomer;
 using HitlSendReply.Modules.Orders.Application.Orders.CreateOrder;
+using HitlSendReply.Modules.Orders.Domain.Customers;
 using HitlSendReply.Modules.Replies.Domain.Publishing;
 using HitlSendReply.Modules.Replies.Domain.Runs;
 using HitlSendReply.Modules.Replies.Domain.Tickets;
@@ -13,6 +14,7 @@ using HitlSendReply.Modules.Replies.Infrastructure.Repositories;
 using HitlSendReply.Modules.Replies.Infrastructure.Runs;
 using HitlSendReply.Modules.Replies.Infrastructure;
 using HitlSendReply.Modules.Replies.IntegrationTests.Support;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Xunit;
 
@@ -26,6 +28,15 @@ public sealed class PostgresStoreTests(RepliesDatabase database) : IClassFixture
 {
     private static string NewRunId() => Guid.NewGuid().ToString("n");
 
+    // The typed ids changed no column: the tables are the ones the last migration left.
+    [DockerFact]
+    public async Task The_model_matches_the_last_migration()
+    {
+        await using var db = await database.Contexts.CreateDbContextAsync();
+
+        Assert.False(db.Database.HasPendingModelChanges());
+    }
+
     [DockerFact]
     public async Task The_migration_seeds_the_tickets_of_both_languages()
     {
@@ -34,8 +45,8 @@ public sealed class PostgresStoreTests(RepliesDatabase database) : IClassFixture
         var english = await directory.ForAsync(Language.En);
         var spanish = await directory.ForAsync(Language.Es);
 
-        Assert.Equal(SampleTickets.For(Language.En).Select(t => t.Id).Order(), english.Select(t => t.Id));
-        Assert.Equal("mateo.rojas@example.com", spanish.Single(t => t.Id == "T-1002").CustomerAddress);
+        Assert.Equal(SampleTickets.For(Language.En).Select(t => t.Id.Value).Order(), english.Select(t => t.Id.Value));
+        Assert.Equal("mateo.rojas@example.com", spanish.Single(t => t.Id.Value == "T-1002").CustomerAddress);
     }
 
     [DockerFact]
@@ -65,12 +76,12 @@ public sealed class PostgresStoreTests(RepliesDatabase database) : IClassFixture
     {
         var spanish = new TicketRepository(database.Contexts, database.Catalog, Language.Es);
 
-        var ticket = await spanish.FindAsync("t-1002");
+        var ticket = await spanish.FindAsync(new TicketId("t-1002"));
 
-        Assert.Equal(("T-1002", Language.Es, "mateo.rojas@example.com"), (ticket!.Id, ticket.Language, ticket.CustomerAddress));
+        Assert.Equal(("T-1002", Language.Es, "mateo.rojas@example.com"), (ticket!.Id.Value, ticket.Language, ticket.CustomerAddress));
         Assert.Equal(("A-1077", OrderStatus.Delivered), (Assert.Single(ticket.Orders).Id, ticket.Orders[0].Status));
         Assert.Equal("Juego de café de cerámica", Assert.Single(ticket.Orders[0].Lines).Name);
-        Assert.Null(await spanish.FindAsync("T-9999"));
+        Assert.Null(await spanish.FindAsync(new TicketId("T-9999")));
     }
 
     [DockerFact]
@@ -98,7 +109,7 @@ public sealed class PostgresStoreTests(RepliesDatabase database) : IClassFixture
         Assert.DoesNotContain(await directory.ForAsync(Language.En), t => t.Id == opened.Id);
 
         var order = await createOrder.Handle(
-            new CreateOrderCommand(customer.Id, null, "Processing", null, new DateOnly(2027, 1, 8), [new CreateOrderLine("Silla", 2, 75.00m)]), default);
+            new CreateOrderCommand(new CustomerId(customer.Id), null, "Processing", null, new DateOnly(2027, 1, 8), [new CreateOrderLine("Silla", 2, 75.00m)]), default);
         Assert.True(order.IsSuccess);
 
         var ticket = await new TicketRepository(database.Contexts, database.Catalog, Language.Es).FindAsync(opened.Id);
@@ -111,11 +122,11 @@ public sealed class PostgresStoreTests(RepliesDatabase database) : IClassFixture
     public async Task A_run_reads_back_as_it_was_saved()
     {
         var runs = new RunRepository(database.Contexts, database.Services.GetRequiredService<IServiceScopeFactory>());
-        var run = Run.Start(NewRunId(), "T-1002", "El paquete llegó dañado.", RunMode.Scenario, 2, language: Language.Es);
+        var run = Run.Start(new RunId(NewRunId()), new TicketId("T-1002"), "El paquete llegó dañado.", RunMode.Scenario, 2, language: Language.Es);
         await runs.AddAsync(run);
-        var prompt = ApprovalPrompt.Create("call-1", "T-1002", "li.wang@example.com", Channel.Email, "Draft.",
+        var prompt = ApprovalPrompt.Create("call-1", new TicketId("T-1002"), "li.wang@example.com", Channel.Email, "Draft.",
             PolicyDecision.Human(PolicyStage.Judge, "Promises a refund."));
-        var sent = SentReply.Create(ReplyKey.For("T-1002", "Sent."), "li.wang@example.com", Channel.Email, "Sent.", DateTimeOffset.UtcNow);
+        var sent = SentReply.Create(ReplyKey.For(new TicketId("T-1002"), "Sent."), "li.wang@example.com", Channel.Email, "Sent.", DateTimeOffset.UtcNow);
         run.Advance(awaitingReview: true, [prompt], "Waiting for a person.", [sent]);
         await runs.UpdateAsync(run);
 
@@ -124,7 +135,7 @@ public sealed class PostgresStoreTests(RepliesDatabase database) : IClassFixture
         Assert.Equal((RunMode.Scenario, 2, RunStatus.AwaitingReview, "Waiting for a person.", Language.Es), (saved!.Mode, saved.Scenario, saved.Status, saved.FinalText, saved.Language));
         Assert.Equal(prompt, Assert.Single(saved.PendingReviews));
         Assert.Equal(sent.Key, Assert.Single(saved.Sent).Key);
-        Assert.Null(await runs.FindAsync("no-such-run"));
+        Assert.Null(await runs.FindAsync(new RunId("no-such-run")));
     }
 
     [DockerFact]
@@ -132,7 +143,7 @@ public sealed class PostgresStoreTests(RepliesDatabase database) : IClassFixture
     {
         var runId = NewRunId();
         var gateway = new ReplyGateway(database.Contexts, runId, TimeProvider.System);
-        var key = ReplyKey.For("T-1001", "Your order ships today.");
+        var key = ReplyKey.For(new TicketId("T-1001"), "Your order ships today.");
 
         var first = await gateway.TrySendAsync(key, "ana.perez@example.com", Channel.Email, "Your order ships today.");
         var second = await gateway.TrySendAsync(key, "ana.perez@example.com", Channel.Email, "Your order ships today.");
@@ -149,17 +160,17 @@ public sealed class PostgresStoreTests(RepliesDatabase database) : IClassFixture
         var runId = NewRunId();
         var ledger = new ApprovalLedger(database.Contexts, runId);
         var history = new ReviewHistory(database.Contexts, runId);
-        var key = ReplyKey.For("T-1002", "Draft.");
+        var key = ReplyKey.For(new TicketId("T-1002"), "Draft.");
 
         await ledger.AuthorizeAsync(key, "policy");
         await ledger.AuthorizeAsync(key, "luis");
-        await history.RecordRejectionAsync(ReplyKey.For("T-1002", "Other."), "Wrong tone.");
+        await history.RecordRejectionAsync(ReplyKey.For(new TicketId("T-1002"), "Other."), "Wrong tone.");
 
         Assert.Equal("luis", await ledger.FindAuthorizerAsync(key));
-        Assert.Null(await ledger.FindAuthorizerAsync(ReplyKey.For("T-1002", "Never authorized.")));
-        Assert.True(await history.WasRejectedAsync(ReplyKey.For("T-1002", "Other.")));
-        Assert.True(await history.HasRejectionAsync("t-1002"));
-        Assert.False(await new ReviewHistory(database.Contexts, NewRunId()).HasRejectionAsync("T-1002"));
+        Assert.Null(await ledger.FindAuthorizerAsync(ReplyKey.For(new TicketId("T-1002"), "Never authorized.")));
+        Assert.True(await history.WasRejectedAsync(ReplyKey.For(new TicketId("T-1002"), "Other.")));
+        Assert.True(await history.HasRejectionAsync(new TicketId("t-1002")));
+        Assert.False(await new ReviewHistory(database.Contexts, NewRunId()).HasRejectionAsync(new TicketId("T-1002")));
     }
 
     [DockerFact]
@@ -168,11 +179,11 @@ public sealed class PostgresStoreTests(RepliesDatabase database) : IClassFixture
         var runId = NewRunId();
         var audit = new AuditLog(database.Contexts, runId, TimeProvider.System);
 
-        await audit.RecordAsync("policy-decision", "call-1", "T-1002", "hash", outcome: "NeedsHuman", actor: "policy");
-        await audit.RecordAsync("human-approved", "call-1", "T-1002", "hash", actor: "luis");
+        await audit.RecordAsync("policy-decision", "call-1", new TicketId("T-1002"), "hash", outcome: "NeedsHuman", actor: "policy");
+        await audit.RecordAsync("human-approved", "call-1", new TicketId("T-1002"), "hash", actor: "luis");
 
         Assert.Equal(["policy-decision", "human-approved"], (await audit.EntriesAsync()).Select(e => e.Event));
-        Assert.Equal(["policy-decision", "human-approved"], (await new AuditTrail(database.Contexts).ForRunAsync(runId)).Select(e => e.Event));
+        Assert.Equal(["policy-decision", "human-approved"], (await new AuditTrail(database.Contexts).ForRunAsync(new RunId(runId))).Select(e => e.Event));
     }
 
     [DockerFact]
@@ -199,8 +210,8 @@ public sealed class PostgresStoreTests(RepliesDatabase database) : IClassFixture
     public async Task On_start_the_runs_an_earlier_process_left_open_are_failed_with_the_reason()
     {
         var runs = new RunRepository(database.Contexts, database.Services.GetRequiredService<IServiceScopeFactory>());
-        var open = Run.Start(NewRunId(), "T-1002", "hi", RunMode.Scenario);
-        var done = Run.Start(NewRunId(), "T-1001", "hi", RunMode.Scenario);
+        var open = Run.Start(new RunId(NewRunId()), new TicketId("T-1002"), "hi", RunMode.Scenario);
+        var done = Run.Start(new RunId(NewRunId()), new TicketId("T-1001"), "hi", RunMode.Scenario);
         done.Advance(awaitingReview: false, [], "Done.", []);
         await runs.AddAsync(open);
         await runs.AddAsync(done);

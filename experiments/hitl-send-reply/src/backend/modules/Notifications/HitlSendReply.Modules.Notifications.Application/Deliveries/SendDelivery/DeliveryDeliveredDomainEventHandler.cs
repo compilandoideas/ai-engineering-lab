@@ -16,7 +16,7 @@ internal sealed class DeliveryDeliveredDomainEventHandler(IEventBus eventBus) : 
             new EmailDeliveredIntegrationEvent(
                 domainEvent.Id,
                 domainEvent.OccurredOnUtc,
-                domainEvent.DeliveryId,
+                domainEvent.DeliveryId.Value,
                 domainEvent.RunId,
                 domainEvent.TicketId,
                 domainEvent.TextHash,

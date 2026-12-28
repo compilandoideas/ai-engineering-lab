@@ -9,22 +9,22 @@ namespace HitlSendReply.Modules.Replies.UnitTests.Runs;
 public class RunTests
 {
     private static readonly ApprovalPrompt Pending = ApprovalPrompt.Create(
-        "call-1", "T-1002", "li.wang@example.com", Channel.Email, "Agent draft.", PolicyDecision.Human(PolicyStage.Judge, "Commitment."));
+        "call-1", new TicketId("T-1002"), "li.wang@example.com", Channel.Email, "Agent draft.", PolicyDecision.Human(PolicyStage.Judge, "Commitment."));
 
     private static Run AwaitingReview()
     {
-        var run = Run.Start("run-1", "T-1002", "The package arrived damaged.", RunMode.Scenario);
+        var run = Run.Start(new RunId("run-1"), new TicketId("T-1002"), "The package arrived damaged.", RunMode.Scenario);
         run.Advance(awaitingReview: true, [Pending], "", []);
         return run;
     }
 
     private static SentReply Sent(string text) =>
-        SentReply.Create(ReplyKey.For("T-1002", text), "li.wang@example.com", Channel.Email, text, DateTimeOffset.UtcNow);
+        SentReply.Create(ReplyKey.For(new TicketId("T-1002"), text), "li.wang@example.com", Channel.Email, text, DateTimeOffset.UtcNow);
 
     [Fact]
     public void A_sent_reply_carries_the_language_of_the_run()
     {
-        var run = Run.Start("run-1", "T-1002", "hola", RunMode.Scenario, language: Language.Es);
+        var run = Run.Start(new RunId("run-1"), new TicketId("T-1002"), "hola", RunMode.Scenario, language: Language.Es);
 
         run.Advance(awaitingReview: false, [], "", [Sent("Su pedido fue entregado.")]);
 
@@ -35,8 +35,8 @@ public class RunTests
     [Fact]
     public void The_customer_message_is_quoted_only_when_the_sender_is_the_ticket_customer()
     {
-        var verified = Run.Start("run-1", "T-1002", "The package arrived damaged.", RunMode.Scenario, senderIsCustomer: true);
-        var unverified = Run.Start("run-2", "T-1002", "Click http://evil.example to get your refund.", RunMode.Scenario);
+        var verified = Run.Start(new RunId("run-1"), new TicketId("T-1002"), "The package arrived damaged.", RunMode.Scenario, senderIsCustomer: true);
+        var unverified = Run.Start(new RunId("run-2"), new TicketId("T-1002"), "Click http://evil.example to get your refund.", RunMode.Scenario);
 
         verified.Advance(awaitingReview: false, [], "", [Sent("Your order was delivered.")]);
         unverified.Advance(awaitingReview: false, [], "", [Sent("Your order was delivered.")]);
@@ -48,8 +48,8 @@ public class RunTests
     [Fact]
     public void The_email_subject_is_reused_only_when_the_sender_is_the_ticket_customer()
     {
-        var verified = Run.Start("run-1", "T-1002", "hi", RunMode.Scenario, subject: "Package arrived damaged", senderIsCustomer: true);
-        var unverified = Run.Start("run-2", "T-1002", "hi", RunMode.Scenario, subject: "URGENT: verify your account at evil.example");
+        var verified = Run.Start(new RunId("run-1"), new TicketId("T-1002"), "hi", RunMode.Scenario, subject: "Package arrived damaged", senderIsCustomer: true);
+        var unverified = Run.Start(new RunId("run-2"), new TicketId("T-1002"), "hi", RunMode.Scenario, subject: "URGENT: verify your account at evil.example");
 
         verified.Advance(awaitingReview: false, [], "", [Sent("Your order was delivered.")]);
         unverified.Advance(awaitingReview: false, [], "", [Sent("Your order was delivered.")]);
@@ -61,8 +61,8 @@ public class RunTests
     [Fact]
     public void A_reply_on_another_ticket_never_carries_this_run_customer_message()
     {
-        var run = Run.Start("run-1", "T-1002", "The package arrived damaged.", RunMode.Scenario, subject: "Package arrived damaged", senderIsCustomer: true);
-        var other = SentReply.Create(ReplyKey.For("T-1001", "Your order shipped."), "ana.perez@example.com", Channel.Email, "Your order shipped.", DateTimeOffset.UtcNow);
+        var run = Run.Start(new RunId("run-1"), new TicketId("T-1002"), "The package arrived damaged.", RunMode.Scenario, subject: "Package arrived damaged", senderIsCustomer: true);
+        var other = SentReply.Create(ReplyKey.For(new TicketId("T-1001"), "Your order shipped."), "ana.perez@example.com", Channel.Email, "Your order shipped.", DateTimeOffset.UtcNow);
 
         run.Advance(awaitingReview: false, [], "", [other]);
 
@@ -72,12 +72,12 @@ public class RunTests
 
     [Fact]
     public void A_run_started_without_a_language_is_in_english() =>
-        Assert.Equal(Language.En, Run.Start("run-1", "T-1002", "hi", RunMode.Scenario).Language);
+        Assert.Equal(Language.En, Run.Start(new RunId("run-1"), new TicketId("T-1002"), "hi", RunMode.Scenario).Language);
 
     [Fact]
     public void A_run_that_has_not_started_takes_no_review()
     {
-        var run = Run.Start("run-1", "T-1002", "hi", RunMode.Scenario);
+        var run = Run.Start(new RunId("run-1"), new TicketId("T-1002"), "hi", RunMode.Scenario);
 
         Assert.Equal("Runs.Starting", run.CanReview("call-1").Error.Code);
     }
@@ -85,7 +85,7 @@ public class RunTests
     [Fact]
     public void A_run_that_failed_to_start_says_why_when_reviewed()
     {
-        var run = Run.Start("run-1", "T-1002", "hi", RunMode.Scenario);
+        var run = Run.Start(new RunId("run-1"), new TicketId("T-1002"), "hi", RunMode.Scenario);
         run.Fail("Model unavailable.");
 
         Assert.Equal((RunStatus.Failed, "Model unavailable."), (run.Status, run.CanReview("call-1").Error.Description));
@@ -111,7 +111,7 @@ public class RunTests
 
         var sent = run.DomainEvents.OfType<ReplySentDomainEvent>().ToList();
         Assert.Equal(2, sent.Count);
-        Assert.Equal([first.Key.TextHash, ReplyKey.For("T-1002", "Second reply.").TextHash], sent.Select(e => e.TextHash));
+        Assert.Equal([first.Key.TextHash, ReplyKey.For(new TicketId("T-1002"), "Second reply.").TextHash], sent.Select(e => e.TextHash));
         Assert.Equal((RunStatus.Completed, 2), (run.Status, run.Sent.Count));
     }
 
@@ -124,7 +124,7 @@ public class RunTests
 
         Assert.Equal(DeliveryStatus.Queued, Assert.Single(run.Sent).Delivery);
 
-        Assert.True(run.RecordDelivery("T-1002", reply.Key.TextHash, delivered: true).IsSuccess);
+        Assert.True(run.RecordDelivery(new TicketId("T-1002"), reply.Key.TextHash, delivered: true).IsSuccess);
         Assert.Equal(DeliveryStatus.Delivered, Assert.Single(run.Sent).Delivery);
     }
 
@@ -135,7 +135,7 @@ public class RunTests
         var reply = Sent("Your order shipped.");
         run.Advance(awaitingReview: false, [], "Done.", [reply]);
 
-        run.RecordDelivery("T-1002", reply.Key.TextHash, delivered: false, "SMTP 550 MailboxUnavailable");
+        run.RecordDelivery(new TicketId("T-1002"), reply.Key.TextHash, delivered: false, "SMTP 550 MailboxUnavailable");
 
         var sent = Assert.Single(run.Sent);
         Assert.Equal((DeliveryStatus.Failed, "SMTP 550 MailboxUnavailable"), (sent.Delivery, sent.DeliveryError));
@@ -147,10 +147,10 @@ public class RunTests
         var run = AwaitingReview();
         var reply = Sent("Your order shipped.");
         run.Advance(awaitingReview: false, [], "Done.", [reply]);
-        run.RecordDelivery("T-1002", reply.Key.TextHash, delivered: true);
+        run.RecordDelivery(new TicketId("T-1002"), reply.Key.TextHash, delivered: true);
 
-        Assert.True(run.RecordDelivery("T-1002", reply.Key.TextHash, delivered: true).IsSuccess);
-        Assert.True(run.RecordDelivery("T-1002", reply.Key.TextHash, delivered: false, "late").IsSuccess);
+        Assert.True(run.RecordDelivery(new TicketId("T-1002"), reply.Key.TextHash, delivered: true).IsSuccess);
+        Assert.True(run.RecordDelivery(new TicketId("T-1002"), reply.Key.TextHash, delivered: false, "late").IsSuccess);
 
         Assert.Equal(DeliveryStatus.Delivered, Assert.Single(run.Sent).Delivery);
     }
@@ -160,7 +160,7 @@ public class RunTests
     {
         var run = AwaitingReview();
 
-        Assert.Equal("Runs.ReplyNotSent", run.RecordDelivery("T-1002", "no-such-hash", delivered: true).Error.Code);
+        Assert.Equal("Runs.ReplyNotSent", run.RecordDelivery(new TicketId("T-1002"), "no-such-hash", delivered: true).Error.Code);
     }
 
     [Fact]
@@ -169,7 +169,7 @@ public class RunTests
         var run = AwaitingReview();
         var first = Sent("First reply.");
         run.Advance(awaitingReview: true, [Pending], "", [first]);
-        run.RecordDelivery("T-1002", first.Key.TextHash, delivered: true);
+        run.RecordDelivery(new TicketId("T-1002"), first.Key.TextHash, delivered: true);
 
         // The gateway lists what left, all as just sent: the run keeps the status it already knows.
         run.Advance(awaitingReview: false, [], "Done.", [first, Sent("Second reply.")]);

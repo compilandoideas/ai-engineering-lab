@@ -5,8 +5,8 @@ namespace HitlSendReply.Modules.Replies.Domain.Runs;
 
 /// <summary>A reply reached the customer: what was sent, to whom, under which subject and in answer to what.</summary>
 public sealed class ReplySentDomainEvent(
-    string runId,
-    string ticketId,
+    RunId runId,
+    TicketId ticketId,
     string textHash,
     string recipient,
     string channel,
@@ -15,9 +15,9 @@ public sealed class ReplySentDomainEvent(
     Language language,
     string customerMessage) : DomainEvent
 {
-    public string RunId { get; } = runId;
+    public RunId RunId { get; } = runId;
 
-    public string TicketId { get; } = ticketId;
+    public TicketId TicketId { get; } = ticketId;
 
     public string TextHash { get; } = textHash;
 

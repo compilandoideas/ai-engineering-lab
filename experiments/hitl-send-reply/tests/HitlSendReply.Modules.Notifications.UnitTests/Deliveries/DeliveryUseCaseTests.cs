@@ -17,10 +17,10 @@ public class DeliveryUseCaseTests
     private static QueueDeliveryCommand Reply(string text = "Your order shipped.") =>
         new("run-1", "T-1001", $"hash-{text.Length}", "ana.perez@example.com", "Re: Order", text, "en");
 
-    private Task<Result<Guid>> QueueAsync(QueueDeliveryCommand command) =>
+    private Task<Result<DeliveryId>> QueueAsync(QueueDeliveryCommand command) =>
         new QueueDeliveryCommandHandler(_deliveries, TimeProvider.System).Handle(command, CancellationToken.None);
 
-    private Task<Result<DeliveryStatus>> SendAsync(Guid deliveryId, IEmailSender sender) =>
+    private Task<Result<DeliveryStatus>> SendAsync(DeliveryId deliveryId, IEmailSender sender) =>
         new SendDeliveryCommandHandler(_deliveries, sender, TimeProvider.System).Handle(new SendDeliveryCommand(deliveryId), CancellationToken.None);
 
     [Fact]
@@ -67,7 +67,7 @@ public class DeliveryUseCaseTests
     [Fact]
     public async Task Sending_an_unknown_delivery_is_not_found()
     {
-        var sent = await SendAsync(Guid.NewGuid(), new InMemoryEmailSender());
+        var sent = await SendAsync(DeliveryId.New(), new InMemoryEmailSender());
 
         Assert.Equal("Deliveries.NotFound", sent.Error.Code);
     }

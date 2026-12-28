@@ -57,7 +57,7 @@ internal static class ReplyEmail
         message.Subject = delivery.Subject;
         // The same id on every attempt of one delivery: if an email does go out twice (a process that
         // died after the server took it), a mail server or a mail client can tell it is the same one.
-        message.MessageId = $"delivery-{delivery.Id:n}@{MailboxAddress.Parse(smtp.FromAddress).Domain}";
+        message.MessageId = $"delivery-{delivery.Id.Value:n}@{MailboxAddress.Parse(smtp.FromAddress).Domain}";
         message.Body = new BodyBuilder
         {
             TextBody = TextLayout.Render(context),

@@ -12,12 +12,13 @@ namespace HitlSendReply.Modules.Replies.Infrastructure.Repositories;
 /// </summary>
 internal sealed class TicketRepository(IDbContextFactory<RepliesDbContext> contexts, IOrderCatalog catalog, Language language) : ITicketRepository
 {
-    public async Task<Ticket?> FindAsync(string ticketId, CancellationToken cancellationToken = default)
+    public async Task<Ticket?> FindAsync(TicketId ticketId, CancellationToken cancellationToken = default)
     {
         await using var db = await contexts.CreateDbContextAsync(cancellationToken);
-        var id = ticketId.ToUpperInvariant();
+        // The id is stored through a converter: the cast reads the column as the text it is.
+        var id = ticketId.Value.Trim().ToUpperInvariant();
         var ticket = await db.Tickets.AsNoTracking()
-            .SingleOrDefaultAsync(t => t.Language == language && t.Id.ToUpper() == id, cancellationToken);
+            .SingleOrDefaultAsync(t => t.Language == language && ((string)(object)t.Id).ToUpper() == id, cancellationToken);
 
         if (ticket is null)
             return null;

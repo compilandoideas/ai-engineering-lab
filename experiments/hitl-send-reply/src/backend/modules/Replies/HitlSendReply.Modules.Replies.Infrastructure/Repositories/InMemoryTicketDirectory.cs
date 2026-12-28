@@ -12,12 +12,12 @@ namespace HitlSendReply.Modules.Replies.Infrastructure.Repositories;
 /// </summary>
 public sealed class InMemoryTicketDirectory(IOrderCatalog? catalog = null) : ITicketDirectory
 {
-    private readonly ConcurrentDictionary<(Language Language, string Id), Ticket> _tickets = new(
+    private readonly ConcurrentDictionary<(Language Language, TicketId Id), Ticket> _tickets = new(
         SampleTickets.For(Language.En).Concat(SampleTickets.For(Language.Es)).ToDictionary(t => (t.Language, t.Id)));
 
     public async Task<IReadOnlyList<Ticket>> ForAsync(Language language, CancellationToken cancellationToken = default)
     {
-        var tickets = _tickets.Values.Where(t => t.Language == language).OrderBy(t => t.Id, StringComparer.Ordinal).ToList();
+        var tickets = _tickets.Values.Where(t => t.Language == language).OrderBy(t => t.Id.Value, StringComparer.Ordinal).ToList();
 
         if (catalog is null)
             return tickets;

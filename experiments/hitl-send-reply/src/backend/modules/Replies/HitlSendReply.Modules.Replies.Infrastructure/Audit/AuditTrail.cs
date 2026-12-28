@@ -1,4 +1,5 @@
 using HitlSendReply.Modules.Replies.Application.Abstractions.Audit;
+using HitlSendReply.Modules.Replies.Domain.Runs;
 using HitlSendReply.Modules.Replies.Infrastructure.Database;
 using Microsoft.EntityFrameworkCore;
 
@@ -7,8 +8,8 @@ namespace HitlSendReply.Modules.Replies.Infrastructure.Audit;
 /// <summary>Any run's saved audit, read outside the run's scope.</summary>
 internal sealed class AuditTrail(IDbContextFactory<RepliesDbContext> contexts) : IAuditTrail
 {
-    public Task<IReadOnlyList<AuditEntry>> ForRunAsync(string runId, CancellationToken cancellationToken = default) =>
-        ReadAsync(contexts, runId, cancellationToken);
+    public Task<IReadOnlyList<AuditEntry>> ForRunAsync(RunId runId, CancellationToken cancellationToken = default) =>
+        ReadAsync(contexts, runId.Value, cancellationToken);
 
     internal static async Task<IReadOnlyList<AuditEntry>> ReadAsync(
         IDbContextFactory<RepliesDbContext> contexts,

@@ -1,3 +1,4 @@
+using HitlSendReply.Modules.Replies.Domain.Tickets;
 using System.Diagnostics;
 using HitlSendReply.Modules.Replies.Application.Abstractions.Sessions;
 using HitlSendReply.Modules.Replies.Application.Services;
@@ -133,8 +134,8 @@ public class MeteredChatClientTests
     {
         var meter = new ModelUsageMeter();
         meter.Add(120, 30, TimeSpan.FromMilliseconds(800));
-        var session = new RunSession("run-1", agent: null!, gateway: null!, audit: null!, RunMode.Live, usage: meter);
-        var run = Run.Start("run-1", "T-1001", "Where is my order?", RunMode.Live);
+        var session = new RunSession(new RunId("run-1"), agent: null!, gateway: null!, audit: null!, RunMode.Live, usage: meter);
+        var run = Run.Start(new RunId("run-1"), new TicketId("T-1001"), "Where is my order?", RunMode.Live);
 
         await new ActiveRun(session).SyncAsync(run);
         run.RecordUsage(ModelUsage.None);

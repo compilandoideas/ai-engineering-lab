@@ -16,7 +16,7 @@ namespace HitlSendReply.Modules.Orders.Infrastructure.Repositories;
 internal sealed class CustomerRepository(IDbContextFactory<OrdersDbContext> contexts, IServiceScopeFactory scopes)
     : ICustomerRepository
 {
-    public async Task<Customer?> FindAsync(Guid customerId, CancellationToken cancellationToken = default)
+    public async Task<Customer?> FindAsync(CustomerId customerId, CancellationToken cancellationToken = default)
     {
         await using var db = await contexts.CreateDbContextAsync(cancellationToken);
         return await db.Customers.AsNoTracking().SingleOrDefaultAsync(c => c.Id == customerId, cancellationToken);

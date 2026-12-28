@@ -1,3 +1,4 @@
+using HitlSendReply.Modules.Replies.Domain.Tickets;
 using System.Net;
 using System.Net.Http.Json;
 using HitlSendReply.Contracts.Replies.Runs;
@@ -23,7 +24,7 @@ public class InactiveRunTests
     {
         using var factory = new RunsApiTests.ApiFactory();
         var http = factory.CreateClient();
-        await factory.Services.GetRequiredService<IRunRepository>().AddAsync(Run.Start("orphan-run", "T-1002", "hi", RunMode.Scenario));
+        await factory.Services.GetRequiredService<IRunRepository>().AddAsync(Run.Start(new RunId("orphan-run"), new TicketId("T-1002"), "hi", RunMode.Scenario));
 
         var read = await http.GetAsync("/api/runs/orphan-run");
         var review = await http.PostAsJsonAsync("/api/runs/orphan-run/reviews/any-call", new ReviewRequest(true, null, "reviewer@test"));

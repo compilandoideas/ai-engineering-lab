@@ -24,7 +24,7 @@ internal sealed class CustomerConfiguration : IEntityTypeConfiguration<Customer>
 
         builder.HasData(SampleOrders.Customers.Select(sample => new
         {
-            Id = SampleOrders.CustomerId(sample.Address),
+            Id = SampleOrders.CustomerIdOf(sample.Address),
             sample.Name,
             sample.Address,
             sample.Language,

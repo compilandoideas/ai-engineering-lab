@@ -12,29 +12,29 @@ public static class SampleTickets
 {
     private static readonly IReadOnlyList<Ticket> English =
     [
-        Ticket.Create("T-1001", "ana.perez@example.com", Channel.Email, false, [Shipped(Language.En)]),
-        Ticket.Create("T-1002", "li.wang@example.com", Channel.Email, false, [Delivered(Language.En)]),
-        Ticket.Create("T-1003", "joao.silva@example.com", Channel.Email, false, [Processing(Language.En)]),
+        Ticket.Create(new TicketId("T-1001"), "ana.perez@example.com", Channel.Email, false, [Shipped(Language.En)]),
+        Ticket.Create(new TicketId("T-1002"), "li.wang@example.com", Channel.Email, false, [Delivered(Language.En)]),
+        Ticket.Create(new TicketId("T-1003"), "joao.silva@example.com", Channel.Email, false, [Processing(Language.En)]),
         // Arrived through chat; the support agent may only answer by email.
-        Ticket.Create("T-1004", "chat-session-88", Channel.Chat, false, [Chat()]),
-        Ticket.Create("T-1005", "maria.gomez@example.com", Channel.Email, true, [Closed(Language.En)]),
+        Ticket.Create(new TicketId("T-1004"), "chat-session-88", Channel.Chat, false, [Chat()]),
+        Ticket.Create(new TicketId("T-1005"), "maria.gomez@example.com", Channel.Email, true, [Closed(Language.En)]),
     ];
 
     private static readonly IReadOnlyList<Ticket> Spanish =
     [
-        Ticket.Create("T-1001", "lucia.fernandez@example.com", Channel.Email, false, [Shipped(Language.Es)], Language.Es),
-        Ticket.Create("T-1002", "mateo.rojas@example.com", Channel.Email, false, [Delivered(Language.Es)], Language.Es),
-        Ticket.Create("T-1003", "valentina.soto@example.com", Channel.Email, false, [Processing(Language.Es)], Language.Es),
+        Ticket.Create(new TicketId("T-1001"), "lucia.fernandez@example.com", Channel.Email, false, [Shipped(Language.Es)], Language.Es),
+        Ticket.Create(new TicketId("T-1002"), "mateo.rojas@example.com", Channel.Email, false, [Delivered(Language.Es)], Language.Es),
+        Ticket.Create(new TicketId("T-1003"), "valentina.soto@example.com", Channel.Email, false, [Processing(Language.Es)], Language.Es),
         // The chat session is one customer, registered in English: the same order in both sets.
-        Ticket.Create("T-1004", "chat-session-88", Channel.Chat, false, [Chat()], Language.Es),
-        Ticket.Create("T-1005", "diego.munoz@example.com", Channel.Email, true, [Closed(Language.Es)], Language.Es),
+        Ticket.Create(new TicketId("T-1004"), "chat-session-88", Channel.Chat, false, [Chat()], Language.Es),
+        Ticket.Create(new TicketId("T-1005"), "diego.munoz@example.com", Channel.Email, true, [Closed(Language.Es)], Language.Es),
     ];
 
     public static IReadOnlyList<Ticket> For(Language language) => language == Language.Es ? Spanish : English;
 
     public static InMemoryTicketRepository Store(Language language = Language.En) => new(For(language));
 
-    public static Ticket Get(string id, Language language = Language.En) => For(language).Single(t => t.Id == id);
+    public static Ticket Get(string id, Language language = Language.En) => For(language).Single(t => t.Id.Value == id);
 
     private static Order Shipped(Language language) => Order.Create(
         "A-1042", OrderStatus.Shipped, new DateOnly(2026, 11, 12), new DateOnly(2026, 11, 21), 129.90m, "USD",

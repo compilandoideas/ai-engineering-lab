@@ -16,7 +16,7 @@ internal sealed class CustomerCreatedDomainEventHandler(IEventBus eventBus) : Do
             new CustomerCreatedIntegrationEvent(
                 domainEvent.Id,
                 domainEvent.OccurredOnUtc,
-                domainEvent.CustomerId,
+                domainEvent.CustomerId.Value,
                 domainEvent.Name,
                 domainEvent.Address,
                 domainEvent.Language),

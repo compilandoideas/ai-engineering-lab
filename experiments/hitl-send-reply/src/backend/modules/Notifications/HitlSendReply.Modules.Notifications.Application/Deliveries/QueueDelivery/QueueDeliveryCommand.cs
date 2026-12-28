@@ -1,4 +1,5 @@
 using HitlSendReply.Common.Application.Messaging;
+using HitlSendReply.Modules.Notifications.Domain.Deliveries;
 
 namespace HitlSendReply.Modules.Notifications.Application.Deliveries.QueueDelivery;
 
@@ -12,4 +13,4 @@ public sealed record QueueDeliveryCommand(
     string Body,
     string? Language,
     string? CustomerMessage = null)
-    : ICommand<Guid>;
+    : ICommand<DeliveryId>;

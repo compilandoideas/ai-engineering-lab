@@ -23,7 +23,7 @@ internal sealed class ReplyGateway(IDbContextFactory<RepliesDbContext> contexts,
             .OrderBy(s => s.SentAt)
             .ToListAsync(cancellationToken);
         return rows
-            .Select(s => SentReply.Create(ReplyKey.For(s.TicketId, s.Text), s.Recipient, Enum.Parse<Channel>(s.Channel), s.Text, s.SentAt))
+            .Select(s => SentReply.Create(ReplyKey.For(new TicketId(s.TicketId), s.Text), s.Recipient, Enum.Parse<Channel>(s.Channel), s.Text, s.SentAt))
             .ToList();
     }
 
@@ -31,7 +31,7 @@ internal sealed class ReplyGateway(IDbContextFactory<RepliesDbContext> contexts,
     {
         await using var db = await contexts.CreateDbContextAsync(cancellationToken);
         return await db.SentReplies.AnyAsync(
-            s => s.RunId == runId && s.TicketId == key.TicketId && s.TextHash == key.TextHash, cancellationToken);
+            s => s.RunId == runId && s.TicketId == key.TicketId.Value && s.TextHash == key.TextHash, cancellationToken);
     }
 
     public async Task<bool> TrySendAsync(ReplyKey key, string recipient, Channel channel, string text, CancellationToken cancellationToken = default)
@@ -40,7 +40,7 @@ internal sealed class ReplyGateway(IDbContextFactory<RepliesDbContext> contexts,
         db.SentReplies.Add(new SentReplyRow
         {
             RunId = runId,
-            TicketId = key.TicketId,
+            TicketId = key.TicketId.Value,
             TextHash = key.TextHash,
             Recipient = recipient,
             Channel = channel.ToString(),

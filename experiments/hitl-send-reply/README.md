@@ -99,7 +99,7 @@ Blazor WebAssembly app for the customer, Postgres
 through Aspire (one schema per module), Wolverine between the modules, MailKit, Scriban and Mailpit for the
 emails, and xUnit. Fictional data in **English and Spanish**.
 
-> Status: experiment, not production code. 523 tests pass, 2 skipped: the live judge gate, which needs a key ([last run](tests/last-run.txt)).
+> Status: experiment, not production code. 532 tests pass, 2 skipped: the live judge gate, which needs a key ([last run](tests/last-run.txt)).
 > Real-model runs and judge studies are in [`docs/evaluation/runs/`](docs/evaluation/runs/).
 
 ## Orders are not fixed
@@ -119,7 +119,7 @@ The agent reads those orders and every fact in its reply is checked against them
 | [architecture/overview.md](docs/architecture/overview.md) | the processes, how an email becomes a run, how a sent reply becomes an email, the folder layout |
 | [architecture/hitl-flow.md](docs/architecture/hitl-flow.md) | the policy in order, the review (approve, edit, reject), the seven designed cases |
 | [architecture/maf-mapping.md](docs/architecture/maf-mapping.md) | how it maps to Microsoft Agent Framework and why the policy does not depend on it |
-| [adr/](docs/adr/README.md) | the 20 design decisions, one per file |
+| [adr/](docs/adr/README.md) | the 21 design decisions, one per file |
 | [production-concerns.md](docs/production-concerns.md) | what a real system needs, and where this one stands on each point: covered, partial or not covered |
 | [evaluation/judge.md](docs/evaluation/judge.md) | how the judge was measured, the blind set, the detection layers, the guard set that runs on every pull request |
 | [guides/run.md](docs/guides/run.md) | run it on macOS, Linux or Windows, with or without a model key |

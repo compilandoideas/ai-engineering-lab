@@ -38,7 +38,7 @@ public sealed class SupportRunner(
     /// Runs to the end in one call, asking the in-process reviewer at every stop. Used by the
     /// scenarios and tests; an HTTP host uses <see cref="StartAsync"/> and <see cref="ResumeAsync"/>.
     /// </summary>
-    public async Task<RunResult> RunAsync(string ticketId, string customerMessage, CancellationToken cancellationToken = default)
+    public async Task<RunResult> RunAsync(TicketId ticketId, string customerMessage, CancellationToken cancellationToken = default)
     {
         var reviewer = human ?? throw new InvalidOperationException("RunAsync needs an IHumanApprover; use StartAsync/ResumeAsync instead.");
         var run = await StartAsync(ticketId, customerMessage, cancellationToken);
@@ -53,7 +53,7 @@ public sealed class SupportRunner(
         return new RunResult(run.FinalText, run.ApprovalRounds);
     }
 
-    public async Task<ApprovalRun> StartAsync(string ticketId, string customerMessage, CancellationToken cancellationToken = default)
+    public async Task<ApprovalRun> StartAsync(TicketId ticketId, string customerMessage, CancellationToken cancellationToken = default)
     {
         var session = await agent.CreateSessionAsync(cancellationToken);
         var run = new ApprovalRun(ticketId, session);
@@ -85,7 +85,7 @@ public sealed class SupportRunner(
         return await ContinueAsync(run, cancellationToken);
     }
 
-    async Task<IReplyRun> IReplyAgent.StartAsync(string ticketId, string customerMessage, CancellationToken cancellationToken) =>
+    async Task<IReplyRun> IReplyAgent.StartAsync(TicketId ticketId, string customerMessage, CancellationToken cancellationToken) =>
         await StartAsync(ticketId, customerMessage, cancellationToken);
 
     async Task<IReplyRun> IReplyAgent.ResumeAsync(IReplyRun run, string callId, HumanVerdict verdict, CancellationToken cancellationToken) =>
@@ -137,7 +137,7 @@ public sealed class SupportRunner(
 
         // The run answers one ticket. A reply to any other is refused here, before the policy reads it
         // and before a person is asked: nothing a reviewer approves or edits can reach another customer.
-        if (!string.Equals(reply.TicketId.Trim(), run.TicketId, StringComparison.OrdinalIgnoreCase))
+        if (!reply.TicketId.Matches(run.TicketId))
             return CreateResponse(request, false, $"Ticket {reply.TicketId} is not the ticket of this conversation.");
 
         var decision = await gate.EvaluateAsync(call.CallId, reply, cancellationToken);

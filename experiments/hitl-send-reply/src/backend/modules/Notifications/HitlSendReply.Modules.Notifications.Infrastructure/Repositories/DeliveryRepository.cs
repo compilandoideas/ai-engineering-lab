@@ -17,7 +17,7 @@ namespace HitlSendReply.Modules.Notifications.Infrastructure.Repositories;
 internal sealed class DeliveryRepository(IDbContextFactory<NotificationsDbContext> contexts, IServiceScopeFactory scopes)
     : IDeliveryRepository
 {
-    public async Task<Delivery?> FindAsync(Guid deliveryId, CancellationToken cancellationToken = default)
+    public async Task<Delivery?> FindAsync(DeliveryId deliveryId, CancellationToken cancellationToken = default)
     {
         await using var db = await contexts.CreateDbContextAsync(cancellationToken);
         return await db.Deliveries.AsNoTracking().SingleOrDefaultAsync(d => d.Id == deliveryId, cancellationToken);

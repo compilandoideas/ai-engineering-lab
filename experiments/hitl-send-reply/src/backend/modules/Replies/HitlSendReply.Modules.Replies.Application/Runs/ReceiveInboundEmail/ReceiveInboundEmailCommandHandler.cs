@@ -47,9 +47,9 @@ internal sealed partial class ReceiveInboundEmailCommandHandler(
         running.StartInBackground(
             run,
             () => session.Agent.StartAsync(ticket.Id, email.Body, CancellationToken.None),
-            ex => LogStartFailed(run.Id, ticket.Id, ex),
+            ex => LogStartFailed(run.Id.Value, ticket.Id.Value, ex),
             started => runs.UpdateAsync(started));
-        return new InboundEmailResult(InboundEmailStatus.Started, run.Id, ticket.Id, null);
+        return new InboundEmailResult(InboundEmailStatus.Started, run.Id.Value, ticket.Id.Value, null);
     }
 
     [LoggerMessage(Level = LogLevel.Error, Message = "Run {RunId} for ticket {TicketId} failed to start")]

@@ -14,16 +14,16 @@ public class ConversationTextTests
 
     private static Run Answered(string message, string reply, int minute, bool senderIsCustomer = true, string ticketId = "T-2001")
     {
-        var run = Run.Start($"run-{minute}", ticketId, message, RunMode.Live, senderIsCustomer: senderIsCustomer);
+        var run = Run.Start(new RunId($"run-{minute}"), new TicketId(ticketId), message, RunMode.Live, senderIsCustomer: senderIsCustomer);
         run.Advance(false, [], "done",
-            [SentReply.Create(ReplyKey.For(ticketId, reply), "camila.reyes@example.com", Channel.Email, reply, Start.AddMinutes(minute))]);
+            [SentReply.Create(ReplyKey.For(new TicketId(ticketId), reply), "camila.reyes@example.com", Channel.Email, reply, Start.AddMinutes(minute))]);
         return run;
     }
 
     [Fact]
     public void A_ticket_never_answered_has_nothing_earlier()
     {
-        var waiting = Run.Start("run-1", "T-2001", "Where is my order?", RunMode.Live, senderIsCustomer: true);
+        var waiting = Run.Start(new RunId("run-1"), new TicketId("T-2001"), "Where is my order?", RunMode.Live, senderIsCustomer: true);
 
         Assert.Equal("", ConversationText.Earlier([]));
         Assert.Equal("", ConversationText.Earlier([waiting]));
@@ -89,7 +89,7 @@ public class ConversationTextTests
     [Fact]
     public async Task The_ticket_reads_with_what_was_said_before_and_only_on_that_ticket()
     {
-        var ticket = Ticket.Create("T-2001", "camila.reyes@example.com", Channel.Email, false, []);
+        var ticket = Ticket.Create(new TicketId("T-2001"), "camila.reyes@example.com", Channel.Email, false, []);
         var runs = new InMemoryRunRepository();
         await runs.AddAsync(Answered("Where is my order?", "It is being prepared.", minute: 1));
         await runs.AddAsync(Answered("Other customer.", "Other reply.", minute: 2, ticketId: "T-2002"));

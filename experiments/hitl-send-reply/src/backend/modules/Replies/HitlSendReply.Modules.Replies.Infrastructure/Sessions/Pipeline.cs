@@ -26,7 +26,7 @@ namespace HitlSendReply.Modules.Replies.Infrastructure.Sessions;
 /// </summary>
 public sealed class Pipeline
 {
-    public required string RunId { get; init; }
+    public required RunId RunId { get; init; }
 
     public required ITicketRepository Tickets { get; init; }
     public required IReplyGateway Gateway { get; init; }
@@ -58,7 +58,7 @@ public sealed class Pipeline
         Func<ToolApprovalRequestContent, bool, string, AIContent>? createResponse = null,
         bool disableApprovalResponseBinding = false,
         IServiceScopeFactory? scopes = null,
-        string? ticketId = null)
+        TicketId? ticketId = null)
     {
         var run = (scopes ?? Standalone.Value.GetRequiredService<IServiceScopeFactory>()).CreateScope().ServiceProvider;
         var context = run.GetRequiredService<RunContext>();

@@ -47,6 +47,15 @@ public sealed class OrdersApiTests(OrdersApi api) : IClassFixture<OrdersApi>
         Assert.True(await db.Customers.CountAsync() >= 9);
     }
 
+    // The typed ids changed no column: the tables are the ones the last migration left.
+    [DockerFact]
+    public async Task The_model_matches_the_last_migration()
+    {
+        await using var db = await api.Contexts.CreateDbContextAsync();
+
+        Assert.False(db.Database.HasPendingModelChanges());
+    }
+
     [DockerFact]
     public async Task An_order_is_created_with_its_products_and_read_back()
     {
@@ -124,7 +133,7 @@ public sealed class OrdersApiTests(OrdersApi api) : IClassFixture<OrdersApi>
         // Two people open the same order and both change it: the second would write over the first.
         var customer = await NewCustomerAsync();
         var created = await Http.PostAsJsonAsync("/api/orders", Order(customer.Id, lines: TwoLines));
-        var id = (await created.Content.ReadFromJsonAsync<OrderDto>())!.Id;
+        var id = new OrderId((await created.Content.ReadFromJsonAsync<OrderDto>())!.Id);
         var orders = api.Services.GetRequiredService<IOrderRepository>();
         var first = (await orders.FindAsync(id))!;
         var second = (await orders.FindAsync(id))!;

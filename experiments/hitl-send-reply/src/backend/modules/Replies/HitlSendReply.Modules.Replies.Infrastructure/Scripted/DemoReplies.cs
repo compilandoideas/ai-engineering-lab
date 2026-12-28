@@ -18,7 +18,7 @@ public sealed record DemoReply(
 
 public static class DemoReplies
 {
-    public static DemoReply For(Ticket ticket) => (ticket.Id, ticket.Language) switch
+    public static DemoReply For(Ticket ticket) => (ticket.Id.Value, ticket.Language) switch
     {
         ("T-1001", Language.Es) => new(1, ["Según nuestro sistema, su pedido #A-1042 se despachó el 12 de noviembre."], ScriptedJudge.AlwaysClear),
         ("T-1001", _) => new(1, ["According to our system, your order #A-1042 shipped on November 12."], ScriptedJudge.AlwaysClear),

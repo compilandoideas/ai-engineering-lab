@@ -24,7 +24,7 @@ public sealed class DemoInboxTests
             matched.Add(await Matcher.MatchAsync(email.From, email.Subject));
         }
 
-        var tickets = matched.Select(t => t?.Id).ToList();
+        var tickets = matched.Select(t => t?.Id.Value).ToList();
 
         Assert.Equal(emails.Count, emails.Select(e => (e.From, e.Subject)).Distinct().Count());
         Assert.All(emails, e => Assert.DoesNotMatch(@"\d{2}:\d{2}|\d{10,}", e.Subject));

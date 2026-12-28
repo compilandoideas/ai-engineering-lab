@@ -1,4 +1,5 @@
 using HitlSendReply.Modules.Replies.Application.Abstractions.Audit;
+using HitlSendReply.Modules.Replies.Domain.Tickets;
 using HitlSendReply.Modules.Replies.Infrastructure.Database;
 using Microsoft.EntityFrameworkCore;
 
@@ -13,7 +14,7 @@ internal sealed class AuditLog(IDbContextFactory<RepliesDbContext> contexts, str
     public async Task<AuditEntry> RecordAsync(
         string @event,
         string? callId,
-        string ticketId,
+        TicketId ticketId,
         string textHash,
         string? recipient = null,
         string? channel = null,
@@ -23,7 +24,7 @@ internal sealed class AuditLog(IDbContextFactory<RepliesDbContext> contexts, str
         string? actor = null,
         CancellationToken cancellationToken = default)
     {
-        var entry = new AuditEntry(clock.GetUtcNow(), @event, callId, ticketId, textHash, recipient, channel, outcome, stage, reason, actor);
+        var entry = new AuditEntry(clock.GetUtcNow(), @event, callId, ticketId.Value, textHash, recipient, channel, outcome, stage, reason, actor);
         await using var db = await contexts.CreateDbContextAsync(cancellationToken);
         db.AuditEntries.Add(new AuditEntryRow
         {

@@ -5,7 +5,7 @@ namespace HitlSendReply.Modules.Notifications.Domain.Abstractions.Repositories;
 /// <summary>The deliveries. Saving one also dispatches its domain events, in the same transaction.</summary>
 public interface IDeliveryRepository
 {
-    Task<Delivery?> FindAsync(Guid deliveryId, CancellationToken cancellationToken = default);
+    Task<Delivery?> FindAsync(DeliveryId deliveryId, CancellationToken cancellationToken = default);
 
     /// <summary>The delivery of one reply: a run, a ticket and the exact text.</summary>
     Task<Delivery?> FindByReplyAsync(string runId, string ticketId, string textHash, CancellationToken cancellationToken = default);

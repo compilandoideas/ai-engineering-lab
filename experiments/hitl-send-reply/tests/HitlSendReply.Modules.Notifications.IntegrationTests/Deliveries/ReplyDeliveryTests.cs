@@ -49,6 +49,15 @@ public sealed class ReplyDeliveryTests(NotificationsHost host) : IClassFixture<N
     private async Task<bool> SettledAsync(string runId) =>
         (await DeliveriesOfAsync(runId)) is [{ Status: DeliveryStatus.Delivered or DeliveryStatus.Failed }];
 
+    // The typed id changed no column: the table is the one the last migration left.
+    [DockerFact]
+    public async Task The_model_matches_the_last_migration()
+    {
+        await using var db = await host.Contexts.CreateDbContextAsync();
+
+        Assert.False(db.Database.HasPendingModelChanges());
+    }
+
     [DockerFact]
     public async Task A_sent_reply_is_delivered_by_email_and_announced()
     {
@@ -115,7 +124,7 @@ public sealed class ReplyDeliveryTests(NotificationsHost host) : IClassFixture<N
         // The same event handed over twice at once: both attempts find the delivery waiting.
         var runId = Guid.NewGuid().ToString("n");
         var recipient = $"slow-{runId}@example.com";
-        var queued = await HandleAsync<QueueDeliveryCommand, Guid>(
+        var queued = await HandleAsync<QueueDeliveryCommand, DeliveryId>(
             new QueueDeliveryCommand(runId, "T-1001", "hash-" + runId, recipient, "Re: Where is my order?", "Your order shipped on November 12.", "en"));
 
         var attempts = await Task.WhenAll(
@@ -157,12 +166,12 @@ public sealed class ReplyDeliveryTests(NotificationsHost host) : IClassFixture<N
     }
 
     // A delivery an attempt claimed at that moment and never came back to.
-    private async Task<(Guid Id, string Recipient, string RunId)> ClaimedAsync(DateTimeOffset at)
+    private async Task<(DeliveryId Id, string Recipient, string RunId)> ClaimedAsync(DateTimeOffset at)
     {
         var runId = Guid.NewGuid().ToString("n");
         var recipient = $"left-{runId}@example.com";
         var deliveries = host.Services.GetRequiredService<IDeliveryRepository>();
-        var delivery = Delivery.Queue(Guid.CreateVersion7(), runId, "T-1001", "hash-" + runId, recipient, "Re: Where is my order?", "Your order shipped on November 12.", "en", at);
+        var delivery = Delivery.Queue(DeliveryId.New(), runId, "T-1001", "hash-" + runId, recipient, "Re: Where is my order?", "Your order shipped on November 12.", "en", at);
         delivery.Claim(at);
         await deliveries.AddAsync(delivery);
 

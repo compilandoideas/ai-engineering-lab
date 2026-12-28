@@ -8,7 +8,7 @@ namespace HitlSendReply.Modules.Notifications.Domain.Deliveries;
 /// is counted, and after <see cref="MaxAttempts"/> of them without a delivery it stays Failed. Its
 /// key (run, ticket, text hash) is the reply's, so the same reply is delivered once.
 /// </summary>
-public sealed class Delivery : AggregateRoot<Guid>
+public sealed class Delivery : AggregateRoot<DeliveryId>
 {
     /// <summary>How many times the mail server is tried before the delivery is given up.</summary>
     public const int MaxAttempts = 3;
@@ -60,7 +60,7 @@ public sealed class Delivery : AggregateRoot<Guid>
     public DateTimeOffset? DeliveredAt { get; private set; }
 
     public static Delivery Queue(
-        Guid id,
+        DeliveryId id,
         string runId,
         string ticketId,
         string textHash,

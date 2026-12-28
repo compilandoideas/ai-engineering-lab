@@ -53,7 +53,7 @@ internal sealed partial class AbandonedDeliveries(
             var send = scope.ServiceProvider.GetRequiredService<ICommandHandler<SendDeliveryCommand, DeliveryStatus>>();
             var sent = await send.Handle(new SendDeliveryCommand(delivery.Id), cancellationToken);
 
-            LogRetried(delivery.Id, sent.IsSuccess ? sent.Value.ToString() : sent.Error.Code);
+            LogRetried(delivery.Id.Value, sent.IsSuccess ? sent.Value.ToString() : sent.Error.Code);
         }
 
         return abandoned.Count;

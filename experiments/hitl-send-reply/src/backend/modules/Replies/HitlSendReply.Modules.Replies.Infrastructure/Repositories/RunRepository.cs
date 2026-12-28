@@ -17,13 +17,13 @@ namespace HitlSendReply.Modules.Replies.Infrastructure.Repositories;
 /// </summary>
 internal sealed class RunRepository(IDbContextFactory<RepliesDbContext> contexts, IServiceScopeFactory scopes) : IRunRepository
 {
-    public async Task<Run?> FindAsync(string runId, CancellationToken cancellationToken = default)
+    public async Task<Run?> FindAsync(RunId runId, CancellationToken cancellationToken = default)
     {
         await using var db = await contexts.CreateDbContextAsync(cancellationToken);
         return await db.Runs.AsNoTracking().SingleOrDefaultAsync(r => r.Id == runId, cancellationToken);
     }
 
-    public async Task<IReadOnlyList<Run>> ListForTicketAsync(string ticketId, Language language, CancellationToken cancellationToken = default)
+    public async Task<IReadOnlyList<Run>> ListForTicketAsync(TicketId ticketId, Language language, CancellationToken cancellationToken = default)
     {
         await using var db = await contexts.CreateDbContextAsync(cancellationToken);
         return await db.Runs.AsNoTracking().Where(r => r.TicketId == ticketId && r.Language == language).ToListAsync(cancellationToken);

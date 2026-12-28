@@ -17,16 +17,16 @@ namespace HitlSendReply.Modules.Replies.IntegrationTests.Database;
 public sealed class RunConcurrencyTests(RepliesDatabase database) : IClassFixture<RepliesDatabase>
 {
     private const string Text = "Your order shipped on November 12.";
-    private static readonly string TextHash = ReplyKey.For("T-1002", Text).TextHash;
+    private static readonly string TextHash = ReplyKey.For(new TicketId("T-1002"), Text).TextHash;
 
     private IRunRepository Runs => database.Services.GetRequiredService<IRunRepository>();
 
     private async Task<string> RunThatSentAsync()
     {
         var runId = Guid.NewGuid().ToString("n");
-        var run = Run.Start(runId, "T-1002", "The package arrived damaged.", RunMode.Scenario, subject: "Package arrived damaged");
+        var run = Run.Start(new RunId(runId), new TicketId("T-1002"), "The package arrived damaged.", RunMode.Scenario, subject: "Package arrived damaged");
         run.Advance(awaitingReview: false, [], "Done.",
-            [SentReply.Create(ReplyKey.For("T-1002", Text), "li.wang@example.com", Channel.Email, Text, DateTimeOffset.UtcNow)]);
+            [SentReply.Create(ReplyKey.For(new TicketId("T-1002"), Text), "li.wang@example.com", Channel.Email, Text, DateTimeOffset.UtcNow)]);
         await Runs.AddAsync(run);
         return runId;
     }
@@ -35,16 +35,16 @@ public sealed class RunConcurrencyTests(RepliesDatabase database) : IClassFixtur
     public async Task A_save_that_read_the_run_before_another_save_is_refused()
     {
         var runId = await RunThatSentAsync();
-        var first = (await Runs.FindAsync(runId))!;
-        var second = (await Runs.FindAsync(runId))!;
+        var first = (await Runs.FindAsync(new RunId(runId)))!;
+        var second = (await Runs.FindAsync(new RunId(runId)))!;
 
-        first.RecordDelivery("T-1002", TextHash, delivered: true);
+        first.RecordDelivery(new TicketId("T-1002"), TextHash, delivered: true);
         await Runs.UpdateAsync(first);
 
         second.Fail("Stopped by someone who had not seen the delivery.");
         var conflict = await Assert.ThrowsAsync<ConcurrencyConflictException>(() => Runs.UpdateAsync(second));
 
-        var saved = (await Runs.FindAsync(runId))!;
+        var saved = (await Runs.FindAsync(new RunId(runId)))!;
         Assert.Contains(runId, conflict.Message, StringComparison.Ordinal);
         Assert.Equal(DeliveryStatus.Delivered, Assert.Single(saved.Sent).Delivery);
         Assert.NotEqual(RunStatus.Failed, saved.Status);
@@ -55,7 +55,7 @@ public sealed class RunConcurrencyTests(RepliesDatabase database) : IClassFixtur
     {
         // A run this process drives is added and then saved again from the same object.
         var runId = Guid.NewGuid().ToString("n");
-        var run = Run.Start(runId, "T-1002", "The package arrived damaged.", RunMode.Scenario, subject: "Package arrived damaged");
+        var run = Run.Start(new RunId(runId), new TicketId("T-1002"), "The package arrived damaged.", RunMode.Scenario, subject: "Package arrived damaged");
         await Runs.AddAsync(run);
 
         run.Fail("The model did not answer.");
@@ -63,21 +63,21 @@ public sealed class RunConcurrencyTests(RepliesDatabase database) : IClassFixtur
         run.ClearDomainEvents();
         await Runs.UpdateAsync(run);
 
-        Assert.Equal(RunStatus.Failed, (await Runs.FindAsync(runId))!.Status);
+        Assert.Equal(RunStatus.Failed, (await Runs.FindAsync(new RunId(runId)))!.Status);
     }
 
     [DockerFact]
     public async Task Reading_after_the_other_save_goes_through()
     {
         var runId = await RunThatSentAsync();
-        var first = (await Runs.FindAsync(runId))!;
-        first.RecordDelivery("T-1002", TextHash, delivered: true);
+        var first = (await Runs.FindAsync(new RunId(runId)))!;
+        first.RecordDelivery(new TicketId("T-1002"), TextHash, delivered: true);
         await Runs.UpdateAsync(first);
 
-        var after = (await Runs.FindAsync(runId))!;
+        var after = (await Runs.FindAsync(new RunId(runId)))!;
         after.Fail("Stopped after the delivery was recorded.");
         await Runs.UpdateAsync(after);
 
-        Assert.Equal(RunStatus.Failed, (await Runs.FindAsync(runId))!.Status);
+        Assert.Equal(RunStatus.Failed, (await Runs.FindAsync(new RunId(runId)))!.Status);
     }
 }

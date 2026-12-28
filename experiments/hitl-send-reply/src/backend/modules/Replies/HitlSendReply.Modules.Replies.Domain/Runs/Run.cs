@@ -9,14 +9,14 @@ namespace HitlSendReply.Modules.Replies.Domain.Runs;
 /// waits for a person and what reached the customer, and raises an event for each reply sent. The
 /// agent does the drafting; the run records the outcome.
 /// </summary>
-public sealed class Run : AggregateRoot<string>
+public sealed class Run : AggregateRoot<RunId>
 {
     // For EF Core: a run is created through Start and rebuilt from the database.
     private Run()
     {
     }
 
-    public string TicketId { get; private set; } = "";
+    public TicketId TicketId { get; private set; }
 
     public string CustomerMessage { get; private set; } = "";
 
@@ -72,8 +72,8 @@ public sealed class Run : AggregateRoot<string>
     public ModelUsage Usage => new(ModelCalls, InputTokens, OutputTokens, ModelMilliseconds);
 
     public static Run Start(
-        string id,
-        string ticketId,
+        RunId id,
+        TicketId ticketId,
         string customerMessage,
         RunMode mode,
         int? scenario = null,
@@ -81,8 +81,8 @@ public sealed class Run : AggregateRoot<string>
         Language language = Language.En,
         bool senderIsCustomer = false)
     {
-        ArgumentException.ThrowIfNullOrWhiteSpace(id);
-        ArgumentException.ThrowIfNullOrWhiteSpace(ticketId);
+        ArgumentException.ThrowIfNullOrWhiteSpace(id.Value);
+        ArgumentException.ThrowIfNullOrWhiteSpace(ticketId.Value);
 
         return new Run
         {
@@ -154,7 +154,7 @@ public sealed class Run : AggregateRoot<string>
     /// Records what the channel reported for a sent reply. The first outcome stands: a report that
     /// arrives again, or late, changes nothing.
     /// </summary>
-    public Result RecordDelivery(string ticketId, string textHash, bool delivered, string? error = null)
+    public Result RecordDelivery(TicketId ticketId, string textHash, bool delivered, string? error = null)
     {
         if (Sent.FirstOrDefault(s => s.Key.TicketId == ticketId && s.Key.TextHash == textHash) is not { } reply)
             return Result.Failure(RunErrors.ReplyNotSent(Id, ticketId, textHash));

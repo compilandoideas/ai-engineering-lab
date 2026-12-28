@@ -210,13 +210,13 @@ La captura `inbox-details-1440-light.png` no se actualizó: el bloque nuevo qued
 la imagen.
 
 ## Phase 6: Ids fuertemente tipados
-Status: Not started
+Status: Complete
 
-- [ ] `TicketId`, `RunId`, `OrderId`, `CustomerId`, `DeliveryId` como `readonly record struct`, cada uno en el dominio de su módulo
-- [ ] Conversores de EF por id; las columnas no cambian de tipo (sin migración de datos)
-- [ ] Los contratos HTTP y los eventos de integración siguen con `string` y `Guid`: la conversión ocurre en el borde
-- [ ] Orden: Orders, luego Notifications, luego Replies; build y tests verdes entre cada módulo
-- [ ] `SupportTools` y `SupportRunner` comparan `TicketId` con `TicketId` (el control que hoy compara strings)
+- [x] `TicketId`, `RunId`, `OrderId`, `CustomerId`, `DeliveryId` como `readonly record struct`, cada uno en el dominio de su módulo
+- [x] Conversores de EF por id; las columnas no cambian de tipo (sin migración de datos)
+- [x] Los contratos HTTP y los eventos de integración siguen con `string` y `Guid`: la conversión ocurre en el borde
+- [x] Orden: Orders, luego Notifications, luego Replies; build y tests verdes entre cada módulo
+- [x] `SupportTools` y `SupportRunner` comparan `TicketId` con `TicketId` (el control que hoy compara strings)
 
 ### Verification Plan
 - `dotnet build HitlSendReply.slnx`: 0 errores, 0 advertencias.
@@ -224,27 +224,50 @@ Status: Not started
 - `node tests/e2e/smoke.mjs`: `smoke: OK` (confirma que el JSON hacia el navegador no cambió).
 
 ### Phase Summary
-_(write when phase completes)_
+Hecho el 2026-12-27 en la rama `compilandoideas/hitl-send-reply-typed-ids`, creada sobre
+`compilandoideas/hitl-send-reply-hardening` (PR #13). Decisión en ADR 0021.
+
+- `IEntityId` (`Common.Domain`) es solo una marca: los ids de Orders y Notifications envuelven un
+  `Guid`; los de Replies, un `string` ("T-1001" y el id del run).
+- Cada `DbContext` declara un conversor por id en `ConfigureConventions`. `dotnet ef migrations
+  has-pending-model-changes` dice que no hay cambios en los tres módulos, y un test por módulo lo
+  sostiene (`The_model_matches_the_last_migration`).
+- El borde convierte a mano: endpoints, consumidores de eventos de integración, herramientas del
+  agente (`SupportTools`, `SendReplyArguments`) y las filas de los almacenes de registros
+  (auditoría, aprobaciones, respuestas enviadas), que siguen con `string`.
+- `TicketId.Matches` reúne la comparación tolerante (mayúsculas y espacios) que estaba repetida en
+  cinco lugares; la igualdad del tipo sigue siendo exacta.
+- `Delivery.RunId` y `Delivery.TicketId` siguen como `string`: son ids de otro módulo.
+- El `Order` del dominio de Replies (la copia de lectura) sigue con `string`: no estaba en el alcance.
+- `SampleOrders.CustomerId/OrderId` pasaron a `CustomerIdOf/OrderIdOf`: chocaban con los tipos.
+- Para la consulta que aplica `upper()` a una columna convertida (`TicketRepository.FindAsync`) se
+  lee la columna como texto con un cast `(string)(object)`.
+- Los tests de arquitectura del dominio aceptan `IEntityId` como parte del modelo.
+
+Verificado: build con 0 errores y 0 advertencias; suite 532 pasan, 2 omitidas, 0 fallan;
+`smoke: OK` en modo guionizado; el JSON de `/api/customers` y `/api/orders` y el OpenAPI siguen
+con `uuid` y `string` planos.
 
 ## Phase 7: Cierre
 Status: In progress
 
 - [x] `docs/production-concerns.md` y `docs/limits.md` al día con las fases 1 a 5
-- [x] `tests/last-run.txt` regenerado (desde los `.trx`, no desde la consola: con todo en paralelo la consola pierde líneas) y el conteo de tests del README: 523
-- [ ] Fase 6 (ids fuertemente tipados): sin empezar
-- [ ] Commit, push y PR: cuando el usuario lo pida
-- [ ] CI verde en el PR
+- [x] `tests/last-run.txt` regenerado (desde los `.trx`, no desde la consola: con todo en paralelo la consola pierde líneas) y el conteo de tests del README: 532
+- [x] Fases 1 a 5: commit `7c0509b`, PR #13 sobre la rama del PR #12, CI verde
+- [x] Fase 6 (ids fuertemente tipados): completa, en la rama `compilandoideas/hitl-send-reply-typed-ids`
+- [ ] Fase 6: commit, push y PR cuando el usuario lo pida; CI verde en ese PR
 
 ### Verification Plan
 - `dotnet test HitlSendReply.slnx`: verde. `node tests/e2e/smoke.mjs`: `smoke: OK`. `gh pr checks`: pass.
 
 ### Phase Summary
-Estado al 2026-12-27: fases 1 a 5 completas y sin commit, en la rama local
-`compilandoideas/hitl-send-reply-hardening`, creada sobre `compilandoideas/hitl-send-reply-reference`
-(PR #12, abierto). Suite: 523 pasan, 2 omitidas, 0 fallan. `smoke: OK` en modo guionizado.
+Estado al 2026-12-27: fases 1 a 5 en el PR #13 (rama `compilandoideas/hitl-send-reply-hardening`,
+sobre el PR #12, ambos abiertos, CI verde). Fase 6 completa y sin commit en la rama local
+`compilandoideas/hitl-send-reply-typed-ids`, creada sobre la del PR #13. Suite: 532 pasan,
+2 omitidas, 0 fallan. `smoke: OK` en modo guionizado.
 
-Para seguir: la fase 6 toca casi todos los archivos que crean o leen un ticket, un run o un pedido;
-conviene hacerla en un PR propio, después de fusionar este.
+Para seguir: commit, push y PR de la fase 6 (apilado sobre el PR #13) cuando el usuario lo pida.
+Orden de fusión: #12, #13 y luego el de la fase 6.
 
 ## Final Recap
 _(write when all phases complete: summary of the entire piece of work)_

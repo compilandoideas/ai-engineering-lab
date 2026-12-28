@@ -15,7 +15,7 @@ namespace HitlSendReply.Modules.Notifications.Presentation.Consumers;
 /// last attempt leaves it Failed. Only email replies are delivered here.
 /// </summary>
 internal sealed class ReplySentIntegrationEventHandler(
-    ICommandHandler<QueueDeliveryCommand, Guid> queue,
+    ICommandHandler<QueueDeliveryCommand, DeliveryId> queue,
     ICommandHandler<SendDeliveryCommand, DeliveryStatus> send)
     : IntegrationEventHandler<ReplySentIntegrationEvent>
 {

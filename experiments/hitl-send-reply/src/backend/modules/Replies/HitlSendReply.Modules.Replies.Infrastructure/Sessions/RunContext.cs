@@ -1,3 +1,4 @@
+using HitlSendReply.Modules.Replies.Domain.Runs;
 using HitlSendReply.Modules.Replies.Domain.Tickets;
 using HitlSendReply.Modules.Replies.Domain.Abstractions.Judge;
 
@@ -10,7 +11,7 @@ namespace HitlSendReply.Modules.Replies.Infrastructure.Sessions;
 public sealed class RunContext
 {
     /// <summary>The run's id: the stores keep this run's rows under it.</summary>
-    public string RunId { get; set; } = Guid.NewGuid().ToString("n");
+    public RunId RunId { get; set; } = RunId.New();
 
     public Language Language { get; set; } = Language.En;
 

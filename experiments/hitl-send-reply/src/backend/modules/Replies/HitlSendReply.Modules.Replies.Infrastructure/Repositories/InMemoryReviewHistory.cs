@@ -1,3 +1,4 @@
+using HitlSendReply.Modules.Replies.Domain.Tickets;
 using System.Collections.Concurrent;
 using HitlSendReply.Modules.Replies.Application.Abstractions.Approval;
 using HitlSendReply.Modules.Replies.Domain.Publishing;
@@ -18,6 +19,6 @@ public sealed class InMemoryReviewHistory : IReviewHistory
     public Task<bool> WasRejectedAsync(ReplyKey key, CancellationToken cancellationToken = default) =>
         Task.FromResult(_rejected.ContainsKey(key));
 
-    public Task<bool> HasRejectionAsync(string ticketId, CancellationToken cancellationToken = default) =>
-        Task.FromResult(_rejected.Keys.Any(k => string.Equals(k.TicketId, ticketId, StringComparison.OrdinalIgnoreCase)));
+    public Task<bool> HasRejectionAsync(TicketId ticketId, CancellationToken cancellationToken = default) =>
+        Task.FromResult(_rejected.Keys.Any(k => k.TicketId.Matches(ticketId)));
 }

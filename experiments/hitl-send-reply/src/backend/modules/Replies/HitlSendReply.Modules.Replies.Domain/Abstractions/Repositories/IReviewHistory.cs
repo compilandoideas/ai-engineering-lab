@@ -1,4 +1,5 @@
 using HitlSendReply.Modules.Replies.Domain.Publishing;
+using HitlSendReply.Modules.Replies.Domain.Tickets;
 
 namespace HitlSendReply.Modules.Replies.Domain.Abstractions.Repositories;
 
@@ -12,5 +13,5 @@ public interface IReviewHistory
 
     Task<bool> WasRejectedAsync(ReplyKey key, CancellationToken cancellationToken = default);
 
-    Task<bool> HasRejectionAsync(string ticketId, CancellationToken cancellationToken = default);
+    Task<bool> HasRejectionAsync(TicketId ticketId, CancellationToken cancellationToken = default);
 }

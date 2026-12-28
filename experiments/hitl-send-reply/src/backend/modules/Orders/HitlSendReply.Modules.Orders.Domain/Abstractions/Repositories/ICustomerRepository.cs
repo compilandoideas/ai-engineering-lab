@@ -5,7 +5,7 @@ namespace HitlSendReply.Modules.Orders.Domain.Abstractions.Repositories;
 /// <summary>The customers. Adding one also dispatches its domain events, in the same transaction.</summary>
 public interface ICustomerRepository
 {
-    Task<Customer?> FindAsync(Guid customerId, CancellationToken cancellationToken = default);
+    Task<Customer?> FindAsync(CustomerId customerId, CancellationToken cancellationToken = default);
 
     Task<Customer?> FindByAddressAsync(string address, CancellationToken cancellationToken = default);
 

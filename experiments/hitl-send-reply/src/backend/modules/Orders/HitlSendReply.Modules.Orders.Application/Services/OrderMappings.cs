@@ -8,12 +8,12 @@ namespace HitlSendReply.Modules.Orders.Application.Services;
 internal static class OrderMappings
 {
     public static CustomerDto ToDto(this Customer customer) =>
-        new(customer.Id, customer.Name, customer.Address, customer.Language);
+        new(customer.Id.Value, customer.Name, customer.Address, customer.Language);
 
     public static OrderDto ToDto(this Order order, Customer customer) =>
         new(
-            order.Id,
-            customer.Id,
+            order.Id.Value,
+            customer.Id.Value,
             customer.Name,
             customer.Address,
             order.Number,

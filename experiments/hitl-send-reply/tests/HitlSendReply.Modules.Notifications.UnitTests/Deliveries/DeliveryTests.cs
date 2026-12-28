@@ -8,7 +8,7 @@ public class DeliveryTests
     private static readonly DateTimeOffset Now = new(2026, 12, 15, 12, 0, 0, TimeSpan.Zero);
 
     internal static Delivery Queued() =>
-        Delivery.Queue(Guid.NewGuid(), "run-1", "T-1001", "hash-1", "ana.perez@example.com", "Re: Order", "Your order shipped.", "en", Now);
+        Delivery.Queue(DeliveryId.New(), "run-1", "T-1001", "hash-1", "ana.perez@example.com", "Re: Order", "Your order shipped.", "en", Now);
 
     [Theory]
     [InlineData("es", "es")]
@@ -16,7 +16,7 @@ public class DeliveryTests
     [InlineData("", "en")]
     [InlineData(null, "en")]
     public void A_delivery_keeps_the_language_as_a_lowercase_code_english_when_missing(string? language, string expected) =>
-        Assert.Equal(expected, Delivery.Queue(Guid.NewGuid(), "run-1", "T-1001", "hash-1", "ana.perez@example.com", "Re: Order", "Hi.", language, Now).Language);
+        Assert.Equal(expected, Delivery.Queue(DeliveryId.New(), "run-1", "T-1001", "hash-1", "ana.perez@example.com", "Re: Order", "Hi.", language, Now).Language);
 
     [Fact]
     public void A_queued_delivery_has_not_been_tried()

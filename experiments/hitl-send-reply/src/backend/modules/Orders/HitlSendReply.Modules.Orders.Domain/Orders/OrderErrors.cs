@@ -19,7 +19,7 @@ public static class OrderErrors
     public static readonly Error DeliveryBeforeShipping =
         Error.Problem("Orders.DeliveryBeforeShipping", "The estimated delivery cannot be before the shipping date.");
 
-    public static Error NotFound(Guid orderId) =>
+    public static Error NotFound(OrderId orderId) =>
         Error.NotFound("Orders.NotFound", $"Order '{orderId}' does not exist.");
 
     public static Error NumberTaken(string number) =>

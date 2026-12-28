@@ -4,13 +4,13 @@ namespace HitlSendReply.Modules.Notifications.Domain.Deliveries;
 
 /// <summary>The mail server took the reply for the customer.</summary>
 public sealed class DeliveryDeliveredDomainEvent(
-    Guid deliveryId,
+    DeliveryId deliveryId,
     string runId,
     string ticketId,
     string textHash,
     DateTimeOffset deliveredAt) : DomainEvent
 {
-    public Guid DeliveryId { get; } = deliveryId;
+    public DeliveryId DeliveryId { get; } = deliveryId;
 
     public string RunId { get; } = runId;
 

@@ -10,7 +10,7 @@ namespace HitlSendReply.Modules.Replies.UnitTests.Agent;
 /// <summary>What the agent can read: its ticket's customer's orders, and nothing of anyone else.</summary>
 public class SupportToolsTests
 {
-    private static readonly Ticket TwoOrders = Ticket.Create("T-2001", "camila.reyes@example.com", Channel.Email, false,
+    private static readonly Ticket TwoOrders = Ticket.Create(new TicketId("T-2001"), "camila.reyes@example.com", Channel.Email, false,
     [
         Order.Create("A-2002", OrderStatus.Processing, null, new DateOnly(2027, 1, 8), 250.00m, "USD",
             [OrderLine.Create("Standing desk", 1, 220.00m), OrderLine.Create("Cable tray", 2, 15.00m)]),
@@ -68,7 +68,7 @@ public class SupportToolsTests
     [Fact]
     public async Task A_customer_without_orders_reads_as_such()
     {
-        var text = await Tools(Ticket.Create("T-2002", "new@example.com", Channel.Email, false, [])).GetTicket("T-2002");
+        var text = await Tools(Ticket.Create(new TicketId("T-2002"), "new@example.com", Channel.Email, false, [])).GetTicket("T-2002");
 
         Assert.Equal("Ticket T-2002. Reply language: English. The customer has no orders.", text);
     }
@@ -90,7 +90,7 @@ public class SupportToolsTests
         foreach (var language in new[] { Language.En, Language.Es })
         {
             var order = Order.Create("A-2001", status, shippedOn, estimatedDelivery, 105.00m, "USD", [OrderLine.Create("Desk lamp", 3, 30.00m)]);
-            var ticket = Ticket.Create("T-2001", "camila.reyes@example.com", Channel.Email, false, [order], language);
+            var ticket = Ticket.Create(new TicketId("T-2001"), "camila.reyes@example.com", Channel.Email, false, [order], language);
 
             var demo = DemoReplies.For(ticket);
             var draft = Assert.Single(demo.Drafts);
@@ -104,7 +104,7 @@ public class SupportToolsTests
     [Fact]
     public void Without_a_model_a_customer_with_no_orders_is_told_so()
     {
-        var ticket = Ticket.Create("T-2002", "new@example.com", Channel.Email, false, [], Language.Es);
+        var ticket = Ticket.Create(new TicketId("T-2002"), "new@example.com", Channel.Email, false, [], Language.Es);
 
         var draft = Assert.Single(DemoReplies.For(ticket).Drafts);
 
@@ -117,7 +117,7 @@ public class SupportToolsTests
     {
         var other = SampleTickets.Get("T-1001");
         var runs = new InMemoryRunRepository();
-        var tools = new SupportTools(new InMemoryTicketRepository([TwoOrders, other]), sender: null!, runs, runTicketId: "T-2001");
+        var tools = new SupportTools(new InMemoryTicketRepository([TwoOrders, other]), sender: null!, runs, runTicketId: new TicketId("T-2001"));
 
         var ticket = await tools.GetTicket("T-1001");
         var order = await tools.GetOrder("t-1001", "A-1042");

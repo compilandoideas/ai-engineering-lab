@@ -169,7 +169,8 @@ go wrong (an email sent twice, a reply recorded before it is published) is in
 ```
 src/frontend/api/HitlSendReply.Api/   the host: Program.cs composes common and every module; OpenAPI and Scalar
 src/backend/common/               what every module shares, one project per layer; never references a module
-  HitlSendReply.Common.Domain/        Entity, AggregateRoot, ValueObject, domain events, Result, Error,
+  HitlSendReply.Common.Domain/        Entity, AggregateRoot, ValueObject, IEntityId (each aggregate's id is a
+                                      type of its own, ADR 0021), domain events, Result, Error,
                                       ErrorType, ValidationError; no packages
   HitlSendReply.Common.Application/   Messaging/ (ICommand, IQuery, handlers, domain event handlers and the
                                       dispatcher, run in the scope of the save), EventBus/ (IEventBus, integration events and

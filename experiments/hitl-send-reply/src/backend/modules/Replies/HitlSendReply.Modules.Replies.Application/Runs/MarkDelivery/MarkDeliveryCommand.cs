@@ -1,4 +1,6 @@
 using HitlSendReply.Common.Application.Messaging;
+using HitlSendReply.Modules.Replies.Domain.Runs;
+using HitlSendReply.Modules.Replies.Domain.Tickets;
 
 namespace HitlSendReply.Modules.Replies.Application.Runs.MarkDelivery;
 
@@ -7,8 +9,8 @@ namespace HitlSendReply.Modules.Replies.Application.Runs.MarkDelivery;
 /// or failed with the reason.
 /// </summary>
 public sealed record MarkDeliveryCommand(
-    string RunId,
-    string TicketId,
+    RunId RunId,
+    TicketId TicketId,
     string TextHash,
     bool Delivered,
     string? Error = null)

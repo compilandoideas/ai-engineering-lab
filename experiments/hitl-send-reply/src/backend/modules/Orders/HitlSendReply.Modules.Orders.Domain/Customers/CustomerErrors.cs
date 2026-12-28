@@ -10,7 +10,7 @@ public static class CustomerErrors
     public static readonly Error AddressRequired =
         Error.Problem("Customers.AddressRequired", "A customer needs an address to be answered at.");
 
-    public static Error NotFound(Guid customerId) =>
+    public static Error NotFound(CustomerId customerId) =>
         Error.NotFound("Customers.NotFound", $"Customer '{customerId}' does not exist.");
 
     // No address in the text: errors end up in logs, and an address is personal data.

@@ -1,4 +1,5 @@
 using HitlSendReply.Common.Application.Messaging;
+using HitlSendReply.Modules.Replies.Domain.Tickets;
 
 namespace HitlSendReply.Modules.Replies.Application.Tickets.OpenTicket;
 
@@ -9,4 +10,4 @@ namespace HitlSendReply.Modules.Replies.Application.Tickets.OpenTicket;
 public sealed record OpenTicketCommand(
     string CustomerAddress,
     string Language)
-    : ICommand<string>;
+    : ICommand<TicketId>;
