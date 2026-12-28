@@ -17,6 +17,8 @@ internal sealed class CustomerConfiguration : IEntityTypeConfiguration<Customer>
         builder.Property(c => c.Address).HasMaxLength(320);
         builder.Property(c => c.Language).HasMaxLength(10);
         builder.Ignore(c => c.DomainEvents);
+        // Postgres changes xmin on every write: a save that read an older one is refused.
+        builder.Property(c => c.Version).IsRowVersion();
 
         builder.HasIndex(c => c.Address).IsUnique();
 

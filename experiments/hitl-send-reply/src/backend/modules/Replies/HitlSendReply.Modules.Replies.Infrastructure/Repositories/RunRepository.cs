@@ -1,3 +1,4 @@
+using HitlSendReply.Common.Application.Exceptions;
 using HitlSendReply.Common.Application.Messaging;
 using HitlSendReply.Modules.Replies.Domain.Abstractions.Repositories;
 using HitlSendReply.Modules.Replies.Domain.Runs;
@@ -43,6 +44,14 @@ internal sealed class RunRepository(IDbContextFactory<RepliesDbContext> contexts
 
         change(db);
         await scope.ServiceProvider.GetRequiredService<IDomainEventDispatcher>().DispatchAsync(run, cancellationToken);
-        await outbox.SaveChangesAndFlushMessagesAsync(cancellationToken);
+
+        try
+        {
+            await outbox.SaveChangesAndFlushMessagesAsync(cancellationToken);
+        }
+        catch (DbUpdateConcurrencyException stale)
+        {
+            throw new ConcurrencyConflictException($"Run {run.Id}", stale);
+        }
     }
 }

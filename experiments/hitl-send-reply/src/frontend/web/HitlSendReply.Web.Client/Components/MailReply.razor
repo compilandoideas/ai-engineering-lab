@@ -41,6 +41,11 @@
                 <div class="mt-4">
                     <AuditTimeline Entries="@(_run?.Audit ?? [])" />
                 </div>
+                @* What the reply cost: calls to the models (agent and judge), tokens and waiting time. *@
+                <div class="mt-4" data-testid="model-use">
+                    <div class="trace-label">@Text.ModelUse</div>
+                    <MudText Typo="Typo.body2" Class="mud-text-secondary">@ModelUse</MudText>
+                </div>
             </div>
         }
 
@@ -123,6 +128,13 @@
 
     private string ToneIcon => Pending is not null ? Icons.Material.Outlined.Gavel
         : _run?.Sent.Count > 0 ? Icons.Material.Outlined.TaskAlt : Icons.Material.Outlined.Block;
+
+    // "3 calls · 1,240 tokens sent · 210 tokens received · 2.4 s", or that no model was called.
+    private string ModelUse => _run?.Usage is { Calls: > 0 } use
+        ? string.Create(
+            System.Globalization.CultureInfo.CurrentCulture,
+            $"{use.Calls} {Text.ModelCalls} · {use.InputTokens:N0} {Text.TokensIn} · {use.OutputTokens:N0} {Text.TokensOut} · {use.Milliseconds / 1000.0:0.0} s")
+        : Text.NoModelCalled;
 
     private DecisionDto? LastDecision => Pending?.Decision ?? (_run?.Audit.LastOrDefault(e => e.Event == "policy-decision") is { } e
         ? new DecisionDto(e.Outcome ?? "", e.Stage ?? "", e.Reason ?? "")

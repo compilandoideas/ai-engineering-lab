@@ -123,6 +123,9 @@ if (!seeded) {
   await byId('edit').waitFor({ timeout: 30000 });
   await byId('why-toggle').click();
   await byId('why').waitFor();
+  // What the reply cost is under the audit; a designed case calls no model.
+  if (!(await byId('model-use').innerText()).includes('No model was called'))
+    throw new Error('The details do not show the model use of a designed case');
   await shot('inbox-details-1440-light');
   await byId('why-toggle').click();
   await byId('edit').click();

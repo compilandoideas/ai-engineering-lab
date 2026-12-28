@@ -21,6 +21,10 @@ public sealed class InMemoryDeliveryRepository(IServiceScopeFactory? scopes = nu
     public Task<Delivery?> FindByReplyAsync(string runId, string ticketId, string textHash, CancellationToken cancellationToken = default) =>
         Task.FromResult(_deliveries.Values.FirstOrDefault(d => d.RunId == runId && d.TicketId == ticketId && d.TextHash == textHash));
 
+    public Task<IReadOnlyList<Delivery>> ListClaimedBeforeAsync(DateTimeOffset moment, CancellationToken cancellationToken = default) =>
+        Task.FromResult<IReadOnlyList<Delivery>>(
+            [.. _deliveries.Values.Where(d => d.Status == DeliveryStatus.Sending && d.ClaimedAt is { } claimed && claimed <= moment)]);
+
     public Task AddAsync(Delivery delivery, CancellationToken cancellationToken = default)
     {
         _deliveries[delivery.Id] = delivery;

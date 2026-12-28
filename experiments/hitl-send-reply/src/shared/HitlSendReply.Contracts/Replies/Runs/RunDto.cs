@@ -11,4 +11,15 @@ public sealed record RunDto(
     IReadOnlyList<SentReplyDto> Sent,
     IReadOnlyList<AuditEntryDto> Audit,
     string AgentReply,
-    string? Error = null);
+    string? Error = null,
+    ModelUsageDto? Usage = null);
+
+/// <summary>
+/// What the run asked of the models, agent and judge together: calls, tokens sent and received, and
+/// the time spent waiting for them. All zero when a designed case played the agent.
+/// </summary>
+public sealed record ModelUsageDto(
+    int Calls,
+    long InputTokens,
+    long OutputTokens,
+    long Milliseconds);

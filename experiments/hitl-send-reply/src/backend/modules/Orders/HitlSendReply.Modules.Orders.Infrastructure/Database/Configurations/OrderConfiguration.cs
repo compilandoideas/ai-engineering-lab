@@ -24,6 +24,8 @@ internal sealed class OrderConfiguration : IEntityTypeConfiguration<Order>
         builder.Property(o => o.Currency).HasMaxLength(3);
         builder.Ignore(o => o.Total);
         builder.Ignore(o => o.DomainEvents);
+        // Postgres changes xmin on every write: a save that read an older one is refused.
+        builder.Property(o => o.Version).IsRowVersion();
 
         builder.HasOne<Customer>().WithMany().HasForeignKey(o => o.CustomerId).OnDelete(DeleteBehavior.Restrict);
         builder.HasIndex(o => new { o.CustomerId, o.Number }).IsUnique();

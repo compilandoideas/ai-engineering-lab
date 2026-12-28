@@ -10,6 +10,10 @@ public static class DeliveryErrors
     public static Error NotQueued(Guid deliveryId, DeliveryStatus status) =>
         Error.Conflict("Deliveries.NotQueued", $"Delivery '{deliveryId}' is already {status}.");
 
+    // Its outcome can only be recorded by the attempt that claimed it.
+    public static Error NotClaimed(Guid deliveryId, DeliveryStatus status) =>
+        Error.Conflict("Deliveries.NotClaimed", $"Delivery '{deliveryId}' is {status}: no attempt has claimed it.");
+
     // The mail server did not take the email; the delivery is still queued and will be tried again.
     public static Error NotSent(Guid deliveryId, int attempt, string reason) =>
         Error.Problem("Deliveries.NotSent", $"Attempt {attempt} of delivery '{deliveryId}' failed: {reason}");

@@ -59,6 +59,18 @@ public sealed class Run : AggregateRoot<string>
     /// <summary>The agent's last message to the operator (not the reply to the customer).</summary>
     public string FinalText { get; private set; } = "";
 
+    /// <summary>Calls to the models in this run, agent and judge together.</summary>
+    public int ModelCalls { get; private set; }
+
+    public long InputTokens { get; private set; }
+
+    public long OutputTokens { get; private set; }
+
+    /// <summary>Time spent waiting for the models, in milliseconds.</summary>
+    public long ModelMilliseconds { get; private set; }
+
+    public ModelUsage Usage => new(ModelCalls, InputTokens, OutputTokens, ModelMilliseconds);
+
     public static Run Start(
         string id,
         string ticketId,
@@ -91,6 +103,21 @@ public sealed class Run : AggregateRoot<string>
 
     private string QuoteFor(SentReply reply) =>
         SenderIsCustomer && reply.Key.TicketId == TicketId ? CustomerMessage : "";
+
+    /// <summary>
+    /// What the models were asked so far in this run. The count only grows: a figure lower than
+    /// the one already recorded (a session that started over) is ignored.
+    /// </summary>
+    public void RecordUsage(ModelUsage usage)
+    {
+        if (usage.Calls < ModelCalls)
+            return;
+
+        ModelCalls = usage.Calls;
+        InputTokens = usage.InputTokens;
+        OutputTokens = usage.OutputTokens;
+        ModelMilliseconds = usage.Milliseconds;
+    }
 
     public void Fail(string error)
     {

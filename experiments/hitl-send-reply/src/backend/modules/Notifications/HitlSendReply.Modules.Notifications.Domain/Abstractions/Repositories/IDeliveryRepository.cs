@@ -10,6 +10,9 @@ public interface IDeliveryRepository
     /// <summary>The delivery of one reply: a run, a ticket and the exact text.</summary>
     Task<Delivery?> FindByReplyAsync(string runId, string ticketId, string textHash, CancellationToken cancellationToken = default);
 
+    /// <summary>Deliveries claimed before that moment and never decided: their attempt did not come back.</summary>
+    Task<IReadOnlyList<Delivery>> ListClaimedBeforeAsync(DateTimeOffset moment, CancellationToken cancellationToken = default);
+
     Task AddAsync(Delivery delivery, CancellationToken cancellationToken = default);
 
     Task UpdateAsync(Delivery delivery, CancellationToken cancellationToken = default);

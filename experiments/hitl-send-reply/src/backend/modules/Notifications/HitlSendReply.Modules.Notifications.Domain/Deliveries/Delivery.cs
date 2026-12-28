@@ -3,14 +3,21 @@ using HitlSendReply.Common.Domain;
 namespace HitlSendReply.Modules.Notifications.Domain.Deliveries;
 
 /// <summary>
-/// One approved reply on its way to the customer's inbox. Queued when the reply is sent; each attempt
-/// to hand it to the mail server is counted, and after <see cref="MaxAttempts"/> failed ones it stays
-/// Failed. Its key (run, ticket, text hash) is the reply's, so the same reply is delivered once.
+/// One approved reply on its way to the customer's inbox. Queued when the reply is sent; an attempt
+/// claims it before it talks to the mail server, so two attempts at once send one email. Each claim
+/// is counted, and after <see cref="MaxAttempts"/> of them without a delivery it stays Failed. Its
+/// key (run, ticket, text hash) is the reply's, so the same reply is delivered once.
 /// </summary>
 public sealed class Delivery : AggregateRoot<Guid>
 {
     /// <summary>How many times the mail server is tried before the delivery is given up.</summary>
     public const int MaxAttempts = 3;
+
+    /// <summary>
+    /// How long a claim is trusted. Longer than any attempt takes, so a claim older than this was
+    /// left by a process that died while sending, and another attempt may take the delivery over.
+    /// </summary>
+    public static readonly TimeSpan ClaimTimeout = TimeSpan.FromMinutes(5);
 
     // For EF Core: a delivery is created through Queue and rebuilt from the database.
     private Delivery()
@@ -39,8 +46,11 @@ public sealed class Delivery : AggregateRoot<Guid>
 
     public DeliveryStatus Status { get; private set; } = DeliveryStatus.Queued;
 
-    /// <summary>How many times the mail server was tried.</summary>
+    /// <summary>How many attempts claimed the delivery to try the mail server.</summary>
     public int Attempts { get; private set; }
+
+    /// <summary>When the attempt in progress claimed it; null while no attempt has it.</summary>
+    public DateTimeOffset? ClaimedAt { get; private set; }
 
     /// <summary>Why the last attempt failed; null once delivered.</summary>
     public string? LastError { get; private set; }
@@ -81,14 +91,44 @@ public sealed class Delivery : AggregateRoot<Guid>
         };
     }
 
+    /// <summary>True when an attempt claimed it and never came back: its process died while sending.</summary>
+    public bool IsAbandoned(DateTimeOffset now) =>
+        Status == DeliveryStatus.Sending && ClaimedAt is { } claimed && now - claimed >= ClaimTimeout;
+
+    /// <summary>
+    /// An attempt takes the delivery before it talks to the mail server, and counts itself. Refused
+    /// while another attempt has it, and once it is decided. An abandoned claim can be taken over;
+    /// when the abandoned attempt was the last one allowed, the delivery is given up instead, so a
+    /// process that keeps dying cannot send the same email without end.
+    /// </summary>
+    public Result Claim(DateTimeOffset now)
+    {
+        var abandoned = IsAbandoned(now);
+
+        if (Status != DeliveryStatus.Queued && !abandoned)
+            return Result.Failure(DeliveryErrors.NotQueued(Id, Status));
+
+        if (abandoned && Attempts >= MaxAttempts)
+        {
+            GiveUp("The attempt was interrupted while sending.");
+            return Result.Failure(DeliveryErrors.NotQueued(Id, Status));
+        }
+
+        Attempts++;
+        Status = DeliveryStatus.Sending;
+        ClaimedAt = now;
+
+        return Result.Success();
+    }
+
     /// <summary>The mail server took the email. Raises DeliveryDelivered.</summary>
     public Result MarkDelivered(DateTimeOffset deliveredAt)
     {
-        if (Status != DeliveryStatus.Queued)
-            return Result.Failure(DeliveryErrors.NotQueued(Id, Status));
+        if (Status != DeliveryStatus.Sending)
+            return Result.Failure(DeliveryErrors.NotClaimed(Id, Status));
 
-        Attempts++;
         Status = DeliveryStatus.Delivered;
+        ClaimedAt = null;
         DeliveredAt = deliveredAt;
         LastError = null;
         RaiseDomainEvent(new DeliveryDeliveredDomainEvent(Id, RunId, TicketId, TextHash, deliveredAt));
@@ -97,23 +137,32 @@ public sealed class Delivery : AggregateRoot<Guid>
     }
 
     /// <summary>
-    /// An attempt failed. The delivery stays Queued for another attempt until the last one, which
-    /// leaves it Failed and raises DeliveryFailed.
+    /// The attempt failed. The delivery goes back to Queued for another attempt until the last one,
+    /// which leaves it Failed and raises DeliveryFailed.
     /// </summary>
     public Result RecordFailure(string error)
     {
-        if (Status != DeliveryStatus.Queued)
-            return Result.Failure(DeliveryErrors.NotQueued(Id, Status));
-
-        Attempts++;
-        LastError = error;
+        if (Status != DeliveryStatus.Sending)
+            return Result.Failure(DeliveryErrors.NotClaimed(Id, Status));
 
         if (Attempts >= MaxAttempts)
         {
-            Status = DeliveryStatus.Failed;
-            RaiseDomainEvent(new DeliveryFailedDomainEvent(Id, RunId, TicketId, TextHash, error));
+            GiveUp(error);
+            return Result.Success();
         }
 
+        Status = DeliveryStatus.Queued;
+        ClaimedAt = null;
+        LastError = error;
+
         return Result.Success();
+    }
+
+    private void GiveUp(string error)
+    {
+        Status = DeliveryStatus.Failed;
+        ClaimedAt = null;
+        LastError = error;
+        RaiseDomainEvent(new DeliveryFailedDomainEvent(Id, RunId, TicketId, TextHash, error));
     }
 }

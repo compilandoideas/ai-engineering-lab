@@ -4,6 +4,8 @@
        its body rendered from the Scriban templates in Gateway/Templates. -->
   <ItemGroup>
     <ProjectReference Include="..\HitlSendReply.Modules.Notifications.Application\HitlSendReply.Modules.Notifications.Application.csproj" />
+    <!-- For the database health check shared by the modules. -->
+    <ProjectReference Include="..\..\..\common\HitlSendReply.Common.Infrastructure\HitlSendReply.Common.Infrastructure.csproj" />
   </ItemGroup>
   <ItemGroup>
     <PackageReference Include="MailKit" />

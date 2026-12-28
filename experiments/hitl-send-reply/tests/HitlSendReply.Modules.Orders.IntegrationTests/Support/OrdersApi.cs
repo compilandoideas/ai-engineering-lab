@@ -24,6 +24,9 @@ public sealed class OrdersApi : WebApplicationFactory<HitlSendReply.Api.ApiMarke
     protected override void ConfigureWebHost(IWebHostBuilder builder) =>
         builder.UseSetting($"ConnectionStrings:{DependencyInjection.DatabaseName}", _postgres.GetConnectionString());
 
+    /// <summary>Stops the database under the running API, to see what the API says without it.</summary>
+    internal Task StopDatabaseAsync() => _postgres.StopAsync();
+
     public async Task InitializeAsync()
     {
         if (new DockerFactAttribute().Skip is null)

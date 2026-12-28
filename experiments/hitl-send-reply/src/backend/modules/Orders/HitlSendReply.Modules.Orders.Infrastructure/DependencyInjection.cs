@@ -1,5 +1,6 @@
+using HitlSendReply.Common.Infrastructure.Health;
 using HitlSendReply.Modules.Orders.Infrastructure.Seeding;
-using HitlSendReply.Common.Application.Orders;
+using HitlSendReply.Modules.Orders.PublicApi;
 using HitlSendReply.Modules.Orders.Domain.Abstractions.Repositories;
 using HitlSendReply.Modules.Orders.Infrastructure.Catalog;
 using HitlSendReply.Modules.Orders.Infrastructure.Database;
@@ -30,6 +31,7 @@ public static class DependencyInjection
         if (configuration.GetConnectionString(DatabaseName) is { Length: > 0 } connectionString)
         {
             services.AddDbContextFactory<OrdersDbContext>(options => Configure(options, connectionString));
+            services.AddDatabaseHealthCheck<OrdersDbContext>("orders-db");
             services.TryAddSingleton<ICustomerRepository, CustomerRepository>();
             services.TryAddSingleton<IOrderRepository, OrderRepository>();
         }

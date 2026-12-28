@@ -31,10 +31,12 @@ public class DeliveryTests
     public void Delivering_counts_the_attempt_and_raises_delivered()
     {
         var delivery = Queued();
+        delivery.Claim(Now);
 
         Assert.True(delivery.MarkDelivered(Now).IsSuccess);
 
         Assert.Equal((DeliveryStatus.Delivered, 1, Now), (delivery.Status, delivery.Attempts, delivery.DeliveredAt));
+        Assert.Null(delivery.ClaimedAt);
         var raised = Assert.IsType<DeliveryDeliveredDomainEvent>(Assert.Single(delivery.DomainEvents));
         Assert.Equal((delivery.Id, "run-1", "T-1001", "hash-1"), (raised.DeliveryId, raised.RunId, raised.TicketId, raised.TextHash));
     }
@@ -46,11 +48,13 @@ public class DeliveryTests
 
         for (var attempt = 1; attempt < Delivery.MaxAttempts; attempt++)
         {
+            delivery.Claim(Now);
             delivery.RecordFailure($"refused {attempt}");
             Assert.Equal((DeliveryStatus.Queued, attempt), (delivery.Status, delivery.Attempts));
             Assert.Empty(delivery.DomainEvents);
         }
 
+        delivery.Claim(Now);
         delivery.RecordFailure("refused again");
 
         Assert.Equal((DeliveryStatus.Failed, Delivery.MaxAttempts, "refused again"), (delivery.Status, delivery.Attempts, delivery.LastError));
@@ -61,8 +65,10 @@ public class DeliveryTests
     public void A_delivery_that_succeeds_after_failing_clears_the_error()
     {
         var delivery = Queued();
+        delivery.Claim(Now);
         delivery.RecordFailure("timeout");
 
+        delivery.Claim(Now);
         delivery.MarkDelivered(Now);
 
         Assert.Equal((DeliveryStatus.Delivered, 2, null), (delivery.Status, delivery.Attempts, delivery.LastError));
@@ -72,12 +78,67 @@ public class DeliveryTests
     public void A_decided_delivery_cannot_change()
     {
         var delivered = Queued();
+        delivered.Claim(Now);
         delivered.MarkDelivered(Now);
         delivered.ClearDomainEvents();
 
-        Assert.Equal("Deliveries.NotQueued", delivered.MarkDelivered(Now).Error.Code);
-        Assert.Equal("Deliveries.NotQueued", delivered.RecordFailure("late").Error.Code);
+        Assert.Equal("Deliveries.NotQueued", delivered.Claim(Now).Error.Code);
+        Assert.Equal("Deliveries.NotClaimed", delivered.MarkDelivered(Now).Error.Code);
+        Assert.Equal("Deliveries.NotClaimed", delivered.RecordFailure("late").Error.Code);
         Assert.Equal((DeliveryStatus.Delivered, 1), (delivered.Status, delivered.Attempts));
         Assert.Empty(delivered.DomainEvents);
+    }
+
+    [Fact]
+    public void An_outcome_needs_a_claim_first()
+    {
+        var delivery = Queued();
+
+        Assert.Equal("Deliveries.NotClaimed", delivery.MarkDelivered(Now).Error.Code);
+        Assert.Equal("Deliveries.NotClaimed", delivery.RecordFailure("refused").Error.Code);
+        Assert.Equal((DeliveryStatus.Queued, 0), (delivery.Status, delivery.Attempts));
+    }
+
+    [Fact]
+    public void While_one_attempt_has_it_another_cannot_claim_it()
+    {
+        var delivery = Queued();
+        delivery.Claim(Now);
+
+        var second = delivery.Claim(Now + Delivery.ClaimTimeout - TimeSpan.FromSeconds(1));
+
+        Assert.Equal("Deliveries.NotQueued", second.Error.Code);
+        Assert.Equal((DeliveryStatus.Sending, 1, Now), (delivery.Status, delivery.Attempts, delivery.ClaimedAt));
+    }
+
+    [Fact]
+    public void A_claim_that_never_came_back_is_taken_over_once_it_is_old_enough()
+    {
+        var delivery = Queued();
+        delivery.Claim(Now);
+        var later = Now + Delivery.ClaimTimeout;
+
+        Assert.True(delivery.IsAbandoned(later));
+        Assert.True(delivery.Claim(later).IsSuccess);
+
+        Assert.Equal((DeliveryStatus.Sending, 2, later), (delivery.Status, delivery.Attempts, delivery.ClaimedAt));
+    }
+
+    [Fact]
+    public void An_abandoned_last_attempt_is_given_up_instead_of_sent_again()
+    {
+        var delivery = Queued();
+        var at = Now;
+
+        for (var attempt = 1; attempt <= Delivery.MaxAttempts; attempt++)
+        {
+            Assert.True(delivery.Claim(at).IsSuccess);
+            at += Delivery.ClaimTimeout;
+        }
+
+        Assert.True(delivery.Claim(at).IsFailure);
+
+        Assert.Equal((DeliveryStatus.Failed, Delivery.MaxAttempts), (delivery.Status, delivery.Attempts));
+        Assert.IsType<DeliveryFailedDomainEvent>(Assert.Single(delivery.DomainEvents));
     }
 }

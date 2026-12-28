@@ -35,7 +35,8 @@ public sealed class Pipeline
     public required SupportRunner Runner { get; init; }
 
     /// <summary>The run as the application sees it: the agent behind its port and what it recorded.</summary>
-    public RunSession Session(RunMode mode, int? scenario = null) => new(RunId, Runner, Gateway, Audit, mode, scenario);
+    public RunSession Session(RunMode mode, int? scenario = null, IModelUsageMeter? usage = null) =>
+        new(RunId, Runner, Gateway, Audit, mode, scenario, usage);
 
     // Tests, evals and the CLI open runs without a host: one container for all of them, a scope per run.
     private static readonly Lazy<ServiceProvider> Standalone = new(() => new ServiceCollection()

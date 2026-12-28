@@ -221,7 +221,7 @@ src/backend/modules/Replies/      the Replies module, one project per layer (Hit
                     the queue, other modules' integration events: EmailDelivered- and
                     EmailFailedIntegrationEventHandler (send MarkDelivery), CustomerCreatedIntegrationEventHandler
                     (sends OpenTicket). A ticket holds no orders: they are read from the Orders module through
-                    IOrderCatalog (Common.Application/Orders) each time a ticket is loaded (ADR 0019)
+                    IOrderCatalog (Orders.PublicApi) each time a ticket is loaded (ADR 0019)
   .IntegrationEvents/ what the module tells other modules (ReplySentIntegrationEvent); plain data, the only
                     project of the module another module may reference
 src/backend/modules/Orders/ the Orders module, the same five projects (HitlSendReply.Modules.Orders.<Layer>): the system of record
@@ -234,6 +234,8 @@ src/backend/modules/Orders/ the Orders module, the same five projects (HitlSendR
                     modules read orders), Seeding/SampleOrders
   .Presentation/    Customers/CustomersEndpoints, Orders/OrdersEndpoints
   .IntegrationEvents/ CustomerCreatedIntegrationEvent (Replies opens the customer's ticket on it)
+  .PublicApi/       IOrderCatalog, OrderFacts, OrderLineFacts: what another module may ask Orders. With
+                    IntegrationEvents, the only projects of a module another module may reference (ADR 0020)
 src/backend/modules/Notifications/ the Notifications module, the same five projects (HitlSendReply.Modules.Notifications.<Layer>)
   .Domain/          Deliveries/ (Delivery aggregate root: Queued, Delivered or Failed, attempts, last error; its
                     events and errors), Abstractions/ (Repositories/ IDeliveryRepository, Gateway/ IEmailSender)

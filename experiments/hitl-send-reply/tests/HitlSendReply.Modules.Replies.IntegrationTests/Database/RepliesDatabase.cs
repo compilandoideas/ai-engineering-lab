@@ -1,5 +1,5 @@
 using HitlSendReply.Common.Application;
-using HitlSendReply.Common.Application.Orders;
+using HitlSendReply.Modules.Orders.PublicApi;
 using HitlSendReply.Common.Infrastructure;
 using HitlSendReply.Modules.Orders.Infrastructure;
 using HitlSendReply.Modules.Replies.Infrastructure;

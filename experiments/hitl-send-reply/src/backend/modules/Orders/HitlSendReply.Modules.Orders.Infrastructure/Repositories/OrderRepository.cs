@@ -1,3 +1,4 @@
+using HitlSendReply.Common.Application.Exceptions;
 using HitlSendReply.Modules.Orders.Domain.Abstractions.Repositories;
 using HitlSendReply.Modules.Orders.Domain.Orders;
 using HitlSendReply.Modules.Orders.Infrastructure.Database;
@@ -40,13 +41,18 @@ internal sealed class OrderRepository(IDbContextFactory<OrdersDbContext> context
     public async Task SaveStatusAsync(Order order, CancellationToken cancellationToken = default)
     {
         await using var db = await contexts.CreateDbContextAsync(cancellationToken);
-        await db.Orders
-            .Where(o => o.Id == order.Id)
+
+        // Only the row this order was read from: one saved by someone else in between has another version.
+        var saved = await db.Orders
+            .Where(o => o.Id == order.Id && o.Version == order.Version)
             .ExecuteUpdateAsync(
                 update => update
                     .SetProperty(o => o.Status, order.Status)
                     .SetProperty(o => o.ShippedOn, order.ShippedOn)
                     .SetProperty(o => o.EstimatedDelivery, order.EstimatedDelivery),
                 cancellationToken);
+
+        if (saved == 0)
+            throw new ConcurrencyConflictException($"Order {order.Number}");
     }
 }

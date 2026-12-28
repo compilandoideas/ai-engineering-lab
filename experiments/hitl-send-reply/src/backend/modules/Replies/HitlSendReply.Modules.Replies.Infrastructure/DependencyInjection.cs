@@ -1,4 +1,5 @@
-using HitlSendReply.Common.Application.Orders;
+using HitlSendReply.Common.Infrastructure.Health;
+using HitlSendReply.Modules.Orders.PublicApi;
 using HitlSendReply.Modules.Replies.Application.Abstractions.Approval;
 using HitlSendReply.Modules.Replies.Application.Abstractions.Audit;
 using HitlSendReply.Modules.Replies.Application.Abstractions.Runs;
@@ -158,6 +159,7 @@ public static class DependencyInjection
     private static void AddRepliesDatabase(this IServiceCollection services, string connectionString)
     {
         services.AddDbContextFactory<RepliesDbContext>(options => Configure(options, connectionString));
+        services.AddDatabaseHealthCheck<RepliesDbContext>("replies-db");
 
         services.AddSingleton<IRunRepository, RunRepository>();
         services.AddSingleton<IInboundEmailLog, InboundEmailLog>();

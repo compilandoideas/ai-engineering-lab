@@ -1,11 +1,15 @@
 using System.Net;
 using System.Net.Http.Json;
+using HitlSendReply.Common.Application.Exceptions;
 using HitlSendReply.Contracts.Demo;
 using HitlSendReply.Contracts.Orders;
+using HitlSendReply.Modules.Orders.Domain.Abstractions.Repositories;
+using HitlSendReply.Modules.Orders.Domain.Orders;
 using HitlSendReply.Modules.Orders.IntegrationTests.Support;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
 using Xunit;
 
 namespace HitlSendReply.Modules.Orders.IntegrationTests.Api;
@@ -112,6 +116,27 @@ public sealed class OrdersApiTests(OrdersApi api) : IClassFixture<OrdersApi>
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         Assert.Equal(("Delivered", new DateOnly(2026, 12, 6)), (read!.Status, read.EstimatedDelivery));
         Assert.Equal(order.Lines, read.Lines);
+    }
+
+    [DockerFact]
+    public async Task A_change_of_status_that_read_the_order_before_another_change_is_refused()
+    {
+        // Two people open the same order and both change it: the second would write over the first.
+        var customer = await NewCustomerAsync();
+        var created = await Http.PostAsJsonAsync("/api/orders", Order(customer.Id, lines: TwoLines));
+        var id = (await created.Content.ReadFromJsonAsync<OrderDto>())!.Id;
+        var orders = api.Services.GetRequiredService<IOrderRepository>();
+        var first = (await orders.FindAsync(id))!;
+        var second = (await orders.FindAsync(id))!;
+
+        first.ChangeStatus(OrderStatus.Delivered, new DateOnly(2026, 12, 2), new DateOnly(2026, 12, 6));
+        await orders.SaveStatusAsync(first);
+        second.ChangeStatus(OrderStatus.Cancelled, null, null);
+
+        await Assert.ThrowsAsync<ConcurrencyConflictException>(() => orders.SaveStatusAsync(second));
+
+        var read = await Http.GetFromJsonAsync<OrderDto>($"/api/orders/{id}");
+        Assert.Equal("Delivered", read!.Status);
     }
 
     [DockerFact]

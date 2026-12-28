@@ -17,8 +17,10 @@ quantity and unit price; the total is the sum of the lines). Its own schema (`or
 endpoints (`/api/customers`, `/api/orders`) and a screen in the support web to create both.
 
 **Replies stores no orders.** A ticket keeps who the customer is, the channel and the language.
-Each time a ticket is loaded, its customer's orders are read through `IOrderCatalog`
-(`Common.Application/Orders`), a port the Orders module implements over its repositories. So an
+Each time a ticket is loaded, its customer's orders are read through `IOrderCatalog`, a port the
+Orders module implements over its repositories (first in `Common.Application/Orders`; since
+[ADR 0020](0020-a-module-is-asked-through-its-public-api-project.md) in the module's own
+`HitlSendReply.Modules.Orders.PublicApi`). So an
 order created a minute ago is what the agent reads, what the fact checker compares against and
 what the judge is shown; there is no copy to fall out of date.
 

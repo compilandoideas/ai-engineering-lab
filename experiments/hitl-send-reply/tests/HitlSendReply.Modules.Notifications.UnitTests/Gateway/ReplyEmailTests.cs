@@ -155,4 +155,19 @@ public class ReplyEmailTests
         Assert.Equal("help@example.com", message.From.Mailboxes.Single().Address);
         Assert.Contains("because you wrote to help@example.com.", message.TextBody, StringComparison.Ordinal);
     }
+
+    [Fact]
+    public void Every_attempt_of_one_delivery_carries_the_same_message_id_and_another_delivery_another()
+    {
+        var delivery = DeliveryOf("Your order shipped.");
+        var smtp = new SmtpOptions { FromAddress = "help@example.com" };
+
+        var first = ReplyEmail.Compose(delivery, smtp);
+        var again = ReplyEmail.Compose(delivery, smtp);
+        var other = ReplyEmail.Compose(DeliveryOf("Your order shipped."), smtp);
+
+        Assert.Equal($"delivery-{delivery.Id:n}@example.com", first.MessageId);
+        Assert.Equal(first.MessageId, again.MessageId);
+        Assert.NotEqual(first.MessageId, other.MessageId);
+    }
 }

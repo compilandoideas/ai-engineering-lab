@@ -1,4 +1,4 @@
-namespace HitlSendReply.Common.Application.Orders;
+namespace HitlSendReply.Modules.Orders.PublicApi;
 
 /// <summary>One order as other modules see it. Status is Processing, Shipped, Delivered or Cancelled.</summary>
 public sealed record OrderFacts(

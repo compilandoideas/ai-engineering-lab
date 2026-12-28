@@ -19,6 +19,14 @@ public sealed class LiveModels(LlmSettings? settings) : IDisposable
 
     public IReplyJudge CreateJudge() => settings!.CreateJudge((_judge ?? throw new InvalidOperationException(LlmSettings.MissingMessage)).Value);
 
+    /// <summary>The agent's model for one run: its calls are traced and counted on the run's meter.</summary>
+    public IChatClient AgentFor(ModelUsageMeter meter) => new MeteredChatClient(Agent, "agent", settings!.AgentModel, meter);
+
+    /// <summary>The judge for one run, on a model whose calls are traced and counted on the run's meter.</summary>
+    public IReplyJudge CreateJudge(ModelUsageMeter meter) =>
+        settings!.CreateJudge(new MeteredChatClient(
+            (_judge ?? throw new InvalidOperationException(LlmSettings.MissingMessage)).Value, "judge", settings.JudgeModel, meter));
+
     public void Dispose()
     {
         if (_agent is { IsValueCreated: true })

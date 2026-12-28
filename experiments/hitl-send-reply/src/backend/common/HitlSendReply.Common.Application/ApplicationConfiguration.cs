@@ -33,8 +33,8 @@ public static class ApplicationConfiguration
         services.AddScoped<IDomainEventDispatcher, DomainEventDispatcher>();
 
         // TryDecorate decorates only registered handlers. At runtime the order is the reverse of registration.
-        // Register: Validation -> Logging -> ExceptionHandling
-        // Runtime: ExceptionHandling -> Logging -> Validation
+        // Register: Validation -> Logging -> ExceptionHandling -> Tracing
+        // Runtime: Tracing -> ExceptionHandling -> Logging -> Validation
 
         services.TryDecorate(typeof(ICommandHandler<,>), typeof(ValidationDecorator.CommandHandlerT<,>));
         services.TryDecorate(typeof(ICommandHandler<>), typeof(ValidationDecorator.CommandHandler<>));
@@ -46,6 +46,10 @@ public static class ApplicationConfiguration
         services.TryDecorate(typeof(ICommandHandler<,>), typeof(ExceptionHandlingDecorator.CommandHandlerT<,>));
         services.TryDecorate(typeof(ICommandHandler<>), typeof(ExceptionHandlingDecorator.CommandHandler<>));
         services.TryDecorate(typeof(IQueryHandler<,>), typeof(ExceptionHandlingDecorator.QueryHandler<,>));
+
+        services.TryDecorate(typeof(ICommandHandler<,>), typeof(TracingDecorator.CommandHandlerT<,>));
+        services.TryDecorate(typeof(ICommandHandler<>), typeof(TracingDecorator.CommandHandler<>));
+        services.TryDecorate(typeof(IQueryHandler<,>), typeof(TracingDecorator.QueryHandler<,>));
 
         services.AddValidatorsFromAssemblies(moduleAssemblies, includeInternalTypes: true);
 
