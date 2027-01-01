@@ -1,3 +1,4 @@
+using HitlSendReply.Modules.Replies.Application.Abstractions.Agent;
 using RunId = HitlSendReply.Modules.Replies.Domain.Runs.RunId;
 using HitlSendReply.Modules.Replies.Infrastructure.Audit;
 using RunMode = HitlSendReply.Modules.Replies.Domain.Runs.RunMode;
@@ -156,12 +157,12 @@ public class InboundEmailTests
         var handler = Handler(new DelegateSessionFactory(_ => Pipeline.Create(model, ScriptedJudge.AlwaysClear(), null).Session(RunMode.Live)));
 
         var result = Receive(handler, Email("li.wang@example.com"));
-        model.Fail(new HttpRequestException("model endpoint unavailable"));
+        model.Fail(new HttpRequestException("Connection refused (llm.internal:8443)"));
         var started = await StartedRunAsync(result);
         var run = await ReadAsync(started.Run.Id.Value);
 
         Assert.Equal(RunStatus.Failed, run.Status);
-        Assert.Equal("model endpoint unavailable", run.Error);
+        Assert.Equal(RunFailure.Unreachable, run.Error);
         Assert.Empty(run.Sent);
     }
 

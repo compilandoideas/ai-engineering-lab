@@ -73,7 +73,7 @@ internal sealed partial class ReviewRunCommandHandler(
                 await running.FailAsync(run, failure);
                 await runs.UpdateAsync(run, CancellationToken.None);
 
-                return Result.Failure(RunErrors.ResumeFailed(run.Id, failure.Message));
+                return Result.Failure(RunErrors.ResumeFailed(run.Id, run.Error!));
             }
 
             await running.SyncAsync(run, CancellationToken.None);

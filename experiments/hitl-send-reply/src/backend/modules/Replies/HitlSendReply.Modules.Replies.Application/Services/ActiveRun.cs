@@ -67,7 +67,8 @@ public sealed class ActiveRun(RunSession session, TimeSpan? settleRetryPause = n
     /// <summary>
     /// Ends the run as failed after the agent broke, at its start or while it continued after a
     /// review. What the agent sent before it broke is recorded too, so it is still delivered, and the
-    /// run still cost what it asked. The caller saves the run.
+    /// run still cost what it asked. The run keeps a sentence a reviewer may read, never the
+    /// exception's own message. The caller saves the run and logs the exception.
     /// </summary>
     public async Task FailAsync(Run run, Exception failure)
     {
@@ -83,7 +84,7 @@ public sealed class ActiveRun(RunSession session, TimeSpan? settleRetryPause = n
             // the replies are recorded when the process next starts.
         }
 
-        run.Fail(failure.Message, sent);
+        run.Fail(RunFailure.Describe(failure), sent);
         RecordUsage(run);
     }
 

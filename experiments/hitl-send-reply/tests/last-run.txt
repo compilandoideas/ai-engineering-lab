@@ -1,5 +1,5 @@
 # dotnet test HitlSendReply.slnx — 2027-01-01T23:26Z — SDK 10.0.400 — Microsoft.Agents.AI 1.28.0 — Darwin arm64 — Postgres and Mailpit via Testcontainers
-# Modules.Replies: UnitTests 211, IntegrationTests 142, ArchitectureTests 17, Evals 18 (2 skipped: the live judge gate runs only with LAB_EVAL=1) · Modules.Orders: UnitTests 33, IntegrationTests 12, ArchitectureTests 11 · Modules.Notifications: UnitTests 35, IntegrationTests 9, ArchitectureTests 12 · ArchitectureTests 17 · Inbox.IntegrationTests 38 · Web.UnitTests 32
+# Modules.Replies: UnitTests 211, IntegrationTests 145, ArchitectureTests 17, Evals 18 (2 skipped: the live judge gate runs only with LAB_EVAL=1) · Modules.Orders: UnitTests 33, IntegrationTests 12, ArchitectureTests 11 · Modules.Notifications: UnitTests 35, IntegrationTests 9, ArchitectureTests 12 · ArchitectureTests 17 · Inbox.IntegrationTests 38 · Web.UnitTests 32
   Passed HitlSendReply.ArchitectureTests.Layers.SolutionTests.A_module_reaches_another_module_only_through_its_public_api_and_its_integration_events
   Passed HitlSendReply.ArchitectureTests.Layers.SolutionTests.Common_never_knows_a_module
   Passed HitlSendReply.ArchitectureTests.Layers.SolutionTests.Only_a_module_infrastructure_knows_the_database
@@ -290,6 +290,9 @@
   Passed HitlSendReply.Modules.Replies.IntegrationTests.Runs.RunResumeFailureTests.A_run_that_failed_while_it_continued_takes_no_second_review
   Passed HitlSendReply.Modules.Replies.IntegrationTests.Runs.RunResumeFailureTests.An_agent_that_breaks_after_a_rejection_fails_the_run_and_sends_nothing
   Passed HitlSendReply.Modules.Replies.IntegrationTests.Runs.RunResumeFailureTests.An_agent_that_breaks_after_an_approval_fails_the_run_and_the_approved_reply_still_leaves
+  Passed HitlSendReply.Modules.Replies.IntegrationTests.Runs.RunResumeFailureTests.What_the_provider_or_the_database_said_never_reaches_the_run(kind: typeof(System.InvalidOperationException), shown: "The agent failed. The details are in the server lo"···)
+  Passed HitlSendReply.Modules.Replies.IntegrationTests.Runs.RunResumeFailureTests.What_the_provider_or_the_database_said_never_reaches_the_run(kind: typeof(System.Net.Http.HttpRequestException), shown: "The model could not be reached.")
+  Passed HitlSendReply.Modules.Replies.IntegrationTests.Runs.RunResumeFailureTests.What_the_provider_or_the_database_said_never_reaches_the_run(kind: typeof(System.Threading.Tasks.TaskCanceledException), shown: "The model did not answer in time.")
   Passed HitlSendReply.Modules.Replies.IntegrationTests.Scenarios.ScenarioTests.Rejected_draft_is_rewritten_and_the_new_call_goes_through_the_whole_policy_again
   Passed HitlSendReply.Modules.Replies.IntegrationTests.Scenarios.ScenarioTests.S1_verified_fact_is_sent_without_a_human(lang: "en")
   Passed HitlSendReply.Modules.Replies.IntegrationTests.Scenarios.ScenarioTests.S1_verified_fact_is_sent_without_a_human(lang: "es")

@@ -1,3 +1,4 @@
+using HitlSendReply.Modules.Replies.Application.Abstractions.Agent;
 using HitlSendReply.Modules.Replies.Application.Runs.ReviewRun;
 using HitlSendReply.Modules.Replies.Application.Services;
 using HitlSendReply.Modules.Replies.Domain.Publishing;
@@ -76,6 +77,18 @@ public sealed class RunResumeFailureTests
         Assert.Equal(RunStatus.Failed, run.Status);
         Assert.Empty(run.Sent);
         Assert.Empty(await active.Session.Gateway.SentAsync());
+    }
+
+    [Theory]
+    [InlineData(typeof(HttpRequestException), RunFailure.Unreachable)]
+    [InlineData(typeof(TaskCanceledException), RunFailure.TimedOut)]
+    [InlineData(typeof(InvalidOperationException), RunFailure.Unknown)]
+    public void What_the_provider_or_the_database_said_never_reaches_the_run(Type kind, string shown)
+    {
+        var failure = (Exception)Activator.CreateInstance(kind, "401 from https://llm.internal:8443/v1 with key sk-live-123")!;
+
+        Assert.Equal(shown, RunFailure.Describe(failure));
+        Assert.Equal("The run reached its limit.", RunFailure.Describe(new ModelBudgetExceededException("The run reached its limit.")));
     }
 
     [Fact]

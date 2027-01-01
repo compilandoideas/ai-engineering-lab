@@ -178,7 +178,10 @@ Status: In progress
 - [x] Tamaños: el agente lee hasta 20.000 caracteres de un correo (con marca de corte); id del
       correo 200, remitente 320, revisor 200, motivo 2.000, texto editado 10.000.
 - [x] `failure-modes.md`, `limits.md` y `threat-model.md` al día; `tests/last-run.txt` y README (585).
-- [ ] Commit y push al PR #15 cuando el usuario lo pida; CI verde.
+- [x] Commit `f0108b1`; el PR #15 se fusionó antes de que llegara, así que va en el PR #17.
+- [x] Hallazgo de la revisión de seguridad: la ejecución guarda una frase fija por tipo de falla
+      (`RunFailure.Describe`), nunca el mensaje de la excepción; el detalle queda en el log.
+- [ ] Commit y push de esa corrección al PR #17 cuando el usuario lo pida; CI verde.
 
 ### Verification Plan
 - `dotnet build HitlSendReply.slnx` sin advertencias; suite completa desde los `.trx`: 0 fallas.
