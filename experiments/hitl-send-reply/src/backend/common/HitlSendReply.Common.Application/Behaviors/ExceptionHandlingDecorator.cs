@@ -7,6 +7,10 @@ namespace HitlSendReply.Common.Application.Behaviors;
 
 internal static class ExceptionHandlingDecorator
 {
+    // Not a failure of the server: the caller read a state that is no longer the saved one.
+    private static Error Conflict(ConcurrencyConflictException conflict) =>
+        Error.Conflict("General.ConcurrencyConflict", $"{conflict.Message} Read it again and retry.");
+
     internal sealed class CommandHandler<TCommand>(
         ICommandHandler<TCommand> innerHandler,
         ILogger<CommandHandler<TCommand>> logger)
@@ -18,6 +22,10 @@ internal static class ExceptionHandlingDecorator
             try
             {
                 return await innerHandler.Handle(command, cancellationToken);
+            }
+            catch (ConcurrencyConflictException conflict)
+            {
+                return Result.Failure(Conflict(conflict));
             }
             catch (Exception exception)
             {
@@ -39,6 +47,10 @@ internal static class ExceptionHandlingDecorator
             try
             {
                 return await innerHandler.Handle(command, cancellationToken);
+            }
+            catch (ConcurrencyConflictException conflict)
+            {
+                return Result.Failure<TResponse>(Conflict(conflict));
             }
             catch (Exception exception)
             {

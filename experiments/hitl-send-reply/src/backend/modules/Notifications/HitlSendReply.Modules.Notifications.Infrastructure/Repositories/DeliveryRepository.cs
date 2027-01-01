@@ -1,3 +1,4 @@
+using HitlSendReply.Common.Application.Exceptions;
 using HitlSendReply.Common.Application.Messaging;
 using HitlSendReply.Modules.Notifications.Domain.Abstractions.Repositories;
 using HitlSendReply.Modules.Notifications.Domain.Deliveries;
@@ -16,7 +17,7 @@ namespace HitlSendReply.Modules.Notifications.Infrastructure.Repositories;
 internal sealed class DeliveryRepository(IDbContextFactory<NotificationsDbContext> contexts, IServiceScopeFactory scopes)
     : IDeliveryRepository
 {
-    public async Task<Delivery?> FindAsync(Guid deliveryId, CancellationToken cancellationToken = default)
+    public async Task<Delivery?> FindAsync(DeliveryId deliveryId, CancellationToken cancellationToken = default)
     {
         await using var db = await contexts.CreateDbContextAsync(cancellationToken);
         return await db.Deliveries.AsNoTracking().SingleOrDefaultAsync(d => d.Id == deliveryId, cancellationToken);
@@ -27,6 +28,14 @@ internal sealed class DeliveryRepository(IDbContextFactory<NotificationsDbContex
         await using var db = await contexts.CreateDbContextAsync(cancellationToken);
         return await db.Deliveries.AsNoTracking()
             .SingleOrDefaultAsync(d => d.RunId == runId && d.TicketId == ticketId && d.TextHash == textHash, cancellationToken);
+    }
+
+    public async Task<IReadOnlyList<Delivery>> ListClaimedBeforeAsync(DateTimeOffset moment, CancellationToken cancellationToken = default)
+    {
+        await using var db = await contexts.CreateDbContextAsync(cancellationToken);
+        return await db.Deliveries.AsNoTracking()
+            .Where(d => d.Status == DeliveryStatus.Sending && d.ClaimedAt != null && d.ClaimedAt <= moment)
+            .ToListAsync(cancellationToken);
     }
 
     public Task AddAsync(Delivery delivery, CancellationToken cancellationToken = default) =>
@@ -44,6 +53,14 @@ internal sealed class DeliveryRepository(IDbContextFactory<NotificationsDbContex
 
         change(db);
         await scope.ServiceProvider.GetRequiredService<IDomainEventDispatcher>().DispatchAsync(delivery, cancellationToken);
-        await outbox.SaveChangesAndFlushMessagesAsync(cancellationToken);
+
+        try
+        {
+            await outbox.SaveChangesAndFlushMessagesAsync(cancellationToken);
+        }
+        catch (DbUpdateConcurrencyException stale)
+        {
+            throw new ConcurrencyConflictException($"Delivery {delivery.Id}", stale);
+        }
     }
 }

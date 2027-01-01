@@ -4,13 +4,13 @@ namespace HitlSendReply.Modules.Notifications.Domain.Deliveries;
 
 /// <summary>Every attempt failed: the reply did not reach the customer.</summary>
 public sealed class DeliveryFailedDomainEvent(
-    Guid deliveryId,
+    DeliveryId deliveryId,
     string runId,
     string ticketId,
     string textHash,
     string error) : DomainEvent
 {
-    public Guid DeliveryId { get; } = deliveryId;
+    public DeliveryId DeliveryId { get; } = deliveryId;
 
     public string RunId { get; } = runId;
 

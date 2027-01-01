@@ -13,6 +13,8 @@
     <PackageReference Include="WolverineFx.RuntimeCompilation" />
     <!-- Wolverine pulls an older EF Core; the modules use this one. -->
     <PackageReference Include="Microsoft.EntityFrameworkCore.Relational" />
+    <!-- /health asks each module's database: the check lives here, the endpoint in ServiceDefaults. -->
+    <PackageReference Include="Microsoft.Extensions.Diagnostics.HealthChecks" />
   </ItemGroup>
   <ItemGroup>
     <InternalsVisibleTo Include="HitlSendReply.Modules.Replies.IntegrationTests" />

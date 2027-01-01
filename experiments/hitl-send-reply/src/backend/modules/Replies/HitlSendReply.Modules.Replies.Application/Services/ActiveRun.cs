@@ -46,6 +46,9 @@ public sealed class ActiveRun(RunSession session)
                     if (_agentRun is null)
                         run.Fail(ex.Message);
 
+                    // A run that failed still cost what it asked before failing.
+                    RecordUsage(run);
+
                     onFailure(ex);
                 }
 
@@ -61,9 +64,17 @@ public sealed class ActiveRun(RunSession session)
             }
         });
 
+    private void RecordUsage(Run run)
+    {
+        if (Session.Usage is { } meter)
+            run.RecordUsage(meter.Snapshot());
+    }
+
     /// <summary>Copies where the agent stopped, and what the reply gateway delivered, onto the run.</summary>
     public async Task SyncAsync(Run run, CancellationToken cancellationToken = default)
     {
+        RecordUsage(run);
+
         if (_agentRun is not { } agent)
             return;
 

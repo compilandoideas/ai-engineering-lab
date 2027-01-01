@@ -62,7 +62,12 @@ public sealed record Labels(
     string Details,
     string HideDetails,
     string DraftedByAgent,
-    string Tagline)
+    string Tagline,
+    string ModelUse,
+    string ModelCalls,
+    string TokensIn,
+    string TokensOut,
+    string NoModelCalled)
 {
     public string Folder(HitlSendReply.Contracts.Mailbox.MailFolder folder) => Folders[folder];
 
@@ -135,7 +140,12 @@ public sealed record Labels(
         Details: "Details",
         HideDetails: "Hide details",
         DraftedByAgent: "Drafted by the agent",
-        Tagline: "AI with human review");
+        Tagline: "AI with human review",
+        ModelUse: "Model use",
+        ModelCalls: "calls",
+        TokensIn: "tokens sent",
+        TokensOut: "tokens received",
+        NoModelCalled: "No model was called: a designed case played the agent.");
 
     public static readonly Labels Es = new(
         Code: "es",
@@ -206,5 +216,10 @@ public sealed record Labels(
         Details: "Detalles",
         HideDetails: "Ocultar detalles",
         DraftedByAgent: "Borrador del agente",
-        Tagline: "IA con revisión humana");
+        Tagline: "IA con revisión humana",
+        ModelUse: "Uso del modelo",
+        ModelCalls: "llamadas",
+        TokensIn: "tokens enviados",
+        TokensOut: "tokens recibidos",
+        NoModelCalled: "No se llamó a ningún modelo: un caso diseñado hizo de agente.");
 }

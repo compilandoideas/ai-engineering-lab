@@ -44,6 +44,10 @@ namespace HitlSendReply.Modules.Replies.Infrastructure.Database.Migrations
                         .HasColumnType("text")
                         .HasColumnName("final_text");
 
+                    b.Property<long>("InputTokens")
+                        .HasColumnType("bigint")
+                        .HasColumnName("input_tokens");
+
                     b.Property<string>("Language")
                         .IsRequired()
                         .HasMaxLength(2)
@@ -55,6 +59,18 @@ namespace HitlSendReply.Modules.Replies.Infrastructure.Database.Migrations
                         .HasMaxLength(20)
                         .HasColumnType("character varying(20)")
                         .HasColumnName("mode");
+
+                    b.Property<int>("ModelCalls")
+                        .HasColumnType("integer")
+                        .HasColumnName("model_calls");
+
+                    b.Property<long>("ModelMilliseconds")
+                        .HasColumnType("bigint")
+                        .HasColumnName("model_milliseconds");
+
+                    b.Property<long>("OutputTokens")
+                        .HasColumnType("bigint")
+                        .HasColumnName("output_tokens");
 
                     b.Property<string>("PendingReviews")
                         .IsRequired()
@@ -92,6 +108,12 @@ namespace HitlSendReply.Modules.Replies.Infrastructure.Database.Migrations
                         .HasColumnType("character varying(20)")
                         .HasColumnName("ticket_id");
 
+                    b.Property<uint>("Version")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
                     b.HasKey("Id")
                         .HasName("pk_runs");
 
@@ -125,6 +147,12 @@ namespace HitlSendReply.Modules.Replies.Infrastructure.Database.Migrations
                     b.Property<bool>("IsClosed")
                         .HasColumnType("boolean")
                         .HasColumnName("is_closed");
+
+                    b.Property<uint>("Version")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
 
                     b.HasKey("Language", "Id")
                         .HasName("pk_tickets");

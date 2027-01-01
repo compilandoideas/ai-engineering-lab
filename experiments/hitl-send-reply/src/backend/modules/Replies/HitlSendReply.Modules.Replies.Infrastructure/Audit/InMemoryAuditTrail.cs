@@ -1,4 +1,5 @@
 using HitlSendReply.Modules.Replies.Application.Abstractions.Audit;
+using HitlSendReply.Modules.Replies.Domain.Runs;
 
 namespace HitlSendReply.Modules.Replies.Infrastructure.Audit;
 
@@ -8,6 +9,6 @@ namespace HitlSendReply.Modules.Replies.Infrastructure.Audit;
 /// </summary>
 public sealed class InMemoryAuditTrail : IAuditTrail
 {
-    public Task<IReadOnlyList<AuditEntry>> ForRunAsync(string runId, CancellationToken cancellationToken = default) =>
+    public Task<IReadOnlyList<AuditEntry>> ForRunAsync(RunId runId, CancellationToken cancellationToken = default) =>
         Task.FromResult<IReadOnlyList<AuditEntry>>([]);
 }

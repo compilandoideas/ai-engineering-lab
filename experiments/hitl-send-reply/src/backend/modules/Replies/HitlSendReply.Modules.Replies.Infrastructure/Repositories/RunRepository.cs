@@ -1,3 +1,4 @@
+using HitlSendReply.Common.Application.Exceptions;
 using HitlSendReply.Common.Application.Messaging;
 using HitlSendReply.Modules.Replies.Domain.Abstractions.Repositories;
 using HitlSendReply.Modules.Replies.Domain.Runs;
@@ -16,13 +17,13 @@ namespace HitlSendReply.Modules.Replies.Infrastructure.Repositories;
 /// </summary>
 internal sealed class RunRepository(IDbContextFactory<RepliesDbContext> contexts, IServiceScopeFactory scopes) : IRunRepository
 {
-    public async Task<Run?> FindAsync(string runId, CancellationToken cancellationToken = default)
+    public async Task<Run?> FindAsync(RunId runId, CancellationToken cancellationToken = default)
     {
         await using var db = await contexts.CreateDbContextAsync(cancellationToken);
         return await db.Runs.AsNoTracking().SingleOrDefaultAsync(r => r.Id == runId, cancellationToken);
     }
 
-    public async Task<IReadOnlyList<Run>> ListForTicketAsync(string ticketId, Language language, CancellationToken cancellationToken = default)
+    public async Task<IReadOnlyList<Run>> ListForTicketAsync(TicketId ticketId, Language language, CancellationToken cancellationToken = default)
     {
         await using var db = await contexts.CreateDbContextAsync(cancellationToken);
         return await db.Runs.AsNoTracking().Where(r => r.TicketId == ticketId && r.Language == language).ToListAsync(cancellationToken);
@@ -43,6 +44,14 @@ internal sealed class RunRepository(IDbContextFactory<RepliesDbContext> contexts
 
         change(db);
         await scope.ServiceProvider.GetRequiredService<IDomainEventDispatcher>().DispatchAsync(run, cancellationToken);
-        await outbox.SaveChangesAndFlushMessagesAsync(cancellationToken);
+
+        try
+        {
+            await outbox.SaveChangesAndFlushMessagesAsync(cancellationToken);
+        }
+        catch (DbUpdateConcurrencyException stale)
+        {
+            throw new ConcurrencyConflictException($"Run {run.Id}", stale);
+        }
     }
 }

@@ -1,0 +1,5 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- What another module may ask the Orders module: the order catalog, a port with plain data.
+       With IntegrationEvents (what Orders tells), the only projects of this module another module
+       may reference. It references nothing: no domain type of Orders leaves the module. -->
+</Project>

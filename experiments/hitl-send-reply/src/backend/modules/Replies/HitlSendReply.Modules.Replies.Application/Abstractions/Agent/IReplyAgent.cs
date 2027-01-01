@@ -1,4 +1,5 @@
 using HitlSendReply.Modules.Replies.Domain.Publishing;
+using HitlSendReply.Modules.Replies.Domain.Tickets;
 
 namespace HitlSendReply.Modules.Replies.Application.Abstractions.Agent;
 
@@ -8,7 +9,7 @@ namespace HitlSendReply.Modules.Replies.Application.Abstractions.Agent;
 /// </summary>
 public interface IReplyAgent
 {
-    Task<IReplyRun> StartAsync(string ticketId, string customerMessage, CancellationToken cancellationToken = default);
+    Task<IReplyRun> StartAsync(TicketId ticketId, string customerMessage, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Records the verdict on one pending review and continues when nothing else is pending.

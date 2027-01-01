@@ -1,5 +1,6 @@
 using HitlSendReply.Common.Application.Messaging;
 using HitlSendReply.Contracts.Orders;
+using HitlSendReply.Modules.Orders.Domain.Customers;
 
 namespace HitlSendReply.Modules.Orders.Application.Orders.CreateOrder;
 
@@ -8,7 +9,7 @@ namespace HitlSendReply.Modules.Orders.Application.Orders.CreateOrder;
 /// free one of that customer.
 /// </summary>
 public sealed record CreateOrderCommand(
-    Guid CustomerId,
+    CustomerId CustomerId,
     string? Number,
     string Status,
     DateOnly? ShippedOn,

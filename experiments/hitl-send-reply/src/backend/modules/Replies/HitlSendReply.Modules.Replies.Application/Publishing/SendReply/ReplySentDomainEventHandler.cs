@@ -17,14 +17,14 @@ internal sealed partial class ReplySentDomainEventHandler(IEventBus eventBus, IL
 {
     public override async Task Handle(ReplySentDomainEvent domainEvent, CancellationToken cancellationToken = default)
     {
-        LogSent(domainEvent.RunId, domainEvent.TicketId, domainEvent.Channel, domainEvent.TextHash);
+        LogSent(domainEvent.RunId.Value, domainEvent.TicketId.Value, domainEvent.Channel, domainEvent.TextHash);
 
         await eventBus.PublishAsync(
             new ReplySentIntegrationEvent(
                 domainEvent.Id,
                 domainEvent.OccurredOnUtc,
-                domainEvent.RunId,
-                domainEvent.TicketId,
+                domainEvent.RunId.Value,
+                domainEvent.TicketId.Value,
                 domainEvent.TextHash,
                 domainEvent.Recipient,
                 domainEvent.Channel,

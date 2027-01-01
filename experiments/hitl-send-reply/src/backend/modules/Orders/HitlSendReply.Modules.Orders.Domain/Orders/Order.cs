@@ -1,4 +1,5 @@
 using HitlSendReply.Common.Domain;
+using HitlSendReply.Modules.Orders.Domain.Customers;
 
 namespace HitlSendReply.Modules.Orders.Domain.Orders;
 
@@ -7,7 +8,7 @@ namespace HitlSendReply.Modules.Orders.Domain.Orders;
 /// one the customer knows ("A-1042"), unique among that customer's orders. The total is the sum of
 /// its lines, never typed.
 /// </summary>
-public sealed class Order : AggregateRoot<Guid>
+public sealed class Order : AggregateRoot<OrderId>
 {
     public const string DefaultCurrency = "USD";
 
@@ -18,7 +19,7 @@ public sealed class Order : AggregateRoot<Guid>
     {
     }
 
-    public Guid CustomerId { get; private set; }
+    public CustomerId CustomerId { get; private set; }
 
     public string Number { get; private set; } = "";
 
@@ -37,8 +38,8 @@ public sealed class Order : AggregateRoot<Guid>
     public decimal Total => _lines.Sum(line => line.Subtotal);
 
     public static Result<Order> Create(
-        Guid id,
-        Guid customerId,
+        OrderId id,
+        CustomerId customerId,
         string number,
         OrderStatus status,
         DateOnly? shippedOn,

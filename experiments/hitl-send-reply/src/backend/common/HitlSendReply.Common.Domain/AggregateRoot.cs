@@ -17,6 +17,12 @@ public abstract class AggregateRoot<TId> : Entity<TId>, IHasDomainEvents
     {
     }
 
+    /// <summary>
+    /// Which saved state this object was read from. The store changes it on every save and refuses
+    /// a save that carries an older one: someone else saved in between (optimistic concurrency).
+    /// </summary>
+    public uint Version { get; private set; }
+
     // A snapshot, not a live view: the reader clears the list after reading it.
     public IReadOnlyCollection<IDomainEvent> DomainEvents => [.. _domainEvents];
 

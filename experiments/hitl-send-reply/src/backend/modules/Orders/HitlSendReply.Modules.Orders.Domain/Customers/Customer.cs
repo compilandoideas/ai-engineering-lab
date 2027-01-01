@@ -6,7 +6,7 @@ namespace HitlSendReply.Modules.Orders.Domain.Customers;
 /// Someone who buys and writes to support. The address is where support answers (an email, or a chat
 /// session), unique among customers; the language is the one replies are written in.
 /// </summary>
-public sealed class Customer : AggregateRoot<Guid>
+public sealed class Customer : AggregateRoot<CustomerId>
 {
     public const string DefaultLanguage = "en";
 
@@ -27,7 +27,7 @@ public sealed class Customer : AggregateRoot<Guid>
     public DateTimeOffset CreatedAt { get; private set; }
 
     /// <summary>A new customer. Raises CustomerCreated, which opens their support ticket.</summary>
-    public static Result<Customer> Create(Guid id, string name, string address, string? language, DateTimeOffset createdAt)
+    public static Result<Customer> Create(CustomerId id, string name, string address, string? language, DateTimeOffset createdAt)
     {
         if (string.IsNullOrWhiteSpace(name))
             return Result.Failure<Customer>(CustomerErrors.NameRequired);

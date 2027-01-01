@@ -11,7 +11,7 @@ namespace HitlSendReply.Modules.Replies.Application.Tickets.OpenTicket;
 /// keeps it, so a repeated event opens nothing. The orders are not copied here: a ticket reads
 /// them from the system of record whenever it is loaded.
 /// </summary>
-internal sealed class OpenTicketCommandHandler(ITicketDirectory directory) : ICommandHandler<OpenTicketCommand, string>
+internal sealed class OpenTicketCommandHandler(ITicketDirectory directory) : ICommandHandler<OpenTicketCommand, TicketId>
 {
     /// <summary>New tickets are numbered after this, apart from the sample ones (T-1001 to T-1005).</summary>
     private const int FirstNumber = 2001;
@@ -20,12 +20,12 @@ internal sealed class OpenTicketCommandHandler(ITicketDirectory directory) : ICo
     // ticket is opened at a time. One API instance is assumed, as for the runs.
     private static readonly SemaphoreSlim OneAtATime = new(1, 1);
 
-    public async Task<Result<string>> Handle(OpenTicketCommand command, CancellationToken cancellationToken)
+    public async Task<Result<TicketId>> Handle(OpenTicketCommand command, CancellationToken cancellationToken)
     {
         var address = command.CustomerAddress.Trim();
 
         if (address.Length == 0)
-            return Result.Failure<string>(TicketErrors.AddressRequired);
+            return Result.Failure<TicketId>(TicketErrors.AddressRequired);
 
         await OneAtATime.WaitAsync(cancellationToken);
 
@@ -39,7 +39,7 @@ internal sealed class OpenTicketCommandHandler(ITicketDirectory directory) : ICo
         }
     }
 
-    private async Task<Result<string>> OpenAsync(string address, string languageCode, CancellationToken cancellationToken)
+    private async Task<Result<TicketId>> OpenAsync(string address, string languageCode, CancellationToken cancellationToken)
     {
         IReadOnlyList<Ticket> all =
         [
@@ -57,12 +57,12 @@ internal sealed class OpenTicketCommandHandler(ITicketDirectory directory) : ICo
     }
 
     // Unique across both languages, so a ticket id in a subject points to one ticket.
-    private static string NextId(IReadOnlyList<Ticket> all)
+    private static TicketId NextId(IReadOnlyList<Ticket> all)
     {
         var last = all
-            .Select(t => int.TryParse(t.Id.AsSpan(2), NumberStyles.None, CultureInfo.InvariantCulture, out var number) ? number : 0)
+            .Select(t => int.TryParse(t.Id.Value.AsSpan(2), NumberStyles.None, CultureInfo.InvariantCulture, out var number) ? number : 0)
             .DefaultIfEmpty(0)
             .Max();
-        return string.Create(CultureInfo.InvariantCulture, $"T-{Math.Max(last + 1, FirstNumber):0000}");
+        return new TicketId(string.Create(CultureInfo.InvariantCulture, $"T-{Math.Max(last + 1, FirstNumber):0000}"));
     }
 }

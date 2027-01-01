@@ -31,7 +31,7 @@ public class SolutionTests
     private static readonly Assembly Customer = typeof(HitlSendReply.Customer.Mail.MailpitClient).Assembly;
 
     /// <summary>Every module's layers, as the host loads them.</summary>
-    private static readonly string[] Modules = ["Replies", "Notifications"];
+    private static readonly string[] Modules = ["Replies", "Notifications", "Orders"];
 
     private static readonly string[] Layers = ["Domain", "Application", "Infrastructure", "Presentation", "IntegrationEvents"];
 
@@ -44,8 +44,10 @@ public class SolutionTests
     private static Assembly ModuleLayer(string module, string layer) => Assembly.Load($"HitlSendReply.Modules.{module}.{layer}");
 
     [Fact]
-    public void A_module_reaches_another_module_only_through_its_integration_events()
+    public void A_module_reaches_another_module_only_through_its_public_api_and_its_integration_events()
     {
+        // What a module tells (IntegrationEvents) and what it can be asked (PublicApi): nothing else
+        // of it is another module's business, not its domain, its handlers or its tables.
         foreach (var module in Modules)
         {
             foreach (var layer in Layers)
@@ -54,9 +56,22 @@ public class SolutionTests
                     .Where(r => r.StartsWith("HitlSendReply.Modules.", StringComparison.Ordinal)
                         && !r.StartsWith($"HitlSendReply.Modules.{module}.", StringComparison.Ordinal));
 
-                Assert.All(others, r => Assert.EndsWith(".IntegrationEvents", r, StringComparison.Ordinal));
+                Assert.All(others, r => Assert.True(
+                    r.EndsWith(".IntegrationEvents", StringComparison.Ordinal) || r.EndsWith(".PublicApi", StringComparison.Ordinal),
+                    $"{module}.{layer} references {r}"));
             }
         }
+    }
+
+    [Fact]
+    public void What_a_module_can_be_asked_is_plain_data_that_references_nothing_in_the_solution()
+    {
+        // The order catalog and its facts: no domain type of Orders, no common layer, no framework.
+        var references = References(typeof(HitlSendReply.Modules.Orders.PublicApi.IOrderCatalog).Assembly);
+
+        Assert.DoesNotContain(references, r => r.StartsWith("HitlSendReply", StringComparison.Ordinal));
+        Assert.DoesNotContain(references, r => r.StartsWith("Microsoft.EntityFrameworkCore", StringComparison.Ordinal)
+            || r.StartsWith("Microsoft.AspNetCore", StringComparison.Ordinal));
     }
 
     [Fact]

@@ -3,6 +3,8 @@ using HitlSendReply.Modules.Orders.Application.Customers.ListCustomers;
 using HitlSendReply.Modules.Orders.Application.Orders.CreateOrder;
 using HitlSendReply.Modules.Orders.Application.Orders.GetOrder;
 using HitlSendReply.Modules.Orders.Application.Orders.ListOrders;
+using HitlSendReply.Modules.Orders.Domain.Customers;
+using HitlSendReply.Modules.Orders.Domain.Orders;
 using HitlSendReply.Modules.Orders.Infrastructure.Repositories;
 using HitlSendReply.Modules.Orders.Infrastructure.Seeding;
 using Xunit;
@@ -12,7 +14,7 @@ namespace HitlSendReply.Modules.Orders.UnitTests.Orders;
 /// <summary>The use cases on the in-memory stores, which start with the sample customers and orders.</summary>
 public class OrderUseCaseTests
 {
-    private static readonly Guid Ana = SampleOrders.CustomerId("ana.perez@example.com");
+    private static readonly CustomerId Ana = SampleOrders.CustomerIdOf("ana.perez@example.com");
 
     private readonly InMemoryCustomerRepository _customers = new();
     private readonly InMemoryOrderRepository _orders = new();
@@ -20,7 +22,7 @@ public class OrderUseCaseTests
     private static CreateOrderLine[] TwoLines => [new("Mechanical keyboard", 1, 80.00m), new("Keycap set", 2, 12.50m)];
 
     private Task<Common.Domain.Result<Contracts.Orders.OrderDto>> CreateOrder(
-        Guid customerId, string? number = null, string status = "Processing", DateOnly? shippedOn = null, params CreateOrderLine[] lines) =>
+        CustomerId customerId, string? number = null, string status = "Processing", DateOnly? shippedOn = null, params CreateOrderLine[] lines) =>
         new CreateOrderCommandHandler(_customers, _orders, TimeProvider.System)
             .Handle(new CreateOrderCommand(customerId, number, status, shippedOn, null, lines), CancellationToken.None);
 
@@ -55,14 +57,14 @@ public class OrderUseCaseTests
         Assert.Equal(["Mechanical keyboard", "Keycap set"], first.Value.Lines.Select(l => l.Name));
         Assert.Equal("A-2002", second.Value.Number);
 
-        var read = await new GetOrderQueryHandler(_customers, _orders).Handle(new GetOrderQuery(first.Value.Id), CancellationToken.None);
+        var read = await new GetOrderQueryHandler(_customers, _orders).Handle(new GetOrderQuery(new OrderId(first.Value.Id)), CancellationToken.None);
         Assert.Equal(first.Value.Lines, read.Value.Lines);
     }
 
     [Fact]
     public async Task A_number_can_repeat_across_customers_but_not_within_one()
     {
-        var li = SampleOrders.CustomerId("li.wang@example.com");
+        var li = SampleOrders.CustomerIdOf("li.wang@example.com");
 
         Assert.Equal("Orders.NumberTaken", (await CreateOrder(Ana, "a-1042", lines: TwoLines)).Error.Code);
         Assert.Equal("A-1042", (await CreateOrder(li, "A-1042", lines: TwoLines)).Value.Number);
@@ -70,7 +72,7 @@ public class OrderUseCaseTests
 
     [Fact]
     public async Task An_order_for_an_unknown_customer_is_not_found() =>
-        Assert.Equal("Customers.NotFound", (await CreateOrder(Guid.NewGuid(), lines: TwoLines)).Error.Code);
+        Assert.Equal("Customers.NotFound", (await CreateOrder(CustomerId.New(), lines: TwoLines)).Error.Code);
 
     [Fact]
     public async Task An_unknown_status_and_a_bad_line_are_refused()
@@ -88,7 +90,7 @@ public class OrderUseCaseTests
         await CreateOrder(Ana, lines: TwoLines);
 
         var mine = (await new ListOrdersQueryHandler(_customers, _orders).Handle(new ListOrdersQuery(Ana), CancellationToken.None)).Value;
-        var unknown = await new ListOrdersQueryHandler(_customers, _orders).Handle(new ListOrdersQuery(Guid.NewGuid()), CancellationToken.None);
+        var unknown = await new ListOrdersQueryHandler(_customers, _orders).Handle(new ListOrdersQuery(CustomerId.New()), CancellationToken.None);
 
         Assert.Equal(["A-2001", "A-1042"], mine.Select(o => o.Number));
         Assert.Equal("Customers.NotFound", unknown.Error.Code);

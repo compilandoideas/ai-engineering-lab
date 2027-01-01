@@ -1,7 +1,9 @@
+using HitlSendReply.Common.Infrastructure.Health;
 using HitlSendReply.Modules.Notifications.Domain.Abstractions.Gateway;
 using HitlSendReply.Modules.Notifications.Domain.Abstractions.Repositories;
 using HitlSendReply.Modules.Notifications.Infrastructure.Database;
 using HitlSendReply.Modules.Notifications.Infrastructure.Gateway;
+using HitlSendReply.Modules.Notifications.Infrastructure.Recovery;
 using HitlSendReply.Modules.Notifications.Infrastructure.Repositories;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Migrations;
@@ -32,7 +34,11 @@ public static class DependencyInjection
         if (configuration.GetConnectionString(DatabaseName) is { Length: > 0 } connectionString)
         {
             services.AddDbContextFactory<NotificationsDbContext>(options => Configure(options, connectionString));
+            services.AddDatabaseHealthCheck<NotificationsDbContext>("notifications-db");
             services.TryAddSingleton<IDeliveryRepository, DeliveryRepository>();
+            // Only with a database: in memory nothing outlives the process that claimed a delivery.
+            services.AddSingleton<AbandonedDeliveries>();
+            services.AddHostedService(sp => sp.GetRequiredService<AbandonedDeliveries>());
         }
 
         services.TryAddSingleton<IDeliveryRepository, InMemoryDeliveryRepository>();
@@ -47,7 +53,10 @@ public static class DependencyInjection
 
         if (configuration.GetConnectionString(MailServerName) is { Length: > 0 }
             || configuration[$"{SmtpOptions.SectionName}:{nameof(SmtpOptions.Host)}"] is { Length: > 0 })
+        {
             services.TryAddSingleton<IEmailSender, SmtpEmailSender>();
+            services.AddHealthChecks().AddCheck<MailServerHealthCheck>("mail-server", tags: ["ready"]);
+        }
 
         services.TryAddSingleton<IEmailSender, InMemoryEmailSender>();
 

@@ -7,6 +7,7 @@ using HitlSendReply.Contracts.Replies.Runs;
 using HitlSendReply.Modules.Replies.Application.Runs.GetRun;
 using HitlSendReply.Modules.Replies.Application.Runs.ReceiveInboundEmail;
 using HitlSendReply.Modules.Replies.Application.Runs.ReviewRun;
+using HitlSendReply.Modules.Replies.Domain.Runs;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
@@ -59,7 +60,7 @@ internal sealed class RunsEndpoints : IEndpoint
         IQueryHandler<GetRunQuery, RunDto> handler,
         CancellationToken cancellationToken)
     {
-        Result<RunDto> result = await handler.Handle(new GetRunQuery(runId), cancellationToken);
+        Result<RunDto> result = await handler.Handle(new GetRunQuery(new RunId(runId)), cancellationToken);
 
         return result.Match(Results.Ok, ApiResults.Problem);
     }
@@ -72,7 +73,7 @@ internal sealed class RunsEndpoints : IEndpoint
         ICommandHandler<ReviewRunCommand> handler,
         CancellationToken cancellationToken)
     {
-        var command = new ReviewRunCommand(runId, callId, review.Approved, review.Reason, review.EditedText, review.Reviewer);
+        var command = new ReviewRunCommand(new RunId(runId), callId, review.Approved, review.Reason, review.EditedText, review.Reviewer);
 
         Result result = await handler.Handle(command, cancellationToken);
 

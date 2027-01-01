@@ -14,12 +14,12 @@ namespace HitlSendReply.Modules.Replies.Infrastructure.Repositories;
 /// </summary>
 public sealed class InMemoryRunRepository(IServiceScopeFactory? scopes = null) : IRunRepository
 {
-    private readonly ConcurrentDictionary<string, Run> _runs = new();
+    private readonly ConcurrentDictionary<RunId, Run> _runs = new();
 
-    public Task<Run?> FindAsync(string runId, CancellationToken cancellationToken = default) =>
+    public Task<Run?> FindAsync(RunId runId, CancellationToken cancellationToken = default) =>
         Task.FromResult(_runs.GetValueOrDefault(runId));
 
-    public Task<IReadOnlyList<Run>> ListForTicketAsync(string ticketId, Language language, CancellationToken cancellationToken = default) =>
+    public Task<IReadOnlyList<Run>> ListForTicketAsync(TicketId ticketId, Language language, CancellationToken cancellationToken = default) =>
         Task.FromResult<IReadOnlyList<Run>>([.. _runs.Values.Where(r => r.TicketId == ticketId && r.Language == language)]);
 
     public Task AddAsync(Run run, CancellationToken cancellationToken = default)

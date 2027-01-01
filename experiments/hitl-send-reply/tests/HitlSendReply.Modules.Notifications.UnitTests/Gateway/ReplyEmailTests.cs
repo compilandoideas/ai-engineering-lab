@@ -9,7 +9,7 @@ public class ReplyEmailTests
     private static readonly DateTimeOffset Now = new(2026, 12, 15, 12, 0, 0, TimeSpan.Zero);
 
     private static Delivery DeliveryOf(string body, string language = "en", string? customerMessage = null) =>
-        Delivery.Queue(Guid.NewGuid(), "run-1", "T-1001", "hash-1", "ana.perez@example.com", "Re: Where is my order?", body, language, Now, customerMessage);
+        Delivery.Queue(DeliveryId.New(), "run-1", "T-1001", "hash-1", "ana.perez@example.com", "Re: Where is my order?", body, language, Now, customerMessage);
 
     [Fact]
     public void The_customer_email_is_quoted_under_the_reply_line_by_line_and_escaped()
@@ -154,5 +154,20 @@ public class ReplyEmailTests
 
         Assert.Equal("help@example.com", message.From.Mailboxes.Single().Address);
         Assert.Contains("because you wrote to help@example.com.", message.TextBody, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Every_attempt_of_one_delivery_carries_the_same_message_id_and_another_delivery_another()
+    {
+        var delivery = DeliveryOf("Your order shipped.");
+        var smtp = new SmtpOptions { FromAddress = "help@example.com" };
+
+        var first = ReplyEmail.Compose(delivery, smtp);
+        var again = ReplyEmail.Compose(delivery, smtp);
+        var other = ReplyEmail.Compose(DeliveryOf("Your order shipped."), smtp);
+
+        Assert.Equal($"delivery-{delivery.Id.Value:n}@example.com", first.MessageId);
+        Assert.Equal(first.MessageId, again.MessageId);
+        Assert.NotEqual(first.MessageId, other.MessageId);
     }
 }

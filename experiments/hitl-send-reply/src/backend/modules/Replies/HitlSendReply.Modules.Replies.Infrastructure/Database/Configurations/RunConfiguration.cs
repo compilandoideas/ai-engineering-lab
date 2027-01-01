@@ -27,6 +27,9 @@ internal sealed class RunConfiguration : IEntityTypeConfiguration<Run>
         builder.Property(r => r.Language).HasConversion<string>().HasMaxLength(2);
         builder.Property(r => r.Status).HasConversion<string>().HasMaxLength(20);
         builder.Ignore(r => r.DomainEvents);
+        builder.Ignore(r => r.Usage);
+        // Postgres changes xmin on every write: a save that read an older one is refused.
+        builder.Property(r => r.Version).IsRowVersion();
 
         builder.Property(r => r.PendingReviews)
             .HasColumnType("jsonb")
@@ -64,7 +67,7 @@ internal sealed class RunConfiguration : IEntityTypeConfiguration<Run>
         public static PendingReviewJson From(ApprovalPrompt prompt) =>
             new(
                 prompt.CallId,
-                prompt.TicketId,
+                prompt.TicketId.Value,
                 prompt.Recipient,
                 prompt.Channel.ToString(),
                 prompt.Text,
@@ -73,7 +76,7 @@ internal sealed class RunConfiguration : IEntityTypeConfiguration<Run>
                 prompt.Decision.Reason);
 
         public ApprovalPrompt ToDomain() =>
-            ApprovalPrompt.Create(CallId, TicketId, Recipient, Enum.Parse<Channel>(Channel), Text, Decision());
+            ApprovalPrompt.Create(CallId, new TicketId(TicketId), Recipient, Enum.Parse<Channel>(Channel), Text, Decision());
 
         private PolicyDecision Decision() => Enum.Parse<PolicyOutcome>(Outcome) switch
         {
@@ -94,7 +97,7 @@ internal sealed class RunConfiguration : IEntityTypeConfiguration<Run>
     {
         public static SentReplyJson From(SentReply sent) =>
             new(
-                sent.Key.TicketId,
+                sent.Key.TicketId.Value,
                 sent.Recipient,
                 sent.Channel.ToString(),
                 sent.Text,
@@ -105,7 +108,7 @@ internal sealed class RunConfiguration : IEntityTypeConfiguration<Run>
         // Runs saved before delivery was tracked have no status: Queued, as a reply just sent.
         public SentReply ToDomain() =>
             SentReply.Restore(
-                ReplyKey.For(TicketId, Text),
+                ReplyKey.For(new TicketId(TicketId), Text),
                 Recipient,
                 Enum.Parse<Channel>(Channel),
                 Text,

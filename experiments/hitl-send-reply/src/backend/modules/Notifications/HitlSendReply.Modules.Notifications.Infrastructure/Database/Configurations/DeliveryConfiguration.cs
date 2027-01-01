@@ -20,6 +20,8 @@ internal sealed class DeliveryConfiguration : IEntityTypeConfiguration<Delivery>
         builder.Property(d => d.Language).HasMaxLength(10);
         builder.Property(d => d.Status).HasConversion<string>().HasMaxLength(20);
         builder.Ignore(d => d.DomainEvents);
+        // Postgres changes xmin on every write: a save that read an older one is refused.
+        builder.Property(d => d.Version).IsRowVersion();
 
         builder.HasIndex(d => new { d.RunId, d.TicketId, d.TextHash }).IsUnique();
     }

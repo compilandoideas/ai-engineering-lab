@@ -13,13 +13,17 @@ namespace HitlSendReply.Modules.Notifications.Infrastructure.Repositories;
 /// </summary>
 public sealed class InMemoryDeliveryRepository(IServiceScopeFactory? scopes = null) : IDeliveryRepository
 {
-    private readonly ConcurrentDictionary<Guid, Delivery> _deliveries = new();
+    private readonly ConcurrentDictionary<DeliveryId, Delivery> _deliveries = new();
 
-    public Task<Delivery?> FindAsync(Guid deliveryId, CancellationToken cancellationToken = default) =>
+    public Task<Delivery?> FindAsync(DeliveryId deliveryId, CancellationToken cancellationToken = default) =>
         Task.FromResult(_deliveries.GetValueOrDefault(deliveryId));
 
     public Task<Delivery?> FindByReplyAsync(string runId, string ticketId, string textHash, CancellationToken cancellationToken = default) =>
         Task.FromResult(_deliveries.Values.FirstOrDefault(d => d.RunId == runId && d.TicketId == ticketId && d.TextHash == textHash));
+
+    public Task<IReadOnlyList<Delivery>> ListClaimedBeforeAsync(DateTimeOffset moment, CancellationToken cancellationToken = default) =>
+        Task.FromResult<IReadOnlyList<Delivery>>(
+            [.. _deliveries.Values.Where(d => d.Status == DeliveryStatus.Sending && d.ClaimedAt is { } claimed && claimed <= moment)]);
 
     public Task AddAsync(Delivery delivery, CancellationToken cancellationToken = default)
     {

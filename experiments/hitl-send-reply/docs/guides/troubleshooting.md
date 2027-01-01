@@ -2,6 +2,21 @@
 
 What to do for the failures seen while running the experiment locally. To run it, see [run.md](run.md).
 
+## First look: what does `/health` say
+
+Each service says which of its dependencies answers:
+
+```bash
+curl -s http://localhost:5080/health   # Agent API: orders-db, replies-db, notifications-db, mail-server
+curl -s http://localhost:5100/health   # Inbox service: its database and the mail server
+```
+
+The answer lists every check with its status. A database that does not answer makes the service
+`Unhealthy` (HTTP 503): it cannot do its work. The mail server only makes it `Degraded` (still 200):
+replies wait as deliveries and emails are polled again, so nothing is lost while it is away.
+`/alive` only says the process answers. Usual cause of a 503: the Postgres container is not running
+(`docker ps`).
+
 ## Emails show up under "With errors"
 
 **What you see.** Rows with the detail "The Agent API restarted while this run was open: its agent

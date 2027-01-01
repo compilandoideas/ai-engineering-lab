@@ -10,15 +10,15 @@ namespace HitlSendReply.Modules.Notifications.Application.Deliveries.QueueDelive
 /// delivery it queued the first time instead of queuing a second email.
 /// </summary>
 internal sealed class QueueDeliveryCommandHandler(IDeliveryRepository deliveries, TimeProvider time)
-    : ICommandHandler<QueueDeliveryCommand, Guid>
+    : ICommandHandler<QueueDeliveryCommand, DeliveryId>
 {
-    public async Task<Result<Guid>> Handle(QueueDeliveryCommand command, CancellationToken cancellationToken)
+    public async Task<Result<DeliveryId>> Handle(QueueDeliveryCommand command, CancellationToken cancellationToken)
     {
         if (await deliveries.FindByReplyAsync(command.RunId, command.TicketId, command.TextHash, cancellationToken) is { } queued)
             return queued.Id;
 
         var delivery = Delivery.Queue(
-            Guid.CreateVersion7(),
+            DeliveryId.New(),
             command.RunId,
             command.TicketId,
             command.TextHash,

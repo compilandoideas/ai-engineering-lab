@@ -1,11 +1,12 @@
 using HitlSendReply.Modules.Replies.Domain.Publishing;
+using HitlSendReply.Modules.Replies.Domain.Tickets;
 
 namespace HitlSendReply.Modules.Replies.Application.Abstractions.Agent;
 
 /// <summary>One agent run on one ticket. It can stop while a person decides and continue in another request.</summary>
 public interface IReplyRun
 {
-    string TicketId { get; }
+    TicketId TicketId { get; }
 
     ReplyRunStatus Status { get; }
 

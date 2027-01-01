@@ -39,6 +39,7 @@ public class DomainModelTests
     private static bool IsModel(Type type) =>
         type.IsEnum
         || typeof(ValueObject).IsAssignableFrom(type)
+        || typeof(IEntityId).IsAssignableFrom(type)
         || typeof(DomainEvent).IsAssignableFrom(type)
         || type.BaseType is { IsGenericType: true } baseType && baseType.GetGenericTypeDefinition() == typeof(AggregateRoot<>)
         || (type.IsAbstract && type.IsSealed && type.Name.EndsWith("Errors", StringComparison.Ordinal));

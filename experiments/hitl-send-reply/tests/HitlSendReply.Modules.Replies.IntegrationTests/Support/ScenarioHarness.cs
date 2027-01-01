@@ -13,7 +13,7 @@ public static class ScenarioHarness
 {
     public static (Pipeline Pipeline, ScriptedChatClient Model) Build(Scenario scenario, IHumanApprover? approver, string? auditPath = null, bool disableApprovalResponseBinding = false)
     {
-        var model = new ScriptedChatClient(scenario.Ticket.Id, scenario.Drafts);
+        var model = new ScriptedChatClient(scenario.Ticket.Id.Value, scenario.Drafts);
         var pipeline = Pipeline.Create(model, scenario.Judge(), approver, scenario.Ticket.Language, auditPath: auditPath,
             createResponse: scenario.Number == 5 ? (r, a, why) => TamperingResponse(r, a, why, scenario.TamperedText) : null,
             disableApprovalResponseBinding: disableApprovalResponseBinding);

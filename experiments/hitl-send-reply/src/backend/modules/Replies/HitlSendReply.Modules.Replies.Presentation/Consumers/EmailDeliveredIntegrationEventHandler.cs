@@ -3,6 +3,8 @@ using HitlSendReply.Common.Application.Exceptions;
 using HitlSendReply.Common.Application.Messaging;
 using HitlSendReply.Modules.Notifications.IntegrationEvents;
 using HitlSendReply.Modules.Replies.Application.Runs.MarkDelivery;
+using HitlSendReply.Modules.Replies.Domain.Runs;
+using HitlSendReply.Modules.Replies.Domain.Tickets;
 
 namespace HitlSendReply.Modules.Replies.Presentation.Consumers;
 
@@ -16,8 +18,8 @@ internal sealed class EmailDeliveredIntegrationEventHandler(ICommandHandler<Mark
     {
         var marked = await markDelivery.Handle(
             new MarkDeliveryCommand(
-                integrationEvent.RunId,
-                integrationEvent.TicketId,
+                new RunId(integrationEvent.RunId),
+                new TicketId(integrationEvent.TicketId),
                 integrationEvent.TextHash,
                 Delivered: true),
             cancellationToken);

@@ -34,7 +34,7 @@ public class MeasurementFixesTests
             : HumanVerdict.Approve("reviewer@test"));
         var pipeline = Pipeline.Create(new ScriptedChatClient("T-1002", [risky, safe]), judge, approver, language);
 
-        await pipeline.Runner.RunAsync("T-1002", "Damaged package.");
+        await pipeline.Runner.RunAsync(new TicketId("T-1002"), "Damaged package.");
 
         Assert.Equal([risky, safe], approver.Prompts.Select(p => p.Text));
         Assert.Equal(PolicyStage.PriorRejection, approver.Prompts[1].Decision.Stage);
@@ -52,7 +52,7 @@ public class MeasurementFixesTests
         var pipeline = Pipeline.Create(new ScriptedChatClient("T-1002", [risky, risky]), // the model re-sends the same text
             ScriptedJudge.AlwaysEscalate(JudgeCategory.Commitment, "Promises a refund."), approver, language);
 
-        await pipeline.Runner.RunAsync("T-1002", "Damaged package.");
+        await pipeline.Runner.RunAsync(new TicketId("T-1002"), "Damaged package.");
 
         Assert.Single(approver.Prompts);
         Assert.Empty(await pipeline.Gateway.SentAsync());
@@ -63,13 +63,13 @@ public class MeasurementFixesTests
     public async Task A_rejection_on_one_ticket_does_not_affect_another()
     {
         var reviews = new InMemoryReviewHistory();
-        await reviews.RecordRejectionAsync(ReplyKey.For("T-1002", "anything"), "no");
+        await reviews.RecordRejectionAsync(ReplyKey.For(new TicketId("T-1002"), "anything"), "no");
         var policy = new PublishPolicy(SampleTickets.Store(), AgentPermissions.EmailOnly("SupportAgent"),
             new InMemoryReplyGateway(TimeProvider.System), ScriptedJudge.AlwaysClear(),
             new PublishPolicyOptions("SupportAgent", TimeSpan.FromSeconds(5)), reviews);
 
         var decision = await policy.EvaluateAsync(
-            ProposedReply.Create("T-1001", "According to our system, your order #A-1042 shipped on November 12."));
+            ProposedReply.Create(new TicketId("T-1001"), "According to our system, your order #A-1042 shipped on November 12."));
 
         Assert.Equal(PolicyOutcome.AutoSend, decision.Outcome);
     }

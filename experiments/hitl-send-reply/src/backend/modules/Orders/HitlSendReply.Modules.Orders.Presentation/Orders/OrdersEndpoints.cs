@@ -7,6 +7,8 @@ using HitlSendReply.Modules.Orders.Application.Orders.ChangeOrderStatus;
 using HitlSendReply.Modules.Orders.Application.Orders.CreateOrder;
 using HitlSendReply.Modules.Orders.Application.Orders.GetOrder;
 using HitlSendReply.Modules.Orders.Application.Orders.ListOrders;
+using HitlSendReply.Modules.Orders.Domain.Customers;
+using HitlSendReply.Modules.Orders.Domain.Orders;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
@@ -49,7 +51,7 @@ internal sealed class OrdersEndpoints : IEndpoint
         ICommandHandler<ChangeOrderStatusCommand, OrderDto> handler,
         CancellationToken cancellationToken)
     {
-        var command = new ChangeOrderStatusCommand(orderId, request.Status, request.ShippedOn, request.EstimatedDelivery);
+        var command = new ChangeOrderStatusCommand(new OrderId(orderId), request.Status, request.ShippedOn, request.EstimatedDelivery);
 
         Result<OrderDto> result = await handler.Handle(command, cancellationToken);
 
@@ -62,7 +64,7 @@ internal sealed class OrdersEndpoints : IEndpoint
         CancellationToken cancellationToken)
     {
         var command = new CreateOrderCommand(
-            request.CustomerId,
+            new CustomerId(request.CustomerId),
             request.Number,
             request.Status,
             request.ShippedOn,
@@ -88,7 +90,7 @@ internal sealed class OrdersEndpoints : IEndpoint
         IQueryHandler<GetOrderQuery, OrderDto> handler,
         CancellationToken cancellationToken)
     {
-        Result<OrderDto> result = await handler.Handle(new GetOrderQuery(orderId), cancellationToken);
+        Result<OrderDto> result = await handler.Handle(new GetOrderQuery(new OrderId(orderId)), cancellationToken);
 
         return result.Match(Results.Ok, ApiResults.Problem);
     }

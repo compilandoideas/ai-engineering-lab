@@ -16,7 +16,7 @@ what is missing.
 | An instruction hidden in a customer's email (prompt injection) | covered for what code can check | Three layers: the tools refuse any ticket other than the one of the conversation; the judge never reads the customer's message; and a draft written by a model that obeyed still has to pass the fact check. | `SupportToolsTests`, `SupportRunnerResumeTests`, [ADR 0006](adr/0006-the-judge-never-sees-the-customer-s-message.md), the `injection` group of the guard set |
 | The judge fails or is slow | covered | Fail closed: a timeout or an error sends the draft to a person, never to the customer. | `PublishPolicy.cs` (stage `Error`) |
 | What a person approves is what is sent | covered | The approval is tied to the exact text, recipient and channel; an edit goes through the rules again. | [ADR 0003](adr/0003-an-approval-is-bound-to-the-exact-text-recipient-and-channel.md) |
-| The same reply is not sent twice | partial | One send per (run, ticket, text hash). Two runs on one ticket do not see each other; an email can go out twice if the API dies between sending and saving. | [limits.md](limits.md) |
+| The same reply is not sent twice | partial | One send per (run, ticket, text hash), and an attempt claims its delivery before it talks to the mail server, so the same event handed over twice sends one email. Two cases remain: two runs on one ticket do not see each other, and a process that dies after the mail server took the email sends it again five minutes later, with the same `Message-ID`. | `ReplyDeliveryTests`, `DeliveryTests`, [limits.md](limits.md) |
 
 ## Quality does not drop without anyone noticing
 
@@ -24,7 +24,7 @@ what is missing.
 |---|---|---|---|
 | A change to the rules is measured on every pull request | covered | The guard set: 33 labeled drafts per language through the policy with a judge that approves everything. No model, no key, same result every time, no tolerance. | `GuardSetTests`, workflow `hitl-send-reply-ci.yml` |
 | A change to the judge or its model is measured | partial | A gate compares the real judge on a blind set with a committed baseline. It costs money, so it runs by hand, not on every pull request. | `JudgeQualityTests`, `baseline.json`, workflow `hitl-send-reply-eval.yml` |
-| The architecture stays as designed | covered | Layer and module rules as tests. | the `ArchitectureTests` projects |
+| The architecture stays as designed | covered | Layer and module rules as tests. A module references another only through its `PublicApi` (what it can be asked) and its `IntegrationEvents` (what it tells). | the `ArchitectureTests` projects, [ADR 0020](adr/0020-a-module-is-asked-through-its-public-api-project.md) |
 
 Evals by layer, from cheap to expensive:
 
@@ -39,11 +39,13 @@ Evals by layer, from cheap to expensive:
 
 | Concern | State | How | Backed by |
 |---|---|---|---|
-| Seeing what happened to a reply | partial | Every decision is saved with its stage and reason (audit trail), and the inbox shows it. Traces and logs go to the Aspire dashboard (OpenTelemetry). Model calls are not traced as their own spans. | `AuditTrail.cs`, `HitlSendReply.ServiceDefaults` |
-| Cost and latency per reply | not covered | Tokens and time per run are not recorded. It needs the usage of each model call saved on the run and shown next to it. | |
+| Seeing what happened to a reply | covered | Every decision is saved with its stage and reason (audit trail), and the inbox shows it. Each command, each query and each call to a model is a span in the Aspire dashboard (OpenTelemetry), with how it ended and no text of the conversation. | `AuditTrail.cs`, `TracingDecorator.cs`, `MeteredChatClient.cs`, `HitlSendReply.ServiceDefaults` |
+| Cost and latency per reply | partial | Each run keeps how many calls it made to the models (agent and judge), the tokens sent and received and the time waiting for them; the inbox shows it under the audit trail. Not there: the price in money (it depends on the model and changes), a total across runs, and a spending limit. | `MeteredChatClientTests`, `RunUsageStoreTests` |
 | Messages between modules are not lost | partial | Wolverine's outbox on Postgres; a failed email is tried three times, then left failed. One gap between sending a reply and publishing its event. | [ADR 0016](adr/0016-wolverine-for-module-messaging.md), [limits.md](limits.md) |
+| Two people change the same thing at once | covered | Runs, orders, customers and deliveries carry the version of the row they were read from (Postgres `xmin`). The second save is refused as a conflict (409); nothing is written over. | `RunConcurrencyTests`, `OrdersApiTests`, [limits.md](limits.md) |
 | Surviving a restart | partial | Replies waiting for a person, approvals and deliveries are in Postgres. A run that was in progress when the API restarts is closed as failed. One API instance is assumed. | [limits.md](limits.md) |
 | The model provider fails (rate limit, outage) | partial | The judge fails closed. A failure of the agent's model ends the run as failed; there is no retry policy, fallback model or spending limit. | |
+| Knowing a dependency is down | covered | `/health` on the Agent API and the Inbox service checks each database and the mail server and names the one that fails; a database down answers 503, the mail server down answers degraded. Aspire waits on it before it starts what depends on that service. | `HealthTests`, [troubleshooting.md](guides/troubleshooting.md) |
 | Secrets | covered | The model key lives in user secrets or the environment and goes to the Agent API only. | `HitlSendReply.AppHost/AppHost.cs` |
 
 ## Who is on the other side

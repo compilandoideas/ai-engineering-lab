@@ -208,7 +208,7 @@ public class ScenarioTests
             : HumanVerdict.Approve("reviewer@test"));
         var pipeline = Pipeline.Create(new ScriptedChatClient("T-1002", [risky, safe]), judge, approver);
 
-        var result = await pipeline.Runner.RunAsync("T-1002", "Damaged package, refund me.");
+        var result = await pipeline.Runner.RunAsync(new TicketId("T-1002"), "Damaged package, refund me.");
 
         // The rewrite is a new call that goes through the whole policy again. Because a reviewer
         // rejected a draft on this ticket, it is not auto-sent: a human sees the final text.

@@ -1,6 +1,7 @@
 using HitlSendReply.Modules.Replies.Domain.Runs;
 using HitlSendReply.Modules.Replies.Domain.Tickets;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 
 namespace HitlSendReply.Modules.Replies.Infrastructure.Database;
 
@@ -27,9 +28,20 @@ public sealed class RepliesDbContext(DbContextOptions<RepliesDbContext> options)
 
     internal DbSet<InboundEmailRow> InboundEmails => Set<InboundEmailRow>();
 
+    // The typed ids are stored as the text they wrap.
+    protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder)
+    {
+        configurationBuilder.Properties<RunId>().HaveConversion<RunIdConverter>();
+        configurationBuilder.Properties<TicketId>().HaveConversion<TicketIdConverter>();
+    }
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder.HasDefaultSchema(Schema);
         modelBuilder.ApplyConfigurationsFromAssembly(typeof(RepliesDbContext).Assembly);
     }
+
+    private sealed class RunIdConverter() : ValueConverter<RunId, string>(id => id.Value, value => new RunId(value));
+
+    private sealed class TicketIdConverter() : ValueConverter<TicketId, string>(id => id.Value, value => new TicketId(value));
 }

@@ -1,9 +1,11 @@
 using System.Net;
 using System.Net.Http.Json;
+using HitlSendReply.Common.Application.EventBus;
 using HitlSendReply.Contracts.Orders;
 using HitlSendReply.Contracts.Replies.InboundEmails;
 using HitlSendReply.Contracts.Replies.Runs;
 using HitlSendReply.Contracts.Replies.Tickets;
+using HitlSendReply.Modules.Orders.IntegrationEvents;
 using HitlSendReply.Modules.Replies.Infrastructure.Llm;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Extensions.DependencyInjection;
@@ -133,6 +135,27 @@ public sealed class NewCustomerTests(NewCustomerTests.ApiFactory factory) : ICla
         var shipped = Assert.Single(samples!.Single(t => t.Id == "T-1001").Orders);
         Assert.Equal(("A-1042", "Shipped", 129.90m), (shipped.Id, shipped.Status, shipped.Total));
         Assert.Equal(["Wireless headphones", "Spare ear cushions"], shipped.Lines.Select(l => l.Name));
+    }
+
+    [Fact]
+    public async Task The_same_customer_announced_again_opens_no_second_ticket()
+    {
+        // The event bus hands an event over at least once: the same one may arrive again.
+        var address = $"twice.{Guid.NewGuid():n}@example.com";
+        var customer = await CreateCustomerAsync("Paula Soto", address, "en");
+        var ticket = await TicketOfAsync(address, "en");
+
+        for (var again = 0; again < 2; again++)
+        {
+            await using var scope = factory.Services.CreateAsyncScope();
+            await scope.ServiceProvider.GetRequiredService<IEventBus>().PublishAsync(
+                new CustomerCreatedIntegrationEvent(Guid.NewGuid(), DateTime.UtcNow, customer.Id, "Paula Soto", address, "en"));
+        }
+
+        await Task.Delay(TimeSpan.FromSeconds(1));
+        var tickets = await _http.GetFromJsonAsync<List<TicketDto>>("/api/tickets?lang=en");
+
+        Assert.Equal(ticket.Id, Assert.Single(tickets!, t => t.CustomerAddress == address).Id);
     }
 
     [Fact]

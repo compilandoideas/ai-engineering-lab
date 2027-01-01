@@ -17,22 +17,23 @@ internal static class RunDtoMappings
 {
     public static RunDto ToDto(this Run run, IReadOnlyList<AuditEntry> audit) =>
         new(
-            run.Id,
+            run.Id.Value,
             ToContract(run.Mode),
             run.Scenario,
-            run.TicketId,
+            run.TicketId.Value,
             run.CustomerMessage,
             ToContract(run.Status),
             run.PendingReviews.Select(ToDto).ToList(),
             run.Sent.Select(ToDto).ToList(),
             audit.Select(ToDto).ToList(),
             run.FinalText,
-            run.Error);
+            run.Error,
+            new ModelUsageDto(run.ModelCalls, run.InputTokens, run.OutputTokens, run.ModelMilliseconds));
 
     public static PendingReviewDto ToDto(this ApprovalPrompt review) =>
         new(
             review.CallId,
-            review.TicketId,
+            review.TicketId.Value,
             review.Recipient,
             review.Channel.ToString(),
             review.Text,
@@ -43,7 +44,7 @@ internal static class RunDtoMappings
 
     public static SentReplyDto ToDto(this SentReply sent) =>
         new(
-            sent.Key.TicketId,
+            sent.Key.TicketId.Value,
             sent.Recipient,
             sent.Channel.ToString(),
             sent.Text,

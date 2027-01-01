@@ -9,10 +9,10 @@ namespace HitlSendReply.Modules.Replies.Domain.Abstractions.Repositories;
 /// </summary>
 public interface IRunRepository
 {
-    Task<Run?> FindAsync(string runId, CancellationToken cancellationToken = default);
+    Task<Run?> FindAsync(RunId runId, CancellationToken cancellationToken = default);
 
     /// <summary>Every run on one ticket of a language, in no particular order.</summary>
-    Task<IReadOnlyList<Run>> ListForTicketAsync(string ticketId, Language language, CancellationToken cancellationToken = default);
+    Task<IReadOnlyList<Run>> ListForTicketAsync(TicketId ticketId, Language language, CancellationToken cancellationToken = default);
 
     /// <summary>Saves a new run and dispatches the events it raised.</summary>
     Task AddAsync(Run run, CancellationToken cancellationToken = default);

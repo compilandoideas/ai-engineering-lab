@@ -1,5 +1,6 @@
 using HitlSendReply.Modules.Replies.Application.Abstractions.Agent;
 using HitlSendReply.Modules.Replies.Domain.Publishing;
+using HitlSendReply.Modules.Replies.Domain.Tickets;
 using Microsoft.Agents.AI;
 using Microsoft.Extensions.AI;
 
@@ -15,13 +16,13 @@ public sealed class ApprovalRun : IReplyRun
     private readonly Dictionary<string, (ToolApprovalRequestContent Request, ApprovalPrompt Prompt)> _awaiting = [];
     private readonly List<AIContent> _answers = [];
 
-    internal ApprovalRun(string ticketId, AgentSession session)
+    internal ApprovalRun(TicketId ticketId, AgentSession session)
     {
         TicketId = ticketId;
         Session = session;
     }
 
-    public string TicketId { get; }
+    public TicketId TicketId { get; }
 
     public ReplyRunStatus Status => _awaiting.Count > 0 ? ReplyRunStatus.AwaitingReview : ReplyRunStatus.Completed;
 

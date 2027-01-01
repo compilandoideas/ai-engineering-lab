@@ -1,3 +1,4 @@
+using HitlSendReply.Modules.Orders.Domain.Customers;
 using HitlSendReply.Modules.Orders.Domain.Orders;
 using Xunit;
 
@@ -17,7 +18,7 @@ public class OrderTests
         DateOnly? estimatedDelivery = null,
         string number = "A-2001",
         params OrderLine[] lines) =>
-        Order.Create(Guid.NewGuid(), Guid.NewGuid(), number, status, shippedOn, estimatedDelivery,
+        Order.Create(OrderId.New(), CustomerId.New(), number, status, shippedOn, estimatedDelivery,
             lines.Length == 0 ? [Line("Desk lamp", 1, 30.00m)] : lines, Now);
 
     [Fact]
@@ -44,7 +45,7 @@ public class OrderTests
 
     [Fact]
     public void An_order_needs_at_least_one_product() =>
-        Assert.Equal("Orders.NoLines", Order.Create(Guid.NewGuid(), Guid.NewGuid(), "A-2001", OrderStatus.Processing, null, null, [], Now).Error.Code);
+        Assert.Equal("Orders.NoLines", Order.Create(OrderId.New(), CustomerId.New(), "A-2001", OrderStatus.Processing, null, null, [], Now).Error.Code);
 
     [Fact]
     public void An_order_needs_a_number() =>

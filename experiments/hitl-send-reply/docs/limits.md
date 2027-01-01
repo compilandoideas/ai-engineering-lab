@@ -59,20 +59,34 @@
   outbox, when the run is saved at the end of that agent turn. If the API dies in between, the reply
   counts as sent but no other module hears of it. Closing the gap means saving the run (and the
   event) in the send itself.
-- **An email can go out twice.** Notifications saves the delivery after the mail server takes it; if
-  the API dies in between, Wolverine hands the event over again and the email is sent a second
-  time. The same can happen if one event reaches Notifications twice at the same moment (local
-  queues run in parallel): the unique key (run, ticket, text hash) keeps one delivery row, not one
-  email. A redelivery after the delivery is saved sends nothing.
-- **Delivery status is kept on the run, guarded in process.** Notifications reports each email back
+- **An email can still go out twice, in one case.** An attempt claims its delivery (Queued to
+  Sending, saved) before it talks to the mail server, so the same event handed over twice at the
+  same moment sends one email: only one claim is saved. What remains is the process dying after the
+  mail server took the email and before that is saved. Nobody can know whether the server took it,
+  so after five minutes the delivery is tried again (a check every minute) and the customer may get
+  it twice. Both copies carry the same `Message-ID`, which lets a mail server or a mail client drop
+  the second; Mailpit keeps both. A delivery abandoned on its third attempt is left `Failed` rather
+  than sent again. With SMTP the choice is between maybe twice and maybe never; this takes maybe twice.
+- **Delivery status is kept on the run.** Notifications reports each email back
   (`EmailDelivered` / `EmailFailed`) and Replies records it on the run's sent reply (Queued, then
   Delivered or Failed; the first report stands). While the API drives the run, the report waits for
-  the run's gate so a review saving the run cannot overwrite it; across API instances there is no
-  such guard (no optimistic concurrency on `runs`). Chat replies have no delivery module yet: they
+  the run's gate, so it and a review take turns. Chat replies have no delivery module yet: they
   stay Queued, and the inbox shows the status only for email.
+- **A save over someone else's save is refused, not merged.** Runs, orders, customers and deliveries
+  carry the version of the row they were read from (Postgres `xmin`); a save with an older one fails
+  as a conflict (409) and nothing is written over. A report from Notifications that hits a conflict
+  is retried by the event bus and reads the run again. A person who gets the conflict has to read
+  and try again: nothing merges the two changes. One case is not undone: a review resumes the agent
+  before the run is saved, so if that save is refused the reply may already be sent while the
+  reviewer sees a conflict. The run's gate prevents it inside one API; with several it can happen.
 - **A refused email is tried three times** (pauses of 0.5 s and 2 s), then left `Failed`. Wolverine
   retries any failed handler the same way and, after the last pause, moves the event to its dead
   letters (`wolverine.wolverine_dead_letters`); nothing replays them.
+- **Model use is counted, not priced.** A run keeps its calls to the models, the tokens the provider
+  reported and the time spent waiting; a provider that reports no tokens leaves them at zero. The
+  count is kept by the process that drives the run and copied onto the run when the agent stops (or
+  fails to start): if the API dies in the middle, what that stretch cost is not recorded. Nothing
+  turns tokens into money, adds runs up or stops a run that costs too much.
 - **Inbound email is simulated.** Mailpit stands in for the mailbox and the Inbox service for the
   email provider ([ADR 0017](adr/0017-inbound-email-by-polling-the-mail-server.md)). Only a Mailpit
   source exists; IMAP or Gmail would be another `IMailboxSource`. The poller assumes one Inbox

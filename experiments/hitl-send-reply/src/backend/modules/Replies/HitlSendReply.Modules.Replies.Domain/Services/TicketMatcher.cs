@@ -30,7 +30,7 @@ public sealed partial class TicketMatcher(ITicketDirectory directory) : ITicketM
         // The sample tickets share ids across languages; without a known sender, English goes first.
         foreach (var language in Languages)
         {
-            if ((await directory.ForAsync(language, cancellationToken)).FirstOrDefault(t => t.Id == id.Value) is { } bySubject)
+            if ((await directory.ForAsync(language, cancellationToken)).FirstOrDefault(t => t.Id.Value == id.Value) is { } bySubject)
                 return bySubject;
         }
 

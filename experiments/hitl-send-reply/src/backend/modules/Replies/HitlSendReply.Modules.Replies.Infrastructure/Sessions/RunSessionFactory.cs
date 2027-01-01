@@ -16,10 +16,15 @@ public sealed class RunSessionFactory(LiveModels live, IServiceScopeFactory? sco
     public RunSession Create(Ticket ticket)
     {
         if (live.IsConfigured)
-            return Pipeline.Create(live.Agent, live.CreateJudge(), human: null, ticket.Language, scopes: scopes, ticketId: ticket.Id).Session(RunMode.Live);
+        {
+            var usage = new ModelUsageMeter();
+
+            return Pipeline.Create(live.AgentFor(usage), live.CreateJudge(usage), human: null, ticket.Language, scopes: scopes, ticketId: ticket.Id)
+                .Session(RunMode.Live, usage: usage);
+        }
 
         var demo = DemoReplies.For(ticket);
-        return Pipeline.Create(new ScriptedChatClient(ticket.Id, demo.Drafts), demo.Judge(), human: null, ticket.Language, scopes: scopes, ticketId: ticket.Id)
+        return Pipeline.Create(new ScriptedChatClient(ticket.Id.Value, demo.Drafts), demo.Judge(), human: null, ticket.Language, scopes: scopes, ticketId: ticket.Id)
             .Session(RunMode.Scenario, demo.Case);
     }
 }

@@ -11,7 +11,7 @@ public class CustomerTests
     [Fact]
     public void A_new_customer_raises_CustomerCreated_with_a_normalized_address()
     {
-        var customer = Customer.Create(Guid.NewGuid(), " Camila Reyes ", " Camila.Reyes@Example.com ", "ES", Now).Value;
+        var customer = Customer.Create(CustomerId.New(), " Camila Reyes ", " Camila.Reyes@Example.com ", "ES", Now).Value;
 
         var created = Assert.IsType<CustomerCreatedDomainEvent>(Assert.Single(customer.DomainEvents));
         Assert.Equal(("Camila Reyes", "camila.reyes@example.com", "es"), (customer.Name, customer.Address, customer.Language));
@@ -21,12 +21,12 @@ public class CustomerTests
 
     [Fact]
     public void Without_a_language_the_customer_is_answered_in_english() =>
-        Assert.Equal("en", Customer.Create(Guid.NewGuid(), "Sam Lee", "sam.lee@example.com", null, Now).Value.Language);
+        Assert.Equal("en", Customer.Create(CustomerId.New(), "Sam Lee", "sam.lee@example.com", null, Now).Value.Language);
 
     [Theory]
     [InlineData("", "a@example.com", "en", "Customers.NameRequired")]
     [InlineData("Sam", " ", "en", "Customers.AddressRequired")]
     [InlineData("Sam", "a@example.com", "fr", "Customers.UnknownLanguage")]
     public void A_customer_needs_a_name_an_address_and_a_known_language(string name, string address, string language, string error) =>
-        Assert.Equal(error, Customer.Create(Guid.NewGuid(), name, address, language, Now).Error.Code);
+        Assert.Equal(error, Customer.Create(CustomerId.New(), name, address, language, Now).Error.Code);
 }

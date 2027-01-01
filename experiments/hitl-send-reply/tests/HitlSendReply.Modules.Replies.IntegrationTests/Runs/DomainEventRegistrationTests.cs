@@ -22,8 +22,8 @@ public class DomainEventRegistrationTests
 
         Assert.Single(scope.ServiceProvider.GetServices<IDomainEventHandler<ReplySentDomainEvent>>());
 
-        var run = Run.Start("run-1", "T-1002", "hi", RunMode.Scenario);
-        var sent = SentReply.Create(ReplyKey.For("T-1002", "Reply."), "li.wang@example.com", Channel.Email, "Reply.", DateTimeOffset.UtcNow);
+        var run = Run.Start(new RunId("run-1"), new TicketId("T-1002"), "hi", RunMode.Scenario);
+        var sent = SentReply.Create(ReplyKey.For(new TicketId("T-1002"), "Reply."), "li.wang@example.com", Channel.Email, "Reply.", DateTimeOffset.UtcNow);
         run.Advance(awaitingReview: false, [], "Done.", [sent]);
         Assert.IsType<ReplySentDomainEvent>(Assert.Single(run.DomainEvents));
 

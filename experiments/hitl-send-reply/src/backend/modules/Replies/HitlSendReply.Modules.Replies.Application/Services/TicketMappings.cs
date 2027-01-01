@@ -7,7 +7,7 @@ namespace HitlSendReply.Modules.Replies.Application.Services;
 internal static class TicketMappings
 {
     public static TicketDto ToDto(this Ticket ticket) => new(
-        ticket.Id,
+        ticket.Id.Value,
         ticket.CustomerAddress,
         ticket.CustomerName,
         ticket.Channel.ToString(),

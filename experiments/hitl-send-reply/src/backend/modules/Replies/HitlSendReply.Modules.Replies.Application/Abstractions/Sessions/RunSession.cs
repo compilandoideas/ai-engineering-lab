@@ -11,15 +11,16 @@ namespace HitlSendReply.Modules.Replies.Application.Abstractions.Sessions;
 /// recorded. Mode says whether a real model drafts (Live) or a designed case plays the agent (Scenario).
 /// </summary>
 public sealed class RunSession(
-    string runId,
+    RunId runId,
     IReplyAgent agent,
     IReplyGateway gateway,
     IAuditLog audit,
     RunMode mode,
-    int? scenario = null)
+    int? scenario = null,
+    IModelUsageMeter? usage = null)
 {
     /// <summary>The run's id: its stores keep their rows under it.</summary>
-    public string RunId { get; } = runId;
+    public RunId RunId { get; } = runId;
 
     public IReplyAgent Agent { get; } = agent;
 
@@ -28,6 +29,9 @@ public sealed class RunSession(
     public IAuditLog Audit { get; } = audit;
 
     public RunMode Mode { get; } = mode;
+
+    /// <summary>What this run asked of the models; null when no real model answers.</summary>
+    public IModelUsageMeter? Usage { get; } = usage;
 
     /// <summary>The designed case that plays the agent, when Mode is Scenario.</summary>
     public int? Scenario { get; } = scenario;

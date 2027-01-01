@@ -19,16 +19,16 @@ namespace HitlSendReply.Modules.Replies.IntegrationTests.Database;
 public sealed class DeliveryReportTests(RepliesDatabase database) : IClassFixture<RepliesDatabase>
 {
     private const string Text = "Your order shipped on November 12.";
-    private static readonly string TextHash = ReplyKey.For("T-1002", Text).TextHash;
+    private static readonly string TextHash = ReplyKey.For(new TicketId("T-1002"), Text).TextHash;
 
     private IRunRepository Runs => database.Services.GetRequiredService<IRunRepository>();
 
     private async Task<string> RunThatSentAsync()
     {
         var runId = Guid.NewGuid().ToString("n");
-        var run = Run.Start(runId, "T-1002", "The package arrived damaged.", RunMode.Scenario, subject: "Package arrived damaged");
+        var run = Run.Start(new RunId(runId), new TicketId("T-1002"), "The package arrived damaged.", RunMode.Scenario, subject: "Package arrived damaged");
         run.Advance(awaitingReview: false, [], "Done.",
-            [SentReply.Create(ReplyKey.For("T-1002", Text), "li.wang@example.com", Channel.Email, Text, DateTimeOffset.UtcNow)]);
+            [SentReply.Create(ReplyKey.For(new TicketId("T-1002"), Text), "li.wang@example.com", Channel.Email, Text, DateTimeOffset.UtcNow)]);
         await Runs.AddAsync(run);
         return runId;
     }
@@ -47,12 +47,12 @@ public sealed class DeliveryReportTests(RepliesDatabase database) : IClassFixtur
 
     private async Task<SentReply> SentWhenAsync(string runId, Func<SentReply, bool> done)
     {
-        var sent = Assert.Single((await Runs.FindAsync(runId))!.Sent);
+        var sent = Assert.Single((await Runs.FindAsync(new RunId(runId)))!.Sent);
 
         for (var i = 0; i < 100 && !done(sent); i++)
         {
             await Task.Delay(100);
-            sent = Assert.Single((await Runs.FindAsync(runId))!.Sent);
+            sent = Assert.Single((await Runs.FindAsync(new RunId(runId)))!.Sent);
         }
 
         return sent;
@@ -70,7 +70,7 @@ public sealed class DeliveryReportTests(RepliesDatabase database) : IClassFixtur
     public async Task A_delivered_email_marks_the_reply_as_delivered()
     {
         var runId = await RunThatSentAsync();
-        Assert.Equal(DeliveryStatus.Queued, Assert.Single((await Runs.FindAsync(runId))!.Sent).Delivery);
+        Assert.Equal(DeliveryStatus.Queued, Assert.Single((await Runs.FindAsync(new RunId(runId)))!.Sent).Delivery);
 
         await PublishAsync(Delivered(runId));
 
@@ -100,7 +100,7 @@ public sealed class DeliveryReportTests(RepliesDatabase database) : IClassFixtur
         await PublishAsync(Failed(runId, "late"));
         await Task.Delay(TimeSpan.FromSeconds(2));
 
-        var sent = Assert.Single((await Runs.FindAsync(runId))!.Sent);
+        var sent = Assert.Single((await Runs.FindAsync(new RunId(runId)))!.Sent);
         Assert.Equal((DeliveryStatus.Delivered, null), (sent.Delivery, sent.DeliveryError));
         Assert.Equal(deadLetters, await DeadLettersAsync());
     }

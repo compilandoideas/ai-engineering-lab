@@ -6,7 +6,7 @@ namespace HitlSendReply.Modules.Replies.Domain.Tickets;
 /// A support ticket as the system of record knows it, and the root its customer's orders are reached
 /// through. Recipient and channel come from here, never from the model.
 /// </summary>
-public sealed class Ticket : AggregateRoot<string>
+public sealed class Ticket : AggregateRoot<TicketId>
 {
     // For EF Core: rebuilt from the database, without orders (see WithOrders).
     private Ticket()
@@ -14,7 +14,7 @@ public sealed class Ticket : AggregateRoot<string>
     }
 
     private Ticket(
-        string id,
+        TicketId id,
         string customerAddress,
         Channel channel,
         bool isClosed,
@@ -52,7 +52,7 @@ public sealed class Ticket : AggregateRoot<string>
     public Language Language { get; private set; }
 
     public static Ticket Create(
-        string id,
+        TicketId id,
         string customerAddress,
         Channel channel,
         bool isClosed,
@@ -60,7 +60,7 @@ public sealed class Ticket : AggregateRoot<string>
         Language language = Language.En,
         string customerName = "")
     {
-        ArgumentException.ThrowIfNullOrWhiteSpace(id);
+        ArgumentException.ThrowIfNullOrWhiteSpace(id.Value);
         ArgumentException.ThrowIfNullOrWhiteSpace(customerAddress);
         ArgumentNullException.ThrowIfNull(orders);
 

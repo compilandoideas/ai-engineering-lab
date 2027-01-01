@@ -9,14 +9,14 @@ namespace HitlSendReply.Modules.Replies.Domain.Runs;
 /// waits for a person and what reached the customer, and raises an event for each reply sent. The
 /// agent does the drafting; the run records the outcome.
 /// </summary>
-public sealed class Run : AggregateRoot<string>
+public sealed class Run : AggregateRoot<RunId>
 {
     // For EF Core: a run is created through Start and rebuilt from the database.
     private Run()
     {
     }
 
-    public string TicketId { get; private set; } = "";
+    public TicketId TicketId { get; private set; }
 
     public string CustomerMessage { get; private set; } = "";
 
@@ -59,9 +59,21 @@ public sealed class Run : AggregateRoot<string>
     /// <summary>The agent's last message to the operator (not the reply to the customer).</summary>
     public string FinalText { get; private set; } = "";
 
+    /// <summary>Calls to the models in this run, agent and judge together.</summary>
+    public int ModelCalls { get; private set; }
+
+    public long InputTokens { get; private set; }
+
+    public long OutputTokens { get; private set; }
+
+    /// <summary>Time spent waiting for the models, in milliseconds.</summary>
+    public long ModelMilliseconds { get; private set; }
+
+    public ModelUsage Usage => new(ModelCalls, InputTokens, OutputTokens, ModelMilliseconds);
+
     public static Run Start(
-        string id,
-        string ticketId,
+        RunId id,
+        TicketId ticketId,
         string customerMessage,
         RunMode mode,
         int? scenario = null,
@@ -69,8 +81,8 @@ public sealed class Run : AggregateRoot<string>
         Language language = Language.En,
         bool senderIsCustomer = false)
     {
-        ArgumentException.ThrowIfNullOrWhiteSpace(id);
-        ArgumentException.ThrowIfNullOrWhiteSpace(ticketId);
+        ArgumentException.ThrowIfNullOrWhiteSpace(id.Value);
+        ArgumentException.ThrowIfNullOrWhiteSpace(ticketId.Value);
 
         return new Run
         {
@@ -91,6 +103,21 @@ public sealed class Run : AggregateRoot<string>
 
     private string QuoteFor(SentReply reply) =>
         SenderIsCustomer && reply.Key.TicketId == TicketId ? CustomerMessage : "";
+
+    /// <summary>
+    /// What the models were asked so far in this run. The count only grows: a figure lower than
+    /// the one already recorded (a session that started over) is ignored.
+    /// </summary>
+    public void RecordUsage(ModelUsage usage)
+    {
+        if (usage.Calls < ModelCalls)
+            return;
+
+        ModelCalls = usage.Calls;
+        InputTokens = usage.InputTokens;
+        OutputTokens = usage.OutputTokens;
+        ModelMilliseconds = usage.Milliseconds;
+    }
 
     public void Fail(string error)
     {
@@ -127,7 +154,7 @@ public sealed class Run : AggregateRoot<string>
     /// Records what the channel reported for a sent reply. The first outcome stands: a report that
     /// arrives again, or late, changes nothing.
     /// </summary>
-    public Result RecordDelivery(string ticketId, string textHash, bool delivered, string? error = null)
+    public Result RecordDelivery(TicketId ticketId, string textHash, bool delivered, string? error = null)
     {
         if (Sent.FirstOrDefault(s => s.Key.TicketId == ticketId && s.Key.TextHash == textHash) is not { } reply)
             return Result.Failure(RunErrors.ReplyNotSent(Id, ticketId, textHash));

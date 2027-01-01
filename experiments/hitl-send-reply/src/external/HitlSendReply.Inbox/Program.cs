@@ -35,6 +35,8 @@ builder.Services.AddSingleton<DemoMailer>();
 builder.Services.AddSingleton<DemoMailboxSeeder>();
 builder.Services.AddHostedService(services => services.GetRequiredService<DemoMailboxSeeder>());
 builder.Services.AddHttpClient(DemoMailbox.MailServerClient, http => http.BaseAddress = new Uri(mailpitApi));
+// /health: the database is checked by AddNpgsqlDbContext; this adds the mail server.
+builder.Services.AddHealthChecks().AddCheck<MailServerHealthCheck>("mail-server", tags: ["ready"]);
 builder.Services.AddHttpClient<IRunStatusReader, RunStatusReader>(http => http.BaseAddress = new Uri(agentApi));
 // Replaces the default resilience handler for this client only (the API is experimental in
 // Microsoft.Extensions.Http.Resilience 10.x, hence the pragma).

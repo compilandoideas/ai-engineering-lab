@@ -45,9 +45,9 @@ public static class SampleOrders
     /// <summary>The same id every time, so the seed in a migration and the in-memory stores agree.</summary>
     public static Guid IdOf(string key) => new(MD5.HashData(Encoding.UTF8.GetBytes(key)));
 
-    public static Guid CustomerId(string address) => IdOf($"customer:{address}");
+    public static CustomerId CustomerIdOf(string address) => new(IdOf($"customer:{address}"));
 
-    public static Guid OrderId(string address, string number) => IdOf($"order:{address}:{number}");
+    public static OrderId OrderIdOf(string address, string number) => new(IdOf($"order:{address}:{number}"));
 
     public static Guid LineId(string address, string number, int position) => IdOf($"line:{address}:{number}:{position}");
 
@@ -56,7 +56,7 @@ public static class SampleOrders
     [
         .. Customers.Select(sample =>
         {
-            var customer = Customer.Create(CustomerId(sample.Address), sample.Name, sample.Address, sample.Language, CreatedAt).Value;
+            var customer = Customer.Create(CustomerIdOf(sample.Address), sample.Name, sample.Address, sample.Language, CreatedAt).Value;
             customer.ClearDomainEvents();
             return customer;
         }),
@@ -65,8 +65,8 @@ public static class SampleOrders
     public static IReadOnlyList<Order> BuildOrders() =>
     [
         .. Orders.Select(sample => Order.Create(
-            OrderId(sample.CustomerAddress, sample.Number),
-            CustomerId(sample.CustomerAddress),
+            OrderIdOf(sample.CustomerAddress, sample.Number),
+            CustomerIdOf(sample.CustomerAddress),
             sample.Number,
             sample.Status,
             sample.ShippedOn,

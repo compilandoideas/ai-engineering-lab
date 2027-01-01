@@ -17,6 +17,7 @@
     <Project Path="src/backend/modules/Notifications/HitlSendReply.Modules.Notifications.Infrastructure/HitlSendReply.Modules.Notifications.Infrastructure.csproj" />
     <Project Path="src/backend/modules/Notifications/HitlSendReply.Modules.Notifications.IntegrationEvents/HitlSendReply.Modules.Notifications.IntegrationEvents.csproj" />
     <Project Path="src/backend/modules/Notifications/HitlSendReply.Modules.Notifications.Presentation/HitlSendReply.Modules.Notifications.Presentation.csproj" />
+    <Project Path="src/backend/modules/Orders/HitlSendReply.Modules.Orders.PublicApi/HitlSendReply.Modules.Orders.PublicApi.csproj" />
     <Project Path="src/backend/modules/Orders/HitlSendReply.Modules.Orders.Domain/HitlSendReply.Modules.Orders.Domain.csproj" />
     <Project Path="src/backend/modules/Orders/HitlSendReply.Modules.Orders.Application/HitlSendReply.Modules.Orders.Application.csproj" />
     <Project Path="src/backend/modules/Orders/HitlSendReply.Modules.Orders.Infrastructure/HitlSendReply.Modules.Orders.Infrastructure.csproj" />

@@ -42,7 +42,7 @@ internal sealed class CreateOrderCommandHandler(ICustomerRepository customers, I
             return Result.Failure<OrderDto>(OrderErrors.NumberTaken(number));
 
         var order = Order.Create(
-            Guid.CreateVersion7(),
+            OrderId.New(),
             customer.Id,
             number,
             status,

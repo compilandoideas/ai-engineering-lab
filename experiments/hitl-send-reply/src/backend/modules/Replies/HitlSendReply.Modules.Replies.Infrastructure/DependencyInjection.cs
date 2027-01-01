@@ -1,4 +1,5 @@
-using HitlSendReply.Common.Application.Orders;
+using HitlSendReply.Common.Infrastructure.Health;
+using HitlSendReply.Modules.Orders.PublicApi;
 using HitlSendReply.Modules.Replies.Application.Abstractions.Approval;
 using HitlSendReply.Modules.Replies.Application.Abstractions.Audit;
 using HitlSendReply.Modules.Replies.Application.Abstractions.Runs;
@@ -111,7 +112,7 @@ public static class DependencyInjection
 
         (services.GetService<IActiveRuns>() as InMemoryActiveRuns)?.Clear();
 
-        string[] samples = [.. SampleTickets.For(Language.En).Concat(SampleTickets.For(Language.Es)).Select(t => t.Id).Distinct()];
+        TicketId[] samples = [.. SampleTickets.For(Language.En).Concat(SampleTickets.For(Language.Es)).Select(t => t.Id).Distinct()];
         await using var db = await contexts.CreateDbContextAsync(cancellationToken);
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
         await db.SentReplies.ExecuteDeleteAsync(cancellationToken);
@@ -158,6 +159,7 @@ public static class DependencyInjection
     private static void AddRepliesDatabase(this IServiceCollection services, string connectionString)
     {
         services.AddDbContextFactory<RepliesDbContext>(options => Configure(options, connectionString));
+        services.AddDatabaseHealthCheck<RepliesDbContext>("replies-db");
 
         services.AddSingleton<IRunRepository, RunRepository>();
         services.AddSingleton<IInboundEmailLog, InboundEmailLog>();
@@ -166,10 +168,10 @@ public static class DependencyInjection
         services.AddSingleton<IAuditTrail, AuditTrail>();
 
         services.AddScoped<ITicketRepository>(sp => new TicketRepository(Contexts(sp), sp.GetRequiredService<IOrderCatalog>(), Context(sp).Language));
-        services.AddScoped<IReplyGateway>(sp => new ReplyGateway(Contexts(sp), Context(sp).RunId, Context(sp).Clock));
-        services.AddScoped<IApprovalLedger>(sp => new ApprovalLedger(Contexts(sp), Context(sp).RunId));
-        services.AddScoped<IAuditLog>(sp => new AuditLog(Contexts(sp), Context(sp).RunId, Context(sp).Clock));
-        services.AddScoped<IReviewHistory>(sp => new ReviewHistory(Contexts(sp), Context(sp).RunId));
+        services.AddScoped<IReplyGateway>(sp => new ReplyGateway(Contexts(sp), Context(sp).RunId.Value, Context(sp).Clock));
+        services.AddScoped<IApprovalLedger>(sp => new ApprovalLedger(Contexts(sp), Context(sp).RunId.Value));
+        services.AddScoped<IAuditLog>(sp => new AuditLog(Contexts(sp), Context(sp).RunId.Value, Context(sp).Clock));
+        services.AddScoped<IReviewHistory>(sp => new ReviewHistory(Contexts(sp), Context(sp).RunId.Value));
     }
 
     /// <summary>Npgsql in snake_case, with the migration history inside the module's schema.</summary>

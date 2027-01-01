@@ -4,12 +4,12 @@ namespace HitlSendReply.Modules.Orders.Domain.Customers;
 
 /// <summary>A customer exists from now on.</summary>
 public sealed class CustomerCreatedDomainEvent(
-    Guid customerId,
+    CustomerId customerId,
     string name,
     string address,
     string language) : DomainEvent
 {
-    public Guid CustomerId { get; } = customerId;
+    public CustomerId CustomerId { get; } = customerId;
 
     public string Name { get; } = name;
 

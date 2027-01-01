@@ -1,4 +1,4 @@
-namespace HitlSendReply.Common.Application.Orders;
+namespace HitlSendReply.Modules.Orders.PublicApi;
 
 /// <summary>
 /// What a customer bought, as the system of record knows it. The Orders module implements it; any

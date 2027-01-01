@@ -7,8 +7,8 @@ using Xunit;
 namespace HitlSendReply.Modules.Orders.ArchitectureTests.Layers;
 
 /// <summary>
-/// The aggregate folders (Customers, Orders) hold only the model: entities, value objects, domain
-/// events, enums and error catalogs. The interfaces live in Domain/Abstractions.
+/// The aggregate folders (Customers, Orders) hold only the model: entities, their ids, value objects,
+/// domain events, enums and error catalogs. The interfaces live in Domain/Abstractions.
 /// </summary>
 public class DomainModelTests
 {
@@ -45,6 +45,7 @@ public class DomainModelTests
     private static bool IsModel(Type type) =>
         type.IsEnum
         || typeof(ValueObject).IsAssignableFrom(type)
+        || typeof(IEntityId).IsAssignableFrom(type)
         || typeof(DomainEvent).IsAssignableFrom(type)
         || IsEntity(type)
         || (type.IsAbstract && type.IsSealed && type.Name.EndsWith("Errors", StringComparison.Ordinal));

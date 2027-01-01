@@ -25,7 +25,7 @@ internal sealed class EvaluateReplyCommandHandler(
         if (command.Reply is not { } reply)
         {
             var invalid = PolicyDecision.Block(PolicyStage.Ticket, "send_reply was called without ticketId and text.");
-            await audit.RecordAsync("policy-decision", command.CallId, "?", "", outcome: invalid.Outcome.ToString(),
+            await audit.RecordAsync("policy-decision", command.CallId, new TicketId("?"), "", outcome: invalid.Outcome.ToString(),
                 stage: invalid.Stage.ToString(), reason: invalid.Reason, actor: "policy", cancellationToken: cancellationToken);
             return invalid;
         }

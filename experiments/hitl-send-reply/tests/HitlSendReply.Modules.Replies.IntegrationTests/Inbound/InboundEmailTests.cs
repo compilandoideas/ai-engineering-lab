@@ -1,3 +1,4 @@
+using RunId = HitlSendReply.Modules.Replies.Domain.Runs.RunId;
 using HitlSendReply.Modules.Replies.Infrastructure.Audit;
 using RunMode = HitlSendReply.Modules.Replies.Domain.Runs.RunMode;
 using HitlSendReply.Modules.Replies.Application.Services;
@@ -51,13 +52,13 @@ public class InboundEmailTests
 
     // The run as GET /api/runs shows it.
     private async Task<RunDto> ReadAsync(string runId) =>
-        (await new GetRunQueryHandler(_runs, _active, new InMemoryAuditTrail()).Handle(new GetRunQuery(runId), CancellationToken.None)).Value;
+        (await new GetRunQueryHandler(_runs, _active, new InMemoryAuditTrail()).Handle(new GetRunQuery(new RunId(runId)), CancellationToken.None)).Value;
 
     private async Task<(DomainRun Run, ActiveRun Active)> StartedRunAsync(InboundEmailResult result)
     {
-        var active = _active.Find(result.RunId!)!;
+        var active = _active.Find(new RunId(result.RunId!))!;
         await active.Started;
-        return ((await _runs.FindAsync(result.RunId!))!, active);
+        return ((await _runs.FindAsync(new RunId(result.RunId!)))!, active);
     }
 
     private static InboundEmailRequest Email(string from, string subject = "Damaged package", string body = "The package arrived damaged.", string? id = null) =>
@@ -145,7 +146,7 @@ public class InboundEmailTests
         Assert.Equal(InboundEmailStatus.Started, result.Status);
         Assert.Equal(RunStatus.Starting, starting.Status);
         Assert.Empty(starting.PendingReviews);
-        Assert.Equal(RunStatus.AwaitingReview, (await ReadAsync(entry.Run.Id)).Status);
+        Assert.Equal(RunStatus.AwaitingReview, (await ReadAsync(entry.Run.Id.Value)).Status);
     }
 
     [Fact]
@@ -157,7 +158,7 @@ public class InboundEmailTests
         var result = Receive(handler, Email("li.wang@example.com"));
         model.Fail(new HttpRequestException("model endpoint unavailable"));
         var started = await StartedRunAsync(result);
-        var run = await ReadAsync(started.Run.Id);
+        var run = await ReadAsync(started.Run.Id.Value);
 
         Assert.Equal(RunStatus.Failed, run.Status);
         Assert.Equal("model endpoint unavailable", run.Error);
@@ -192,11 +193,11 @@ public class InboundEmailTests
         using var factory = new RunsApiTests.ApiFactory();
         var http = factory.CreateClient();
         var model = new ControlledChatClient(new ScriptedChatClient("T-1002", ["unused"]));
-        var run = DomainRun.Start("starting-run", "T-1002", "hi", RunMode.Scenario);
+        var run = DomainRun.Start(new RunId("starting-run"), new TicketId("T-1002"), "hi", RunMode.Scenario);
         var entry = new ActiveRun(Pipeline.Create(model, ScriptedJudge.AlwaysClear(), null).Session(RunMode.Live));
         await factory.Services.GetRequiredService<IRunRepository>().AddAsync(run);
         factory.Services.GetRequiredService<IActiveRuns>().Add(run.Id, entry);
-        entry.StartInBackground(run, () => entry.Session.Agent.StartAsync("T-1002", "hi", CancellationToken.None), _ => { }, _ => Task.CompletedTask);
+        entry.StartInBackground(run, () => entry.Session.Agent.StartAsync(new TicketId("T-1002"), "hi", CancellationToken.None), _ => { }, _ => Task.CompletedTask);
 
         var review = await http.PostAsJsonAsync("/api/runs/starting-run/reviews/any-call", new ReviewRequest(true, null, "reviewer@test"));
         model.Fail(new HttpRequestException("stop"));

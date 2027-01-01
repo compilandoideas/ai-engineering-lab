@@ -1,3 +1,4 @@
+using HitlSendReply.Modules.Replies.Domain.Tickets;
 using System.Collections.Concurrent;
 using System.Text.Json.Serialization;
 using System.Text.Json;
@@ -22,7 +23,7 @@ public sealed class InMemoryAuditLog(TimeProvider clock, string? jsonlPath = nul
     public Task<AuditEntry> RecordAsync(
         string @event,
         string? callId,
-        string ticketId,
+        TicketId ticketId,
         string textHash,
         string? recipient = null,
         string? channel = null,
@@ -32,7 +33,7 @@ public sealed class InMemoryAuditLog(TimeProvider clock, string? jsonlPath = nul
         string? actor = null,
         CancellationToken cancellationToken = default)
     {
-        var entry = new AuditEntry(clock.GetUtcNow(), @event, callId, ticketId, textHash,
+        var entry = new AuditEntry(clock.GetUtcNow(), @event, callId, ticketId.Value, textHash,
             recipient, channel, outcome, stage, reason, actor);
         _entries.Enqueue(entry);
 

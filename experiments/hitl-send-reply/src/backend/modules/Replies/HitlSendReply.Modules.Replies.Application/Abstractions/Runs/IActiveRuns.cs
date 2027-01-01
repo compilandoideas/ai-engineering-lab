@@ -1,5 +1,6 @@
 using HitlSendReply.Modules.Replies.Application.Services;
 using HitlSendReply.Modules.Replies.Domain.Abstractions.Repositories;
+using HitlSendReply.Modules.Replies.Domain.Runs;
 
 namespace HitlSendReply.Modules.Replies.Application.Abstractions.Runs;
 
@@ -10,7 +11,7 @@ namespace HitlSendReply.Modules.Replies.Application.Abstractions.Runs;
 /// </summary>
 public interface IActiveRuns
 {
-    void Add(string runId, ActiveRun active);
+    void Add(RunId runId, ActiveRun active);
 
-    ActiveRun? Find(string runId);
+    ActiveRun? Find(RunId runId);
 }

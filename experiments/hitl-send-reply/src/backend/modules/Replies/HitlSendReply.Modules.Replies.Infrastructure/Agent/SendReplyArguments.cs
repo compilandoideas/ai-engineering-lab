@@ -1,3 +1,4 @@
+using HitlSendReply.Modules.Replies.Domain.Tickets;
 using System.Text.Json;
 using Microsoft.Extensions.AI;
 using HitlSendReply.Modules.Replies.Domain.Publishing;
@@ -16,7 +17,7 @@ public static class SendReplyArguments
 
         var ticketId = ReadString(call.Arguments, "ticketId");
         var text = ReadString(call.Arguments, "text");
-        return ticketId is null || text is null ? null : ProposedReply.Create(ticketId, text);
+        return ticketId is null || text is null ? null : ProposedReply.Create(new TicketId(ticketId.Trim()), text);
     }
 
     private static string? ReadString(IDictionary<string, object?> args, string name) =>

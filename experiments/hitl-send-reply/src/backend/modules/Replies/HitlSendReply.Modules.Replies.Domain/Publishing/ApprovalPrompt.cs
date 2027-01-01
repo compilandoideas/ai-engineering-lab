@@ -6,7 +6,7 @@ namespace HitlSendReply.Modules.Replies.Domain.Publishing;
 /// <summary>What the reviewer sees: the exact text, where it goes, and why it was escalated.</summary>
 public sealed class ApprovalPrompt : ValueObject
 {
-    private ApprovalPrompt(string callId, string ticketId, string recipient, Channel channel, string text, PolicyDecision decision)
+    private ApprovalPrompt(string callId, TicketId ticketId, string recipient, Channel channel, string text, PolicyDecision decision)
     {
         CallId = callId;
         TicketId = ticketId;
@@ -18,7 +18,7 @@ public sealed class ApprovalPrompt : ValueObject
 
     public string CallId { get; }
 
-    public string TicketId { get; }
+    public TicketId TicketId { get; }
 
     public string Recipient { get; }
 
@@ -28,7 +28,7 @@ public sealed class ApprovalPrompt : ValueObject
 
     public PolicyDecision Decision { get; }
 
-    public static ApprovalPrompt Create(string callId, string ticketId, string recipient, Channel channel, string text, PolicyDecision decision) =>
+    public static ApprovalPrompt Create(string callId, TicketId ticketId, string recipient, Channel channel, string text, PolicyDecision decision) =>
         new(callId, ticketId, recipient, channel, text, decision);
 
     protected override IEnumerable<object?> GetEqualityComponents()

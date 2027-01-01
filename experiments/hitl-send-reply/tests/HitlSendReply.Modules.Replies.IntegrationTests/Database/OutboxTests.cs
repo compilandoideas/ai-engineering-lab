@@ -19,9 +19,9 @@ public sealed class OutboxTests(RepliesDatabase database) : IClassFixture<Replie
 {
     private static Run RunThatSent(string runId, string text)
     {
-        var run = Run.Start(runId, "T-1002", "The package arrived damaged.", RunMode.Scenario, subject: "Package arrived damaged", senderIsCustomer: true);
+        var run = Run.Start(new RunId(runId), new TicketId("T-1002"), "The package arrived damaged.", RunMode.Scenario, subject: "Package arrived damaged", senderIsCustomer: true);
         run.Advance(awaitingReview: false, [], "Done.",
-            [SentReply.Create(ReplyKey.For("T-1002", text), "li.wang@example.com", Channel.Email, text, DateTimeOffset.UtcNow)]);
+            [SentReply.Create(ReplyKey.For(new TicketId("T-1002"), text), "li.wang@example.com", Channel.Email, text, DateTimeOffset.UtcNow)]);
         return run;
     }
 
@@ -44,7 +44,7 @@ public sealed class OutboxTests(RepliesDatabase database) : IClassFixture<Replie
         var published = await database.Received.WaitForAsync(runId);
         Assert.NotNull(published);
         Assert.Equal(("Re: Package arrived damaged", "Your order shipped on November 12."), (published.Subject, published.Text));
-        Assert.Equal("Package arrived damaged", (await runs.FindAsync(runId))!.Subject);
+        Assert.Equal("Package arrived damaged", (await runs.FindAsync(new RunId(runId)))!.Subject);
     }
 
     [DockerFact]
@@ -52,7 +52,7 @@ public sealed class OutboxTests(RepliesDatabase database) : IClassFixture<Replie
     {
         var runId = Guid.NewGuid().ToString("n");
         var runs = database.Services.GetRequiredService<IRunRepository>();
-        await runs.AddAsync(Run.Start(runId, "T-1002", "hi", RunMode.Scenario));
+        await runs.AddAsync(Run.Start(new RunId(runId), new TicketId("T-1002"), "hi", RunMode.Scenario));
         var before = await IncomingEnvelopesAsync();
 
         // Same id again: the insert fails on the primary key, after the event was handed to the outbox.

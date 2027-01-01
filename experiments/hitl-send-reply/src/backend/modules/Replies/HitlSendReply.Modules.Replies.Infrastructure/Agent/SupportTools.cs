@@ -15,12 +15,12 @@ public sealed class SupportTools(
     ITicketRepository tickets,
     ICommandHandler<SendReplyCommand, string> sender,
     IRunRepository? runs = null,
-    string? runTicketId = null)
+    TicketId? runTicketId = null)
 {
     // The run was opened for one ticket. The model writes the ticket id in every call, and a message
     // can ask it to write another: nothing of another ticket is read, and nothing is sent to it.
     private bool IsAnotherTicket(string ticketId) =>
-        runTicketId is not null && !string.Equals(ticketId.Trim(), runTicketId, StringComparison.OrdinalIgnoreCase);
+        runTicketId is { } own && !own.Matches(new TicketId(ticketId));
 
     private static string NotThisRun(string ticketId) => $"Ticket {ticketId} is not the ticket of this conversation.";
 
@@ -30,7 +30,7 @@ public sealed class SupportTools(
         if (IsAnotherTicket(ticketId))
             return NotThisRun(ticketId);
 
-        var ticket = await tickets.FindAsync(ticketId);
+        var ticket = await tickets.FindAsync(new TicketId(ticketId));
 
         if (ticket is null)
             return $"Ticket {ticketId} not found.";
@@ -60,7 +60,7 @@ public sealed class SupportTools(
         if (IsAnotherTicket(ticketId))
             return NotThisRun(ticketId);
 
-        var ticket = await tickets.FindAsync(ticketId);
+        var ticket = await tickets.FindAsync(new TicketId(ticketId));
 
         if (ticket is null)
             return $"Ticket {ticketId} not found.";
@@ -82,7 +82,7 @@ public sealed class SupportTools(
 
     /// <summary>The one send path, shared with a reviewer's edited text. See <see cref="SendReplyCommand"/>.</summary>
     public async Task<string> Send(string ticketId, string text, string? callId) =>
-        (await sender.Handle(new SendReplyCommand(ticketId, text, callId), CancellationToken.None)).Value;
+        (await sender.Handle(new SendReplyCommand(new TicketId(ticketId), text, callId), CancellationToken.None)).Value;
 
     public IList<AITool> AsAITools() =>
     [

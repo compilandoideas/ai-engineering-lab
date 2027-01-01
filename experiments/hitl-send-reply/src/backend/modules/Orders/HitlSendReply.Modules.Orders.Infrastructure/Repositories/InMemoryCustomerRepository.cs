@@ -14,9 +14,9 @@ namespace HitlSendReply.Modules.Orders.Infrastructure.Repositories;
 /// </summary>
 public sealed class InMemoryCustomerRepository(IServiceScopeFactory? scopes = null) : ICustomerRepository
 {
-    private readonly ConcurrentDictionary<Guid, Customer> _customers = new(SampleOrders.BuildCustomers().ToDictionary(c => c.Id));
+    private readonly ConcurrentDictionary<CustomerId, Customer> _customers = new(SampleOrders.BuildCustomers().ToDictionary(c => c.Id));
 
-    public Task<Customer?> FindAsync(Guid customerId, CancellationToken cancellationToken = default) =>
+    public Task<Customer?> FindAsync(CustomerId customerId, CancellationToken cancellationToken = default) =>
         Task.FromResult(_customers.GetValueOrDefault(customerId));
 
     public Task<Customer?> FindByAddressAsync(string address, CancellationToken cancellationToken = default)

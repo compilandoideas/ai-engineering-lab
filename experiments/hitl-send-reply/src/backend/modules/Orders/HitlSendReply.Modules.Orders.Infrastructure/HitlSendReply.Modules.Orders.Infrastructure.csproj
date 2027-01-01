@@ -3,6 +3,10 @@
        tests), seeded with the sample customers and their orders. -->
   <ItemGroup>
     <ProjectReference Include="..\HitlSendReply.Modules.Orders.Application\HitlSendReply.Modules.Orders.Application.csproj" />
+    <!-- The order catalog other modules read: implemented here. -->
+    <ProjectReference Include="..\HitlSendReply.Modules.Orders.PublicApi\HitlSendReply.Modules.Orders.PublicApi.csproj" />
+    <!-- For the database health check shared by the modules. -->
+    <ProjectReference Include="..\..\..\common\HitlSendReply.Common.Infrastructure\HitlSendReply.Common.Infrastructure.csproj" />
   </ItemGroup>
   <ItemGroup>
     <PackageReference Include="Microsoft.Extensions.DependencyInjection" />

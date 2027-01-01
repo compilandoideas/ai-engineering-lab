@@ -1,4 +1,4 @@
-using HitlSendReply.Common.Application.Orders;
+using HitlSendReply.Modules.Orders.PublicApi;
 using HitlSendReply.Modules.Replies.Domain.Tickets;
 
 namespace HitlSendReply.Modules.Replies.Infrastructure.Repositories;
