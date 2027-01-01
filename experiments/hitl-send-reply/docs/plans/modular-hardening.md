@@ -254,28 +254,48 @@ Verificado: build con 0 errores y 0 advertencias; suite 533 pasan, 2 omitidas, 0
 con `uuid` y `string` planos.
 
 ## Phase 7: Cierre
-Status: In progress
+Status: Complete
 
 - [x] `docs/production-concerns.md` y `docs/limits.md` al día con las fases 1 a 5
 - [x] `tests/last-run.txt` regenerado (desde los `.trx`, no desde la consola: con todo en paralelo la consola pierde líneas) y el conteo de tests del README: 533
 - [x] Fases 1 a 5: commit `7c0509b`, PR #13 sobre la rama del PR #12, CI verde
 - [x] Fase 6 (ids fuertemente tipados): completa, en la rama `compilandoideas/hitl-send-reply-typed-ids`
-- [ ] Fase 6: commit, push y PR cuando el usuario lo pida; CI verde en ese PR
+- [x] Fase 6: commits `dae05f5` y `7d76973`, PR #14, CI verde, fusionado en `main` el 2027-01-01
 
 ### Verification Plan
 - `dotnet test HitlSendReply.slnx`: verde. `node tests/e2e/smoke.mjs`: `smoke: OK`. `gh pr checks`: pass.
 
 ### Phase Summary
-Estado al 2026-12-27: fases 1 a 5 en el PR #13 (rama `compilandoideas/hitl-send-reply-hardening`,
-sobre el PR #12, ambos abiertos, CI verde). Fase 6 completa y sin commit en la rama local
-`compilandoideas/hitl-send-reply-typed-ids`, creada sobre la del PR #13. Suite: 533 pasan,
-2 omitidas, 0 fallan. `smoke: OK` en modo guionizado.
+Todo está en `main` (commit de merge `3afcd1f`). El PR #12 se fusionó en `main`; el PR #13 se
+fusionó once segundos después en la rama del #12, no en `main`, porque esa era su base. Las fases
+1 a 5 llegaron a `main` con el PR #14, al que se le cambió la base a `main`: su rama ya contenía el
+commit `7c0509b`. Las tres ramas se borraron. Suite al cierre: 533 pasan, 2 omitidas, 0 fallan.
 
-Para seguir: commit, push y PR de la fase 6 (apilado sobre el PR #13) cuando el usuario lo pida.
-Orden de fusión: #12, #13 y luego el de la fase 6.
+Para la próxima vez con PR apilados: fusionar de abajo hacia arriba y esperar a que GitHub cambie
+la base del siguiente a `main`, o cambiarla a mano antes de fusionar.
 
 ## Final Recap
-_(write when all phases complete: summary of the entire piece of work)_
+Seis mejoras al monolito modular, sin cambiar lo que hace el producto:
+
+1. **Concurrencia optimista.** Ejecuciones, pedidos, clientes y entregas llevan la versión de la
+   fila (`xmin` de Postgres); un guardado sobre una versión vieja se rechaza con 409.
+2. **Un evento repetido no repite su efecto.** Una entrega se reclama antes de hablar con el
+   servidor de correo, un reclamo abandonado se retoma, y todos los intentos llevan el mismo `Message-ID`.
+3. **Health checks reales.** `/health` revisa cada base de datos y el servidor de correo y nombra el que falla.
+4. **Contrato público por módulo.** Un módulo se consulta por su proyecto `PublicApi` (ADR 0020), con prueba de arquitectura.
+5. **Trazas y uso del modelo.** Cada comando, consulta y llamada a un modelo es un span sin texto
+   de la conversación; cada ejecución guarda llamadas, tokens y tiempo.
+6. **Ids fuertemente tipados** dentro de cada módulo (ADR 0021), sin migración. En el camino se
+   corrigió una regresión de seguridad: un rechazo guardado con espacios en el id del ticket no se encontraba.
+
+Lo que quedó fuera está en `docs/limits.md`. El trabajo siguiente (procedencia, presupuesto del
+modelo, métricas de revisión, modelo de amenazas) está en `docs/plans/trust-and-evidence.md`.
 
 ## Deployment Plan
-_(write when all phases complete: step-by-step deployment instructions)_
+El experimento no se despliega: corre en la máquina de quien lo prueba.
+
+1. `git pull` en `main`.
+2. `dotnet run --project HitlSendReply.AppHost --launch-profile http`. Las migraciones se aplican al
+   iniciar; las de este plan agregan la columna de uso del modelo y el estado de las entregas.
+3. Comprobar `http://localhost:5080/health` (Healthy) y abrir `http://localhost:5090/inbox`.
+4. Si la base local viene de una versión anterior y algo no cuadra: "Reset demo" en el menú lateral.

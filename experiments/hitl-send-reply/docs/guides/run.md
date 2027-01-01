@@ -140,6 +140,12 @@ dotnet user-secrets set "Llm:AgentModel" "gpt-4.1-mini-2025-04-14" --project Hit
 dotnet user-secrets set "Llm:JudgeModel" "gpt-4.1-2025-04-14" --project HitlSendReply.AppHost
 dotnet user-secrets set "Llm:Judge" "rubric" --project HitlSendReply.AppHost
 
+# optional: how the provider is called and what one run may spend (the values shown are the defaults)
+dotnet user-secrets set "Llm:TimeoutSeconds" "30" --project HitlSendReply.AppHost     # per call
+dotnet user-secrets set "Llm:MaxRetries" "2" --project HitlSendReply.AppHost          # new tries on 429, 5xx or a network error
+dotnet user-secrets set "Llm:MaxCallsPerRun" "12" --project HitlSendReply.AppHost     # agent and judge together; 0 is no limit
+dotnet user-secrets set "Llm:MaxTokensPerRun" "60000" --project HitlSendReply.AppHost # sent and received together; 0 is no limit
+
 dotnet run --project HitlSendReply.AppHost   # emails in the inbox now go to the real agent and judge
 ```
 
@@ -151,6 +157,7 @@ dotnet user-secrets set "Parameters:openai-api-key" "ollama" --project HitlSendR
 dotnet user-secrets set "Llm:Endpoint" "http://localhost:11434/v1" --project HitlSendReply.AppHost
 dotnet user-secrets set "Llm:AgentModel" "llama3.1:8b" --project HitlSendReply.AppHost
 dotnet user-secrets set "Llm:JudgeModel" "llama3.1:8b" --project HitlSendReply.AppHost
+dotnet user-secrets set "Llm:TimeoutSeconds" "120" --project HitlSendReply.AppHost   # a local model can take longer than 30 s
 ```
 
 See what is stored with `dotnet user-secrets list --project HitlSendReply.AppHost`; go back to the

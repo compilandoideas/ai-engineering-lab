@@ -28,7 +28,8 @@ internal static class RunDtoMappings
             audit.Select(ToDto).ToList(),
             run.FinalText,
             run.Error,
-            new ModelUsageDto(run.ModelCalls, run.InputTokens, run.OutputTokens, run.ModelMilliseconds));
+            new ModelUsageDto(run.ModelCalls, run.InputTokens, run.OutputTokens, run.ModelMilliseconds),
+            new RunProvenanceDto(run.AgentModel, run.JudgeModel, run.PromptVersion));
 
     public static PendingReviewDto ToDto(this ApprovalPrompt review) =>
         new(

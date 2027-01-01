@@ -10,7 +10,7 @@
 // created, and an email written as that customer is answered about that order.
 // The reply also shows up in the customer's mail. The order then arrives (its status is changed),
 // the customer asks again with an email ready to send and the answer says so. Last, the demo is
-// reset: what this run created is gone.
+// reset: what this run created is gone. Before it, the metrics screen counts what the flows did.
 // Usage: node tests/e2e/smoke.mjs [baseUrl] [mailpitUrl] [customerUrl]   (defaults: the AppHost's fixed ports)
 // Playwright, from the experiment folder: npm install --no-save playwright && npx playwright install chromium
 import { createRequire } from 'node:module';
@@ -379,14 +379,26 @@ if (!(await field('write-subject').inputValue()).startsWith('Re: ')) { fail('fol
 await page.setViewportSize({ width: 390, height: 844 });
 await page.goto(`${baseUrl}/customers`);
 await byId('customer-row').first().waitFor({ timeout: 30000 });
-if (await page.locator('[data-testid="side-switch"]:visible').count() !== 3) { fail('on a phone the sidebar should offer the other three screens'); }
+if (await page.locator('[data-testid="side-switch"]:visible').count() !== 4) { fail('on a phone the sidebar should offer the other four screens'); }
 await shot('customers-390-light');
 await page.locator('[data-testid="side-switch"][data-screen="write"]').click();
 await byId('write-customer').waitFor({ timeout: 10000 }).catch(() => fail('the phone menu should open "write as a customer"'));
 await shot('write-as-customer-390-light');
 
-// 8. Back to the sample data: what this run created is gone and the demo emails arrive again.
+// The agent's numbers: after the flows above some drafts went out alone and a person decided others.
 await page.setViewportSize({ width: 1440, height: 1000 });
+await page.goto(`${baseUrl}/inbox`);
+await byId('side-metrics').click();
+await byId('metric-drafts').waitFor({ timeout: 30000 }).catch(() => fail('the sidebar should open the metrics'));
+const metric = async (id) => Number((await byId(`metric-${id}`).locator('.metric-value').innerText()).replace(/[^0-9]/g, ''));
+if (await metric('drafts') < 3) { fail('the metrics should count the drafts of this run'); }
+if (await metric('approved') < 1) { fail('the metrics should count the reply approved as written'); }
+if (await metric('edited') < 1) { fail('the metrics should count the reply the reviewer edited'); }
+if (await metric('rejected') < 1) { fail('the metrics should count the rejected draft'); }
+if (await metric('runs') < 3) { fail('the metrics should count the runs'); }
+await shot('metrics-1440-light');
+
+// 8. Back to the sample data: what this run created is gone and the demo emails arrive again.
 await page.goto(`${baseUrl}/customers`);
 await byId('side-reset').click();
 await page.locator('.mud-message-box button', { hasText: 'Reset' }).click();

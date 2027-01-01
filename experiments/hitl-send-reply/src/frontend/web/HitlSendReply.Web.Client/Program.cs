@@ -1,3 +1,4 @@
+using HitlSendReply.Web.Client.Review;
 using HitlSendReply.Web.Client.Api;
 using HitlSendReply.Web.Client.Mailbox;
 using Microsoft.AspNetCore.Components.WebAssembly.Hosting;
@@ -14,5 +15,8 @@ var server = new Uri(builder.HostEnvironment.BaseAddress);
 builder.Services.AddHttpClient<AgentApiClient>(http => http.BaseAddress = server);
 builder.Services.AddHttpClient<MailboxClient>(http => http.BaseAddress = server);
 builder.Services.AddHttpClient<OrdersApiClient>(http => http.BaseAddress = server);
+
+// Who reviews in this browser: picked once, used by every review until the page is loaded again.
+builder.Services.AddSingleton<ReviewerSession>();
 
 await builder.Build().RunAsync();

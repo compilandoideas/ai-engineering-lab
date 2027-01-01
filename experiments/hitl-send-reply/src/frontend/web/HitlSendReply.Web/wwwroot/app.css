@@ -1224,3 +1224,52 @@ kbd.on-primary {
     opacity: .5;
     cursor: default;
 }
+
+
+/* The metrics screen: one card per number, as many per row as fit. */
+.metric-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+    gap: 12px;
+    margin-bottom: 12px;
+}
+
+.metric-card {
+    padding: 16px;
+    border: 1px solid var(--mud-palette-lines-default);
+    border-radius: 8px;
+    background: var(--mud-palette-surface);
+}
+
+.metric-value {
+    font-size: 24px;
+    font-weight: 600;
+    line-height: 1.2;
+    color: var(--mud-palette-text-primary);
+}
+
+.metric-label {
+    margin-top: 4px;
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--mud-palette-text-secondary);
+}
+
+/* One panel where the other screens have a list and a reader: it takes both columns. */
+@media (min-width: 960px) {
+    .metrics-panel {
+        grid-column: span 2;
+    }
+}
+
+/* Who reviews: a plain select in the composer's header rows. */
+.composer-reviewer {
+    min-width: 0;
+    padding: 2px 6px;
+    border: 1px solid var(--mud-palette-lines-inputs);
+    border-radius: 6px;
+    background: var(--mud-palette-surface);
+    color: var(--mud-palette-text-primary);
+    font: inherit;
+    font-size: 13px;
+}

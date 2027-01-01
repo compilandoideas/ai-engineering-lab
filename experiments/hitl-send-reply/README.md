@@ -99,8 +99,18 @@ Blazor WebAssembly app for the customer, Postgres
 through Aspire (one schema per module), Wolverine between the modules, MailKit, Scriban and Mailpit for the
 emails, and xUnit. Fictional data in **English and Spanish**.
 
-> Status: experiment, not production code. 533 tests pass, 2 skipped: the live judge gate, which needs a key ([last run](tests/last-run.txt)).
+> Status: experiment, not production code. 568 tests pass, 2 skipped: the live judge gate, which needs a key ([last run](tests/last-run.txt)).
 > Real-model runs and judge studies are in [`docs/evaluation/runs/`](docs/evaluation/runs/).
+
+## How the agent is doing
+
+The Metrics screen (`/metrics`) counts, from the audit of every run, how many drafts went out on
+their own, how many a person approved, edited or rejected, why drafts were stopped and what the
+models were asked. The share a person edits or rejects is the agent's error rate as reviewers see
+it. Each run also keeps which models answered and a fingerprint of their instructions, so a change
+in those numbers can be tied to a change in a prompt.
+
+![The metrics screen](docs/images/metrics-1440-light.png)
 
 ## Orders are not fixed
 
@@ -121,6 +131,8 @@ The agent reads those orders and every fact in its reply is checked against them
 | [architecture/maf-mapping.md](docs/architecture/maf-mapping.md) | how it maps to Microsoft Agent Framework and why the policy does not depend on it |
 | [adr/](docs/adr/README.md) | the 21 design decisions, one per file |
 | [production-concerns.md](docs/production-concerns.md) | what a real system needs, and where this one stands on each point: covered, partial or not covered |
+| [threat-model.md](docs/threat-model.md) | what someone could try (prompt injection, a forged sender, a reused approval), what stops it, the test that shows it and what is left |
+| [failure-modes.md](docs/failure-modes.md) | what happens when each part breaks (the models, the mail server, a restart, two reviewers), with the test behind each row |
 | [evaluation/judge.md](docs/evaluation/judge.md) | how the judge was measured, the blind set, the detection layers, the guard set that runs on every pull request |
 | [guides/run.md](docs/guides/run.md) | run it on macOS, Linux or Windows, with or without a model key |
 | [guides/troubleshooting.md](docs/guides/troubleshooting.md) | what to do when something goes wrong: emails with errors, no reply, old test data |

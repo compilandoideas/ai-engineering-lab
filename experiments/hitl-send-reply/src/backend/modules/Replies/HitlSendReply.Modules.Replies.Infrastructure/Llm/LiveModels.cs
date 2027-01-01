@@ -1,5 +1,6 @@
 using HitlSendReply.Modules.Replies.Domain.Publishing;
 using HitlSendReply.Modules.Replies.Domain.Abstractions.Judge;
+using HitlSendReply.Modules.Replies.Domain.Runs;
 using Microsoft.Extensions.AI;
 
 namespace HitlSendReply.Modules.Replies.Infrastructure.Llm;
@@ -15,9 +16,15 @@ public sealed class LiveModels(LlmSettings? settings) : IDisposable
 
     public bool IsConfigured => settings is not null;
 
+    /// <summary>Which models answer and the fingerprint of their instructions; none without a key.</summary>
+    public RunProvenance Provenance => settings?.Provenance ?? RunProvenance.None;
+
     public IChatClient Agent => (_agent ?? throw new InvalidOperationException(LlmSettings.MissingMessage)).Value;
 
     public IReplyJudge CreateJudge() => settings!.CreateJudge((_judge ?? throw new InvalidOperationException(LlmSettings.MissingMessage)).Value);
+
+    /// <summary>A meter for one run, with the budget the configuration gives each run.</summary>
+    public ModelUsageMeter NewMeter() => new(settings?.Budget);
 
     /// <summary>The agent's model for one run: its calls are traced and counted on the run's meter.</summary>
     public IChatClient AgentFor(ModelUsageMeter meter) => new MeteredChatClient(Agent, "agent", settings!.AgentModel, meter);

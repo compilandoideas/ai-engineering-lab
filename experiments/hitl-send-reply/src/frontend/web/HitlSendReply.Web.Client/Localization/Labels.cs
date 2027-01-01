@@ -8,6 +8,7 @@ public sealed record Labels(
     string NotReached,
     string Decision,
     string Reviewer,
+    string ReviewingAs,
     string Approve,
     string Reject,
     string RejectReason,
@@ -67,6 +68,9 @@ public sealed record Labels(
     string ModelCalls,
     string TokensIn,
     string TokensOut,
+    string DraftedBy,
+    string JudgedBy,
+    string PromptVersion,
     string NoModelCalled)
 {
     public string Folder(HitlSendReply.Contracts.Mailbox.MailFolder folder) => Folders[folder];
@@ -78,6 +82,7 @@ public sealed record Labels(
         NotReached: "not reached",
         Decision: "Your decision",
         Reviewer: "Reviewer",
+        ReviewingAs: "Reviewing as",
         Approve: "Approve and send",
         Reject: "Reject",
         RejectReason: "Why? The agent reads this to rewrite",
@@ -145,6 +150,9 @@ public sealed record Labels(
         ModelCalls: "calls",
         TokensIn: "tokens sent",
         TokensOut: "tokens received",
+        DraftedBy: "drafted by",
+        JudgedBy: "judged by",
+        PromptVersion: "prompt",
         NoModelCalled: "No model was called: a designed case played the agent.");
 
     public static readonly Labels Es = new(
@@ -154,6 +162,7 @@ public sealed record Labels(
         NotReached: "no llegó",
         Decision: "Tu decisión",
         Reviewer: "Revisor",
+        ReviewingAs: "Revisa",
         Approve: "Aprobar y enviar",
         Reject: "Rechazar",
         RejectReason: "¿Por qué? El agente lo lee para reescribir",
@@ -221,5 +230,8 @@ public sealed record Labels(
         ModelCalls: "llamadas",
         TokensIn: "tokens enviados",
         TokensOut: "tokens recibidos",
+        DraftedBy: "redactó",
+        JudgedBy: "juzgó",
+        PromptVersion: "prompt",
         NoModelCalled: "No se llamó a ningún modelo: un caso diseñado hizo de agente.");
 }

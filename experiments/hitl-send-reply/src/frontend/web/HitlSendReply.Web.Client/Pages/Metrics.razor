@@ -1,0 +1,124 @@
+@page "/metrics"
+@using System.Globalization
+@using HitlSendReply.Contracts.Replies.Metrics
+@inject AgentApiClient Api
+
+<PageTitle>@M.Title</PageTitle>
+
+@* The agent's numbers over every run. The edit and rejection rates are the ones to watch: they are
+   how often a person had to correct the agent, measured on real decisions instead of a labeled set. *@
+<div class="mail-shell">
+    <SideBar Current="@SideBar.Metrics" />
+
+    <section class="mail-panel mail-reader metrics-panel" data-testid="metrics">
+        <div class="mail-toolbar">
+            <span class="mail-toolbar-title flex-grow-1">@M.Title</span>
+            <MudIconButton Icon="@Icons.Material.Outlined.Refresh" Size="Size.Small" Class="tool-btn" OnClick="LoadAsync" aria-label="Refresh" data-testid="metrics-refresh" />
+        </div>
+        <div class="mail-scroll mail-read">
+            <p class="order-hint">@M.Intro</p>
+            @if (_error is not null)
+            {
+                <MudAlert Severity="Severity.Error" Dense="true" data-testid="metrics-error">@_error</MudAlert>
+            }
+            else if (_metrics is { } m)
+            {
+                @if (m.Drafts == 0)
+                {
+                    <p class="mail-empty" data-testid="metrics-empty">@M.Empty</p>
+                }
+
+                <h2 class="sim-heading">@M.PolicySection</h2>
+                <div class="metric-grid">
+                    @Card("drafts", M.Drafts, Number(m.Drafts))
+                    @Card("auto-sent", M.AutoSent, Number(m.AutoSent))
+                    @Card("to-review", M.SentToReview, Number(m.SentToReview))
+                    @Card("blocked", M.Blocked, Number(m.Blocked))
+                    @Card("auto-send-rate", M.AutoSendRate, Percent(m.AutoSendRate))
+                </div>
+
+                <h2 class="sim-heading">@M.PeopleSection</h2>
+                <div class="metric-grid">
+                    @Card("approved", M.ApprovedAsWritten, Number(m.ApprovedAsWritten))
+                    @Card("edited", M.Edited, Number(m.Edited))
+                    @Card("rejected", M.Rejected, Number(m.Rejected))
+                    @Card("awaiting", M.AwaitingReview, Number(m.AwaitingReview))
+                    @Card("edit-rate", M.EditRate, Percent(m.EditRate))
+                    @Card("rejection-rate", M.RejectionRate, Percent(m.RejectionRate))
+                    @Card("time-to-review", M.TimeToReview, m.MedianSecondsToReview is { } seconds ? Duration(seconds) : M.NoReviewsYet)
+                </div>
+                <p class="order-hint">@M.EditRateHint</p>
+
+                @if (m.ReviewReasons.Count > 0)
+                {
+                    <h2 class="sim-heading">@M.ReasonsSection</h2>
+                    <table class="order-lines" data-testid="metrics-reasons">
+                        <thead>
+                            <tr>
+                                <th>@M.Stage</th>
+                                <th class="num">@M.Drafts</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var reason in m.ReviewReasons)
+                            {
+                                <tr>
+                                    <td>@reason.Stage</td>
+                                    <td class="num">@Number(reason.Drafts)</td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                    <p class="order-hint">@M.ReasonsHint</p>
+                }
+
+                <h2 class="sim-heading">@M.ModelsSection</h2>
+                <div class="metric-grid">
+                    @Card("runs", M.Runs, Number(m.Models.Runs))
+                    @Card("live-runs", M.LiveRuns, Number(m.Models.LiveRuns))
+                    @Card("failed-runs", M.FailedRuns, Number(m.Models.FailedRuns))
+                    @Card("calls", M.Calls, Number(m.Models.Calls))
+                    @Card("tokens-in", M.TokensIn, Number(m.Models.InputTokens))
+                    @Card("tokens-out", M.TokensOut, Number(m.Models.OutputTokens))
+                    @Card("waiting", M.Waiting, Duration(m.Models.Milliseconds / 1000.0))
+                </div>
+            }
+        </div>
+    </section>
+</div>
+
+@code {
+    private ReviewMetricsDto? _metrics;
+    private string? _error;
+
+    [CascadingParameter] public Labels Text { get; set; } = Labels.En;
+
+    private MetricsLabels M => MetricsLabels.For(Text.Code);
+
+    protected override Task OnInitializedAsync() => LoadAsync();
+
+    private async Task LoadAsync()
+    {
+        var result = await Api.GetReviewMetricsAsync();
+        _metrics = result.Value;
+        _error = result.Error;
+    }
+
+    private RenderFragment Card(string id, string label, string value) =>
+        @<div class="metric-card" data-testid="@($"metric-{id}")">
+            <div class="metric-value">@value</div>
+            <div class="metric-label">@label</div>
+        </div>;
+
+    private static string Number(long value) => value.ToString("N0", CultureInfo.CurrentCulture);
+
+    private static string Percent(double rate) => rate.ToString("P0", CultureInfo.CurrentCulture);
+
+    // "42 s", "3.5 min" or "2.1 h": a review can take seconds in the demo and hours in real use.
+    private static string Duration(double seconds) => seconds switch
+    {
+        < 90 => string.Create(CultureInfo.CurrentCulture, $"{seconds:0.#} s"),
+        < 5400 => string.Create(CultureInfo.CurrentCulture, $"{seconds / 60:0.#} min"),
+        _ => string.Create(CultureInfo.CurrentCulture, $"{seconds / 3600:0.#} h"),
+    };
+}

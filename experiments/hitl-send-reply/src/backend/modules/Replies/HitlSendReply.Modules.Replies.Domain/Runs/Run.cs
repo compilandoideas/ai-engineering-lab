@@ -71,6 +71,17 @@ public sealed class Run : AggregateRoot<RunId>
 
     public ModelUsage Usage => new(ModelCalls, InputTokens, OutputTokens, ModelMilliseconds);
 
+    /// <summary>The model that drafted; empty when a designed case played the agent.</summary>
+    public string AgentModel { get; private set; } = "";
+
+    /// <summary>The model that judged; empty when a designed case played the agent.</summary>
+    public string JudgeModel { get; private set; } = "";
+
+    /// <summary>The fingerprint of the instructions the agent and the judge were given.</summary>
+    public string PromptVersion { get; private set; } = "";
+
+    public RunProvenance Provenance => new(AgentModel, JudgeModel, PromptVersion);
+
     public static Run Start(
         RunId id,
         TicketId ticketId,
@@ -79,7 +90,8 @@ public sealed class Run : AggregateRoot<RunId>
         int? scenario = null,
         string? subject = null,
         Language language = Language.En,
-        bool senderIsCustomer = false)
+        bool senderIsCustomer = false,
+        RunProvenance? provenance = null)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(id.Value);
         ArgumentException.ThrowIfNullOrWhiteSpace(ticketId.Value);
@@ -94,6 +106,9 @@ public sealed class Run : AggregateRoot<RunId>
             Scenario = scenario,
             Language = language,
             SenderIsCustomer = senderIsCustomer,
+            AgentModel = provenance?.AgentModel ?? "",
+            JudgeModel = provenance?.JudgeModel ?? "",
+            PromptVersion = provenance?.PromptVersion ?? "",
         };
     }
 
@@ -119,14 +134,30 @@ public sealed class Run : AggregateRoot<RunId>
         ModelMilliseconds = usage.Milliseconds;
     }
 
-    public void Fail(string error)
+    /// <summary>
+    /// Ends the run as failed. What already reached the reply gateway before the failure is still
+    /// recorded, and raises ReplySent: a reply the policy let out is delivered even when the agent
+    /// broke right after sending it.
+    /// </summary>
+    public void Fail(string error, IReadOnlyCollection<SentReply>? sent = null)
     {
+        if (sent is not null)
+            RecordSent(sent);
+
         Status = RunStatus.Failed;
         Error = error;
     }
 
     /// <summary>Records where the agent stopped: still waiting for people, or done. Each new delivery raises ReplySent.</summary>
     public void Advance(bool awaitingReview, IReadOnlyList<ApprovalPrompt> pendingReviews, string finalText, IReadOnlyCollection<SentReply> sent)
+    {
+        RecordSent(sent);
+        Status = awaitingReview ? RunStatus.AwaitingReview : RunStatus.Completed;
+        PendingReviews = [.. pendingReviews];
+        FinalText = finalText;
+    }
+
+    private void RecordSent(IReadOnlyCollection<SentReply> sent)
     {
         foreach (var reply in sent.Where(s => Sent.All(known => known.Key != s.Key)))
         {
@@ -141,10 +172,6 @@ public sealed class Run : AggregateRoot<RunId>
                 Language,
                 QuoteFor(reply)));
         }
-
-        Status = awaitingReview ? RunStatus.AwaitingReview : RunStatus.Completed;
-        PendingReviews = [.. pendingReviews];
-        FinalText = finalText;
 
         // The gateway knows what left; the run knows what its channel reported since: keep that.
         Sent = [.. sent.Select(s => Sent.FirstOrDefault(known => known.Key == s.Key) ?? s)];

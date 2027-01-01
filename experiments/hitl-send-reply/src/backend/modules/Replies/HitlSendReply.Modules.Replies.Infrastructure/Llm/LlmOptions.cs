@@ -21,4 +21,16 @@ public sealed class LlmOptions
 
     /// <summary>simple (default) or rubric.</summary>
     public string Judge { get; set; } = "simple";
+
+    /// <summary>How long one call to a model may take before it is given up.</summary>
+    public int TimeoutSeconds { get; set; } = LlmSettings.DefaultTimeoutSeconds;
+
+    /// <summary>How many times a call that failed for a passing reason (429, 5xx, network) is tried again.</summary>
+    public int MaxRetries { get; set; } = LlmSettings.DefaultMaxRetries;
+
+    /// <summary>The most calls one run may make to the models, agent and judge together. Zero: no limit.</summary>
+    public int MaxCallsPerRun { get; set; } = LlmSettings.DefaultMaxCallsPerRun;
+
+    /// <summary>The most tokens one run may use, sent and received together. Zero: no limit.</summary>
+    public long MaxTokensPerRun { get; set; } = LlmSettings.DefaultMaxTokensPerRun;
 }

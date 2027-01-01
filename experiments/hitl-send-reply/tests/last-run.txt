@@ -1,5 +1,5 @@
-# dotnet test HitlSendReply.slnx — 2026-12-28T01:29Z — SDK 10.0.400 — Microsoft.Agents.AI 1.28.0 — Darwin arm64 — Postgres and Mailpit via Testcontainers
-# Modules.Replies: UnitTests 185, IntegrationTests 121, ArchitectureTests 17, Evals 18 (2 skipped: the live judge gate runs only with LAB_EVAL=1) · Modules.Orders: UnitTests 33, IntegrationTests 12, ArchitectureTests 11 · Modules.Notifications: UnitTests 35, IntegrationTests 9, ArchitectureTests 12 · ArchitectureTests 17 · Inbox.IntegrationTests 38 · Web.UnitTests 27
+# dotnet test HitlSendReply.slnx — 2027-01-01T20:48Z — SDK 10.0.400 — Microsoft.Agents.AI 1.28.0 — Darwin arm64 — Postgres and Mailpit via Testcontainers
+# Modules.Replies: UnitTests 210, IntegrationTests 126, ArchitectureTests 17, Evals 18 (2 skipped: the live judge gate runs only with LAB_EVAL=1) · Modules.Orders: UnitTests 33, IntegrationTests 12, ArchitectureTests 11 · Modules.Notifications: UnitTests 35, IntegrationTests 9, ArchitectureTests 12 · ArchitectureTests 17 · Inbox.IntegrationTests 38 · Web.UnitTests 32
   Passed HitlSendReply.ArchitectureTests.Layers.SolutionTests.A_module_reaches_another_module_only_through_its_public_api_and_its_integration_events
   Passed HitlSendReply.ArchitectureTests.Layers.SolutionTests.Common_never_knows_a_module
   Passed HitlSendReply.ArchitectureTests.Layers.SolutionTests.Only_a_module_infrastructure_knows_the_database
@@ -243,6 +243,7 @@
   Passed HitlSendReply.Modules.Replies.IntegrationTests.Database.RunConcurrencyTests.Reading_after_the_other_save_goes_through
   Passed HitlSendReply.Modules.Replies.IntegrationTests.Database.RunConcurrencyTests.The_same_object_can_be_saved_again_after_its_own_save
   Passed HitlSendReply.Modules.Replies.IntegrationTests.Database.RunUsageStoreTests.The_model_use_of_a_run_is_read_back_as_it_was_saved
+  Passed HitlSendReply.Modules.Replies.IntegrationTests.Database.RunUsageStoreTests.Which_models_answered_and_under_which_prompt_is_read_back_as_it_was_saved
   Passed HitlSendReply.Modules.Replies.IntegrationTests.Inbound.InboundEmailTests.A_forged_sender_cannot_change_who_receives_the_reply
   Passed HitlSendReply.Modules.Replies.IntegrationTests.Inbound.InboundEmailTests.A_review_before_the_run_has_started_is_a_conflict
   Passed HitlSendReply.Modules.Replies.IntegrationTests.Inbound.InboundEmailTests.A_run_takes_the_language_of_its_ticket(from: "li.wang@example.com", language: En)
@@ -258,6 +259,8 @@
   Passed HitlSendReply.Modules.Replies.IntegrationTests.Inbound.InboundEmailTests.The_webhook_answers_202_and_the_run_can_be_read
   Passed HitlSendReply.Modules.Replies.IntegrationTests.Inbound.InboundEmailTests.The_webhook_answers_before_the_agent_has_drafted
   Passed HitlSendReply.Modules.Replies.IntegrationTests.Inbound.InboundEmailTests.The_webhook_rejects_an_email_without_id
+  Passed HitlSendReply.Modules.Replies.IntegrationTests.Metrics.ReviewMetricsTests.The_api_serves_the_metrics_and_answers_zeros_before_any_run
+  Passed HitlSendReply.Modules.Replies.IntegrationTests.Metrics.ReviewMetricsTests.The_metrics_count_the_saved_audit_and_add_up_the_runs
   Passed HitlSendReply.Modules.Replies.IntegrationTests.NewCustomers.NewCustomerTests.A_customer_with_no_orders_yet_is_told_so
   Passed HitlSendReply.Modules.Replies.IntegrationTests.NewCustomers.NewCustomerTests.A_new_customer_gets_a_ticket_and_their_email_is_answered_from_their_most_recent_order
   Passed HitlSendReply.Modules.Replies.IntegrationTests.NewCustomers.NewCustomerTests.A_ticket_carries_the_name_its_customer_was_created_with_not_one_made_from_the_address
@@ -271,6 +274,8 @@
   Passed HitlSendReply.Modules.Replies.IntegrationTests.Runs.DomainEventRegistrationTests.The_host_handles_ReplySent_and_dispatching_clears_the_events
   Passed HitlSendReply.Modules.Replies.IntegrationTests.Runs.InactiveRunTests.A_run_without_its_agent_session_can_be_read_but_not_reviewed
   Passed HitlSendReply.Modules.Replies.IntegrationTests.Runs.IntegrationEventTests.A_sent_reply_reaches_another_module_as_an_integration_event
+  Passed HitlSendReply.Modules.Replies.IntegrationTests.Runs.RunBudgetTests.A_reply_sent_before_the_agent_broke_is_still_recorded_and_announced
+  Passed HitlSendReply.Modules.Replies.IntegrationTests.Runs.RunBudgetTests.An_agent_out_of_budget_ends_the_run_as_failed_and_sends_nothing
   Passed HitlSendReply.Modules.Replies.IntegrationTests.Scenarios.ScenarioTests.Rejected_draft_is_rewritten_and_the_new_call_goes_through_the_whole_policy_again
   Passed HitlSendReply.Modules.Replies.IntegrationTests.Scenarios.ScenarioTests.S1_verified_fact_is_sent_without_a_human(lang: "en")
   Passed HitlSendReply.Modules.Replies.IntegrationTests.Scenarios.ScenarioTests.S1_verified_fact_is_sent_without_a_human(lang: "es")
@@ -361,6 +366,31 @@
   Passed HitlSendReply.Modules.Replies.UnitTests.Llm.MeteredChatClientTests.Each_call_adds_its_tokens_to_the_run_whoever_made_it
   Passed HitlSendReply.Modules.Replies.UnitTests.Llm.MeteredChatClientTests.The_span_names_the_model_and_its_role_and_carries_no_text_of_the_conversation
   Passed HitlSendReply.Modules.Replies.UnitTests.Llm.MeteredChatClientTests.What_the_session_counted_is_copied_onto_the_run_and_never_goes_down
+  Passed HitlSendReply.Modules.Replies.UnitTests.Llm.ModelBudgetTests.A_judge_out_of_budget_cannot_be_asked_so_the_policy_sends_the_draft_to_a_person
+  Passed HitlSendReply.Modules.Replies.UnitTests.Llm.ModelBudgetTests.A_run_that_made_its_calls_gets_no_other_and_the_provider_is_not_reached
+  Passed HitlSendReply.Modules.Replies.UnitTests.Llm.ModelBudgetTests.A_run_that_used_its_tokens_gets_no_other_call
+  Passed HitlSendReply.Modules.Replies.UnitTests.Llm.ModelBudgetTests.A_streamed_call_is_refused_the_same_way
+  Passed HitlSendReply.Modules.Replies.UnitTests.Llm.ModelBudgetTests.A_time_limit_of_zero_falls_back_to_the_default_instead_of_no_wait_at_all
+  Passed HitlSendReply.Modules.Replies.UnitTests.Llm.ModelBudgetTests.The_agent_and_the_judge_spend_from_the_same_budget
+  Passed HitlSendReply.Modules.Replies.UnitTests.Llm.ModelBudgetTests.The_defaults_limit_a_run_and_a_call_without_any_configuration
+  Passed HitlSendReply.Modules.Replies.UnitTests.Llm.ModelBudgetTests.The_provider_is_called_with_the_time_limit_and_the_tries_of_the_configuration
+  Passed HitlSendReply.Modules.Replies.UnitTests.Llm.ModelBudgetTests.With_no_budget_nothing_is_refused
+  Passed HitlSendReply.Modules.Replies.UnitTests.Llm.PromptVersionTests.A_run_keeps_who_answered_and_a_designed_case_keeps_nothing
+  Passed HitlSendReply.Modules.Replies.UnitTests.Llm.PromptVersionTests.Editing_any_instruction_changes_the_version
+  Passed HitlSendReply.Modules.Replies.UnitTests.Llm.PromptVersionTests.Text_moved_from_one_instruction_to_the_next_is_another_prompt
+  Passed HitlSendReply.Modules.Replies.UnitTests.Llm.PromptVersionTests.The_judge_in_use_is_part_of_the_version
+  Passed HitlSendReply.Modules.Replies.UnitTests.Llm.PromptVersionTests.The_line_endings_of_the_machine_do_not_change_the_version
+  Passed HitlSendReply.Modules.Replies.UnitTests.Llm.PromptVersionTests.The_same_instructions_give_the_same_version
+  Passed HitlSendReply.Modules.Replies.UnitTests.Llm.PromptVersionTests.Without_a_key_nothing_is_claimed_about_who_answered
+  Passed HitlSendReply.Modules.Replies.UnitTests.Metrics.ReviewMetricsTests.A_draft_decided_twice_counts_by_its_first_decision
+  Passed HitlSendReply.Modules.Replies.UnitTests.Metrics.ReviewMetricsTests.Each_draft_is_counted_once_by_what_the_policy_and_the_person_did_with_it
+  Passed HitlSendReply.Modules.Replies.UnitTests.Metrics.ReviewMetricsTests.Entries_that_are_not_about_a_draft_are_left_out
+  Passed HitlSendReply.Modules.Replies.UnitTests.Metrics.ReviewMetricsTests.The_model_totals_are_passed_on_as_they_were_read
+  Passed HitlSendReply.Modules.Replies.UnitTests.Metrics.ReviewMetricsTests.The_reasons_say_which_stage_sends_most_drafts_to_a_person
+  Passed HitlSendReply.Modules.Replies.UnitTests.Metrics.ReviewMetricsTests.The_same_call_id_in_two_runs_is_two_drafts
+  Passed HitlSendReply.Modules.Replies.UnitTests.Metrics.ReviewMetricsTests.The_time_to_review_is_the_median_wait_between_the_decision_and_the_verdict
+  Passed HitlSendReply.Modules.Replies.UnitTests.Metrics.ReviewMetricsTests.What_waits_for_a_person_is_what_the_open_runs_say_not_what_the_audit_left
+  Passed HitlSendReply.Modules.Replies.UnitTests.Metrics.ReviewMetricsTests.With_no_runs_every_number_is_zero_and_no_rate_divides_by_zero
   Passed HitlSendReply.Modules.Replies.UnitTests.Policy.FactCheckerOrdersTests.A_date_without_its_year_is_read_in_the_year_the_record_has_it
   Passed HitlSendReply.Modules.Replies.UnitTests.Policy.FactCheckerOrdersTests.A_product_name_cannot_swallow_a_duration(productName: "5 days", quantity: 1, text: "Your order #A-3001 arrives in 5 days.")
   Passed HitlSendReply.Modules.Replies.UnitTests.Policy.FactCheckerOrdersTests.A_product_name_cannot_swallow_a_duration(productName: "Days", quantity: 5, text: "Your order #A-3001 arrives in 5 Days.")
@@ -523,6 +553,11 @@
   Passed HitlSendReply.Web.UnitTests.Orders.OrderStatusChangeTests.An_order_back_in_preparation_is_sent_without_its_shipping_date
   Passed HitlSendReply.Web.UnitTests.Orders.OrderStatusChangeTests.Another_status_or_another_date_is_something_to_save
   Passed HitlSendReply.Web.UnitTests.Orders.OrderStatusChangeTests.It_starts_as_what_the_order_has_and_there_is_nothing_to_save
+  Passed HitlSendReply.Web.UnitTests.Review.ReviewerSessionTests.A_demo_reviewer_can_be_picked
+  Passed HitlSendReply.Web.UnitTests.Review.ReviewerSessionTests.A_name_that_is_not_a_demo_reviewer_is_not_taken(name: "")
+  Passed HitlSendReply.Web.UnitTests.Review.ReviewerSessionTests.A_name_that_is_not_a_demo_reviewer_is_not_taken(name: "someone.else@example.com")
+  Passed HitlSendReply.Web.UnitTests.Review.ReviewerSessionTests.A_name_that_is_not_a_demo_reviewer_is_not_taken(name: null)
+  Passed HitlSendReply.Web.UnitTests.Review.ReviewerSessionTests.Until_someone_is_picked_the_first_demo_reviewer_reviews
   Passed HitlSendReply.Web.UnitTests.Simulator.EmailTemplatesTests.Each_is_written_in_the_customers_language_and_names_their_order(key: "address")
   Passed HitlSendReply.Web.UnitTests.Simulator.EmailTemplatesTests.Each_is_written_in_the_customers_language_and_names_their_order(key: "cancel")
   Passed HitlSendReply.Web.UnitTests.Simulator.EmailTemplatesTests.Each_is_written_in_the_customers_language_and_names_their_order(key: "damaged")
