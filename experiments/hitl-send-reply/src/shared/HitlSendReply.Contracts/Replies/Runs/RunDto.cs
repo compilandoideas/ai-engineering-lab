@@ -12,7 +12,17 @@ public sealed record RunDto(
     IReadOnlyList<AuditEntryDto> Audit,
     string AgentReply,
     string? Error = null,
-    ModelUsageDto? Usage = null);
+    ModelUsageDto? Usage = null,
+    RunProvenanceDto? Provenance = null);
+
+/// <summary>
+/// Which models answered in the run and a fingerprint of the instructions they were given. All
+/// empty when a designed case played the agent.
+/// </summary>
+public sealed record RunProvenanceDto(
+    string AgentModel,
+    string JudgeModel,
+    string PromptVersion);
 
 /// <summary>
 /// What the run asked of the models, agent and judge together: calls, tokens sent and received, and

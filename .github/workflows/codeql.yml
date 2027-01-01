@@ -1,0 +1,44 @@
+# Static analysis of the C# code of hitl-send-reply with CodeQL: on every pull request that touches
+# it, on main, and once a week (a new query can find something in code that did not change).
+# No build is needed: C# is analyzed from the source. Findings show under Security > Code scanning.
+name: hitl-send-reply · CodeQL
+
+on:
+  pull_request:
+    paths:
+      - experiments/hitl-send-reply/**
+      - .github/workflows/codeql.yml
+  push:
+    branches: [main]
+    paths:
+      - experiments/hitl-send-reply/**
+      - .github/workflows/codeql.yml
+  schedule:
+    - cron: "17 6 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: codeql-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  analyze:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      security-events: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: github/codeql-action/init@v3
+        with:
+          languages: csharp
+          build-mode: none
+
+      - uses: github/codeql-action/analyze@v3
+        with:
+          category: /language:csharp

@@ -28,6 +28,10 @@ internal sealed class RunConfiguration : IEntityTypeConfiguration<Run>
         builder.Property(r => r.Status).HasConversion<string>().HasMaxLength(20);
         builder.Ignore(r => r.DomainEvents);
         builder.Ignore(r => r.Usage);
+        builder.Ignore(r => r.Provenance);
+        builder.Property(r => r.AgentModel).HasMaxLength(100);
+        builder.Property(r => r.JudgeModel).HasMaxLength(100);
+        builder.Property(r => r.PromptVersion).HasMaxLength(20);
         // Postgres changes xmin on every write: a save that read an older one is refused.
         builder.Property(r => r.Version).IsRowVersion();
 

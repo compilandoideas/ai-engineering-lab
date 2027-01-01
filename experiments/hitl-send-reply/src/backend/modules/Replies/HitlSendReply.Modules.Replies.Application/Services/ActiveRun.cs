@@ -43,8 +43,9 @@ public sealed class ActiveRun(RunSession session)
                 catch (Exception ex)
                 {
                     // Nobody awaits this task: the failure is kept on the run, where GET /api/runs shows it.
+                    // What the agent sent before it broke is recorded too, so it is still delivered.
                     if (_agentRun is null)
-                        run.Fail(ex.Message);
+                        run.Fail(ex.Message, await Session.Gateway.SentAsync());
 
                     // A run that failed still cost what it asked before failing.
                     RecordUsage(run);

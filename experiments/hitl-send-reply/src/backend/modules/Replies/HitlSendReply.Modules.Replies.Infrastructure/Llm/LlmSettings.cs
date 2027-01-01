@@ -1,5 +1,8 @@
 using System.ClientModel;
+using System.ClientModel.Primitives;
 using HitlSendReply.Modules.Replies.Domain.Publishing;
+using HitlSendReply.Modules.Replies.Domain.Runs;
+using HitlSendReply.Modules.Replies.Infrastructure.Agent;
 using HitlSendReply.Modules.Replies.Infrastructure.Judge;
 using HitlSendReply.Modules.Replies.Domain.Abstractions.Judge;
 using Microsoft.Extensions.AI;
@@ -17,8 +20,26 @@ public sealed record LlmSettings(
     string ApiKey,
     string AgentModel,
     string JudgeModel,
-    string JudgeKind = "simple")
+    string JudgeKind = "simple",
+    int TimeoutSeconds = LlmSettings.DefaultTimeoutSeconds,
+    int MaxRetries = LlmSettings.DefaultMaxRetries,
+    int MaxCallsPerRun = LlmSettings.DefaultMaxCallsPerRun,
+    long MaxTokensPerRun = LlmSettings.DefaultMaxTokensPerRun)
 {
+    /// <summary>A reply is a few short calls: one that takes longer than this is not coming.</summary>
+    public const int DefaultTimeoutSeconds = 30;
+
+    /// <summary>Two more tries with the client's backoff; after that the run fails or the judge fails closed.</summary>
+    public const int DefaultMaxRetries = 2;
+
+    /// <summary>A normal run makes three to six calls; twelve leaves room for a rejected draft and stops a loop.</summary>
+    public const int DefaultMaxCallsPerRun = 12;
+
+    public const long DefaultMaxTokensPerRun = 60_000;
+
+    /// <summary>What one run may spend.</summary>
+    public ModelBudget Budget => new(MaxCallsPerRun, MaxTokensPerRun);
+
     public const string DefaultAgentModel = "gpt-4.1-mini-2025-04-14";
 
     /// <summary>
@@ -45,22 +66,47 @@ public sealed record LlmSettings(
             key,
             NonEmpty(options.AgentModel) ?? DefaultAgentModel,
             NonEmpty(options.JudgeModel) ?? DefaultJudgeModel,
-            string.Equals(options.Judge, "rubric", StringComparison.OrdinalIgnoreCase) ? "rubric" : "simple");
+            string.Equals(options.Judge, "rubric", StringComparison.OrdinalIgnoreCase) ? "rubric" : "simple",
+            options.TimeoutSeconds > 0 ? options.TimeoutSeconds : DefaultTimeoutSeconds,
+            Math.Max(options.MaxRetries, 0),
+            Math.Max(options.MaxCallsPerRun, 0),
+            Math.Max(options.MaxTokensPerRun, 0));
     }
 
-    public IChatClient CreateChatClient(string model)
+    public IChatClient CreateChatClient(string model) =>
+        new OpenAIClient(new ApiKeyCredential(ApiKey), ClientOptions()).GetChatClient(model).AsIChatClient();
+
+    /// <summary>
+    /// How the provider is called: a time limit per call and a set number of new tries, said here
+    /// instead of left to the client's defaults. The client waits longer between each try and
+    /// honors the provider's Retry-After.
+    /// </summary>
+    internal OpenAIClientOptions ClientOptions()
     {
-        var options = new OpenAIClientOptions();
+        var options = new OpenAIClientOptions
+        {
+            NetworkTimeout = TimeSpan.FromSeconds(TimeoutSeconds),
+            RetryPolicy = new ClientRetryPolicy(MaxRetries),
+        };
 
         if (Endpoint is not null)
             options.Endpoint = Endpoint;
 
-        return new OpenAIClient(new ApiKeyCredential(ApiKey), options).GetChatClient(model).AsIChatClient();
+        return options;
     }
 
     /// <summary>Llm:Judge=rubric selects <see cref="RubricReplyJudge"/>; anything else the simple judge.</summary>
     public IReplyJudge CreateJudge(IChatClient judgeModel) =>
         JudgeKind == "rubric" ? new RubricReplyJudge(judgeModel) : new LlmReplyJudge(judgeModel);
+
+    /// <summary>What a run records about who answered: both models and the instructions in use.</summary>
+    public RunProvenance Provenance =>
+        new(
+            AgentModel,
+            JudgeModel,
+            PromptVersion.Of(
+                SupportAgent.Instructions,
+                JudgeKind == "rubric" ? RubricReplyJudge.Instructions : LlmReplyJudge.Instructions));
 
     private static string? NonEmpty(string? value) => string.IsNullOrWhiteSpace(value) ? null : value;
 

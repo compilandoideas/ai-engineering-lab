@@ -82,11 +82,27 @@
 - **A refused email is tried three times** (pauses of 0.5 s and 2 s), then left `Failed`. Wolverine
   retries any failed handler the same way and, after the last pause, moves the event to its dead
   letters (`wolverine.wolverine_dead_letters`); nothing replays them.
+- **A run has a budget, a day does not.** One run may make 12 calls to the models and use 60,000
+  tokens (`Llm:MaxCallsPerRun`, `Llm:MaxTokensPerRun`); past that its next call is refused. The
+  check uses what earlier calls reported, so the call that crosses the token limit still runs.
+  Nothing limits how many runs start, nor what a customer or a day may spend.
+- **A failed resume can leave a reply unrecorded.** When the agent's model fails at the start of a
+  run, what it had already sent is recorded on the run and delivered. When it fails while a review
+  is being resumed, the reviewer gets an error and a reply that went through the send tool in that
+  turn is not on the run: no email leaves unless a later review on the same run goes through.
+- **The metrics are counted on every request.** The metrics screen reads the whole audit and adds
+  it up in memory. Fine for a demo; with real traffic it is a query that aggregates in the
+  database or a table filled as decisions happen. The time to review is the time between the
+  policy's decision and the person's verdict; in the demo that is seconds.
+- **The prompt version says that a prompt changed, not what changed.** It is a hash of the
+  instructions in the code. The text of an old version is in git, not in the database.
+- **The reviewer is whoever the browser says.** A list of three demo reviewers; the name picked is
+  recorded with the decision. No login ([ADR 0011](adr/0011-bff-ready-with-no-auth-in-this-experiment.md)).
 - **Model use is counted, not priced.** A run keeps its calls to the models, the tokens the provider
   reported and the time spent waiting; a provider that reports no tokens leaves them at zero. The
   count is kept by the process that drives the run and copied onto the run when the agent stops (or
   fails to start): if the API dies in the middle, what that stretch cost is not recorded. Nothing
-  turns tokens into money, adds runs up or stops a run that costs too much.
+  turns tokens into money.
 - **Inbound email is simulated.** Mailpit stands in for the mailbox and the Inbox service for the
   email provider ([ADR 0017](adr/0017-inbound-email-by-polling-the-mail-server.md)). Only a Mailpit
   source exists; IMAP or Gmail would be another `IMailboxSource`. The poller assumes one Inbox

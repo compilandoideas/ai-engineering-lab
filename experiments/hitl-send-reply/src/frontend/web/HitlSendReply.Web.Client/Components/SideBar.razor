@@ -22,8 +22,12 @@
                 <span class="flex-grow-1">@Text.NavInbox</span>
             </a>
         }
+        <a href="metrics" class="@($"side-item {(Current == Metrics ? "on" : "")}")" data-testid="side-metrics">
+            <MudIcon Icon="@Icons.Material.Outlined.Insights" Style="font-size: 18px" />
+            <span class="flex-grow-1">@MetricsLabels.For(Text.Code).Nav</span>
+        </a>
         <div class="side-label side-label-next">@Sim.Section</div>
-        @foreach (var screen in Screens.Where(s => s.Key != Inbox))
+        @foreach (var screen in Screens.Where(s => s.Key is not (Inbox or Metrics)))
         {
             <a href="@screen.Href" class="@($"side-item {(screen.Key == Current ? "on" : "")}")" data-testid="@($"side-{screen.Key}")">
                 <MudIcon Icon="@screen.Icon" Style="font-size: 18px" />
@@ -63,6 +67,7 @@
     public const string Customers = "customers";
     public const string Orders = "orders";
     public const string Write = "write";
+    public const string Metrics = "metrics";
 
     [CascadingParameter] public Labels Text { get; set; } = Labels.En;
 
@@ -110,5 +115,6 @@
         (Customers, "customers", Icons.Material.Outlined.PeopleAlt, Sim.NavCustomers),
         (Orders, "orders", Icons.Material.Outlined.Inventory2, OrderLabels.For(Text.Code).NavOrders),
         (Write, "write", Icons.Material.Outlined.Edit, Sim.NavWrite),
+        (Metrics, "metrics", Icons.Material.Outlined.Insights, MetricsLabels.For(Text.Code).Nav),
     ];
 }

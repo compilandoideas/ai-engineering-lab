@@ -7,7 +7,7 @@ namespace HitlSendReply.Modules.Replies.Infrastructure.Llm;
 /// <summary>
 /// Wraps a model for one run: each call is a span (which model, in which role, how many tokens) and
 /// is added to the run's meter. The prompt and the answer are never recorded: they carry what the
-/// customer wrote. The model underneath is shared by every run, so disposing this leaves it alone.
+/// customer wrote. A run that spent its budget is refused before the model is reached. The model underneath is shared by every run, so disposing this leaves it alone.
 /// </summary>
 public sealed class MeteredChatClient(IChatClient inner, string role, string model, ModelUsageMeter meter) : DelegatingChatClient(inner)
 {
@@ -21,6 +21,8 @@ public sealed class MeteredChatClient(IChatClient inner, string role, string mod
         ChatOptions? options = null,
         CancellationToken cancellationToken = default)
     {
+        meter.EnsureWithinBudget();
+
         using var activity = Start();
         var watch = Stopwatch.StartNew();
 
@@ -43,6 +45,8 @@ public sealed class MeteredChatClient(IChatClient inner, string role, string mod
         ChatOptions? options = null,
         [EnumeratorCancellation] CancellationToken cancellationToken = default)
     {
+        meter.EnsureWithinBudget();
+
         using var activity = Start();
         var watch = Stopwatch.StartNew();
         var usage = new UsageDetails();

@@ -30,6 +30,12 @@ namespace HitlSendReply.Modules.Replies.Infrastructure.Database.Migrations
                         .HasColumnType("character varying(64)")
                         .HasColumnName("id");
 
+                    b.Property<string>("AgentModel")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("agent_model");
+
                     b.Property<string>("CustomerMessage")
                         .IsRequired()
                         .HasColumnType("text")
@@ -47,6 +53,12 @@ namespace HitlSendReply.Modules.Replies.Infrastructure.Database.Migrations
                     b.Property<long>("InputTokens")
                         .HasColumnType("bigint")
                         .HasColumnName("input_tokens");
+
+                    b.Property<string>("JudgeModel")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("judge_model");
 
                     b.Property<string>("Language")
                         .IsRequired()
@@ -76,6 +88,12 @@ namespace HitlSendReply.Modules.Replies.Infrastructure.Database.Migrations
                         .IsRequired()
                         .HasColumnType("jsonb")
                         .HasColumnName("pending_reviews");
+
+                    b.Property<string>("PromptVersion")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("prompt_version");
 
                     b.Property<int?>("Scenario")
                         .HasColumnType("integer")

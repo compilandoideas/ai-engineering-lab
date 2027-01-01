@@ -1,3 +1,5 @@
+using HitlSendReply.Modules.Replies.Application.Abstractions.Metrics;
+using HitlSendReply.Modules.Replies.Infrastructure.Metrics;
 using HitlSendReply.Common.Infrastructure.Health;
 using HitlSendReply.Modules.Orders.PublicApi;
 using HitlSendReply.Modules.Replies.Application.Abstractions.Approval;
@@ -51,6 +53,7 @@ public static class DependencyInjection
         // With the Orders module in the container the tickets carry its orders; alone, the sample ones.
         services.TryAddSingleton<ITicketDirectory>(sp => new InMemoryTicketDirectory(sp.GetService<IOrderCatalog>()));
         services.TryAddSingleton<IAuditTrail, InMemoryAuditTrail>();
+        services.TryAddSingleton<IReviewRecords, InMemoryReviewRecords>();
         services.AddSingleton<ITicketMatcher, TicketMatcher>();
 
         // Models from the "Llm" configuration section (OPENAI_API_KEY as fallback), MAF runs.
@@ -166,6 +169,7 @@ public static class DependencyInjection
         // Tickets come with their customer's orders, read from the Orders module through its catalog.
         services.AddSingleton<ITicketDirectory>(sp => new TicketDirectory(Contexts(sp), sp.GetRequiredService<IOrderCatalog>()));
         services.AddSingleton<IAuditTrail, AuditTrail>();
+        services.AddSingleton<IReviewRecords, ReviewRecords>();
 
         services.AddScoped<ITicketRepository>(sp => new TicketRepository(Contexts(sp), sp.GetRequiredService<IOrderCatalog>(), Context(sp).Language));
         services.AddScoped<IReplyGateway>(sp => new ReplyGateway(Contexts(sp), Context(sp).RunId.Value, Context(sp).Clock));

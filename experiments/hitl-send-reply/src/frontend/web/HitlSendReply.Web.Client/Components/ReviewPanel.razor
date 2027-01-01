@@ -4,6 +4,7 @@
    comes from the ticket and cannot be changed here. Keys: a approves, e edits, r rejects. *@
 @implements IAsyncDisposable
 @inject IJSRuntime JS
+@inject HitlSendReply.Web.Client.Review.ReviewerSession Session
 
 <div class="mail-composer" data-testid="review-panel">
     <div class="composer-row">
@@ -13,6 +14,16 @@
         <span class="flex-grow-1"></span>
         <span class="composer-cc" title="@Text.ContractHint">Cc</span>
         <span class="composer-cc" title="@Text.ContractHint">Bcc</span>
+    </div>
+    @* No sign-in: the person says who they are, and the audit records the decision under that name. *@
+    <div class="composer-row">
+        <label class="composer-label" for="reviewer">@Text.ReviewingAs:</label>
+        <select id="reviewer" class="composer-reviewer" disabled="@Busy" @onchange="e => Session.Pick(e.Value?.ToString())" data-testid="reviewer">
+            @foreach (var reviewer in HitlSendReply.Web.Client.Review.ReviewerSession.Reviewers)
+            {
+                <option value="@reviewer" selected="@(reviewer == Session.Current)">@reviewer</option>
+            }
+        </select>
     </div>
     <div class="composer-row">
         <span class="composer-label">@Text.Subject:</span>
@@ -63,8 +74,8 @@
 </div>
 
 @code {
-    // There is no sign-in yet: every decision is recorded under the demo reviewer.
-    private const string Reviewer = "reviewer@example.com";
+    // There is no sign-in: every decision is recorded under the reviewer picked above.
+    private string Reviewer => Session.Current;
 
     private string? _reason;
     private string? _edited;

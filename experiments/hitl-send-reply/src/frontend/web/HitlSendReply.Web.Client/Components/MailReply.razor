@@ -45,6 +45,11 @@
                 <div class="mt-4" data-testid="model-use">
                     <div class="trace-label">@Text.ModelUse</div>
                     <MudText Typo="Typo.body2" Class="mud-text-secondary">@ModelUse</MudText>
+                    @* Which models answered and the fingerprint of their instructions: what to quote when a reply is questioned. *@
+                    @if (Provenance is { } provenance)
+                    {
+                        <MudText Typo="Typo.body2" Class="mud-text-secondary" data-testid="provenance">@provenance</MudText>
+                    }
                 </div>
             </div>
         }
@@ -135,6 +140,10 @@
             System.Globalization.CultureInfo.CurrentCulture,
             $"{use.Calls} {Text.ModelCalls} · {use.InputTokens:N0} {Text.TokensIn} · {use.OutputTokens:N0} {Text.TokensOut} · {use.Milliseconds / 1000.0:0.0} s")
         : Text.NoModelCalled;
+
+    private string? Provenance => _run?.Provenance is { AgentModel.Length: > 0 } by
+        ? $"{Text.DraftedBy} {by.AgentModel} · {Text.JudgedBy} {by.JudgeModel} · {Text.PromptVersion} {by.PromptVersion}"
+        : null;
 
     private DecisionDto? LastDecision => Pending?.Decision ?? (_run?.Audit.LastOrDefault(e => e.Event == "policy-decision") is { } e
         ? new DecisionDto(e.Outcome ?? "", e.Stage ?? "", e.Reason ?? "")

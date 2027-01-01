@@ -17,10 +17,10 @@ public sealed class RunSessionFactory(LiveModels live, IServiceScopeFactory? sco
     {
         if (live.IsConfigured)
         {
-            var usage = new ModelUsageMeter();
+            var usage = live.NewMeter();
 
             return Pipeline.Create(live.AgentFor(usage), live.CreateJudge(usage), human: null, ticket.Language, scopes: scopes, ticketId: ticket.Id)
-                .Session(RunMode.Live, usage: usage);
+                .Session(RunMode.Live, usage: usage, provenance: live.Provenance);
         }
 
         var demo = DemoReplies.For(ticket);

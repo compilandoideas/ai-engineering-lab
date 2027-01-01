@@ -1,4 +1,5 @@
 using System.Net.Http.Json;
+using HitlSendReply.Contracts.Replies.Metrics;
 using HitlSendReply.Contracts.Replies.Runs;
 using HitlSendReply.Contracts.Replies.Tickets;
 
@@ -15,6 +16,9 @@ public sealed class AgentApiClient(HttpClient http)
 
     public async Task<ApiResult<RunDto>> GetRunAsync(string runId, CancellationToken cancellationToken = default) =>
         await ReadAsync<RunDto>(await http.GetAsync($"api/runs/{runId}", cancellationToken), cancellationToken);
+
+    public async Task<ApiResult<ReviewMetricsDto>> GetReviewMetricsAsync(CancellationToken cancellationToken = default) =>
+        await ReadAsync<ReviewMetricsDto>(await http.GetAsync("api/metrics/review", cancellationToken), cancellationToken);
 
     /// <summary>Posts the verdict (204 on success), then reads the run as it stands after it.</summary>
     public async Task<ApiResult<RunDto>> ReviewAsync(string runId, string callId, ReviewRequest review, CancellationToken cancellationToken = default)

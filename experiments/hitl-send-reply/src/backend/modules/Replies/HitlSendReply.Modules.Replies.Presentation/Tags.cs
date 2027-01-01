@@ -5,4 +5,5 @@ internal static class Tags
 {
     internal const string Runs = "Runs";
     internal const string Tickets = "Tickets";
+    internal const string Metrics = "Metrics";
 }

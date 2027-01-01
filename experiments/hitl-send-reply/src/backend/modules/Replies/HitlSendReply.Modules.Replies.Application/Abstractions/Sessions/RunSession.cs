@@ -17,7 +17,8 @@ public sealed class RunSession(
     IAuditLog audit,
     RunMode mode,
     int? scenario = null,
-    IModelUsageMeter? usage = null)
+    IModelUsageMeter? usage = null,
+    RunProvenance? provenance = null)
 {
     /// <summary>The run's id: its stores keep their rows under it.</summary>
     public RunId RunId { get; } = runId;
@@ -32,6 +33,9 @@ public sealed class RunSession(
 
     /// <summary>What this run asked of the models; null when no real model answers.</summary>
     public IModelUsageMeter? Usage { get; } = usage;
+
+    /// <summary>Which models and which instructions answer in this run; null when no real model does.</summary>
+    public RunProvenance? Provenance { get; } = provenance;
 
     /// <summary>The designed case that plays the agent, when Mode is Scenario.</summary>
     public int? Scenario { get; } = scenario;
