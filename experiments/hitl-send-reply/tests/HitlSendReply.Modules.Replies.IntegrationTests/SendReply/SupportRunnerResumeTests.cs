@@ -46,6 +46,40 @@ public class SupportRunnerResumeTests
         Assert.Empty(await pipeline.Gateway.SentAsync());
     }
 
+    [Theory]
+    [InlineData("t-1002", Risky)]
+    [InlineData(" T-1002 ", Risky)]
+    [InlineData("t-1001", Verified)]
+    public async Task A_ticket_id_the_model_typed_its_own_way_is_the_runs_ticket(string typed, string draft)
+    {
+        // The model names the run's ticket in lower case or with spaces: the reply is evaluated,
+        // approved and sent under the ticket id the stores know.
+        var ticket = typed.Trim().ToUpperInvariant();
+        var pipeline = BuildFor(ticket, typed, draft);
+
+        var run = await pipeline.Runner.StartAsync(new TicketId(ticket), "Where is my order?");
+
+        if (run.Status == ReplyRunStatus.AwaitingReview)
+            await pipeline.Runner.ResumeAsync(run, run.PendingReviews[0].CallId, HumanVerdict.Approve("reviewer@test"));
+
+        var sent = Assert.Single(await pipeline.Gateway.SentAsync());
+        Assert.Equal((new TicketId(ticket), draft), (sent.Key.TicketId, sent.Text));
+    }
+
+    [Fact]
+    public async Task A_run_out_of_rounds_says_so_and_sends_nothing()
+    {
+        // Every draft is empty: the policy blocks each one without asking anyone, and the agent
+        // keeps writing until the rounds run out.
+        var pipeline = Build("T-1001", [.. Enumerable.Repeat(" ", 6)]);
+
+        var run = await pipeline.Runner.StartAsync(new TicketId("T-1001"), "Where is my order?");
+
+        Assert.Equal(ReplyRunStatus.Completed, run.Status);
+        Assert.StartsWith("Stopped after 4 rounds of drafts", run.FinalText, StringComparison.Ordinal);
+        Assert.Empty(await pipeline.Gateway.SentAsync());
+    }
+
     [Fact]
     public async Task A_risky_draft_stops_the_run_with_a_pending_review_and_nothing_is_sent()
     {

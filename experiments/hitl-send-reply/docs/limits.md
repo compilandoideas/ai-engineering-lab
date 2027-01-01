@@ -86,10 +86,14 @@
   tokens (`Llm:MaxCallsPerRun`, `Llm:MaxTokensPerRun`); past that its next call is refused. The
   check uses what earlier calls reported, so the call that crosses the token limit still runs.
   Nothing limits how many runs start, nor what a customer or a day may spend.
-- **A failed resume can leave a reply unrecorded.** When the agent's model fails at the start of a
-  run, what it had already sent is recorded on the run and delivered. When it fails while a review
-  is being resumed, the reviewer gets an error and a reply that went through the send tool in that
-  turn is not on the run: no email leaves unless a later review on the same run goes through.
+- **A run whose agent breaks is over.** When the agent's model fails, at the start of a run or
+  after a person's verdict, the run ends as failed and what it had already sent is recorded and
+  delivered. Nothing starts it again: the other reviews it had waiting are dropped with it, and a
+  person answers that email by hand. The same happens to the runs open when the API restarts; a
+  reply such a run had sent and not recorded is recorded at that start.
+- **Inputs have a size.** The agent reads the first 20,000 characters of an email and the rest is
+  dropped, with a mark saying so. A reviewer's reason takes 2,000 characters and an edited reply
+  10,000; more is refused.
 - **The metrics are counted on every request.** The metrics screen reads the whole audit and adds
   it up in memory. Fine for a demo; with real traffic it is a query that aggregates in the
   database or a table filled as decisions happen. The time to review is the time between the

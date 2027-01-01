@@ -17,6 +17,10 @@ public static class RunErrors
     public static Error ReplyNotSent(RunId runId, TicketId ticketId, string textHash) =>
         Error.NotFound("Runs.ReplyNotSent", $"Run '{runId}' sent no reply '{ticketId}:{textHash}'.");
 
+    // The verdict was taken and the agent broke while it continued: the run is over, as failed.
+    public static Error ResumeFailed(RunId runId, string reason) =>
+        Error.Conflict("Runs.ResumeFailed", $"Run '{runId}' failed while it continued after the review: {reason}");
+
     // Nothing was sent and the review is still pending: the reviewer fixes the text and tries again.
     public static Error EditRefused(PolicyDecision decision) =>
         new($"Runs.EditRefused.{decision.Stage}", decision.Reason, ErrorType.Unprocessable);

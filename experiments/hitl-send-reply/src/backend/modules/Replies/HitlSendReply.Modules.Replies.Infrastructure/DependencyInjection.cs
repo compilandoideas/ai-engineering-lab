@@ -79,9 +79,10 @@ public static class DependencyInjection
 
     /// <summary>
     /// Prepares this module's database on start: applies its migrations (its schema and the seeded
-    /// tickets), then fails the runs an earlier process left open. Their agent sessions died with it,
-    /// so nobody could resume them; failed, they show why instead of a review that can never be taken.
-    /// One API instance is assumed. Nothing to do without a database.
+    /// tickets), then frees the emails an earlier process claimed and never registered: it died
+    /// between the two, and the email would otherwise answer "still being registered" for ever. Freed,
+    /// the next delivery of that email registers its run. One API instance is assumed. Nothing to do
+    /// without a database.
     /// </summary>
     public static async Task PrepareRepliesDatabaseAsync(this IServiceProvider services, CancellationToken cancellationToken = default)
     {
@@ -90,17 +91,44 @@ public static class DependencyInjection
 
         await using var db = await contexts.CreateDbContextAsync(cancellationToken);
         await db.Database.MigrateAsync(cancellationToken);
+        await db.InboundEmails.Where(e => !e.Registered).ExecuteDeleteAsync(cancellationToken);
+    }
 
-        var open = await db.Runs
-            .Where(r => r.Status == RunStatus.Starting || r.Status == RunStatus.AwaitingReview)
-            .ToListAsync(cancellationToken);
+    /// <summary>
+    /// Fails the runs an earlier process left open. Their agent sessions died with it, so nobody
+    /// could resume them; failed, they show why instead of a review that can never be taken. A reply
+    /// that process sent and did not get to record on its run is recorded now, so its email still
+    /// leaves. Runs once the host has started (<see cref="InterruptedRuns"/>): the replies are
+    /// announced through the outbox. Returns how many runs it closed. Nothing to do without a database.
+    /// </summary>
+    public static async Task<int> CloseInterruptedRunsAsync(this IServiceProvider services, CancellationToken cancellationToken = default)
+    {
+        if (services.GetService<IDbContextFactory<RepliesDbContext>>() is not { } contexts)
+            return 0;
 
-        foreach (var run in open)
+        var runs = services.GetRequiredService<IRunRepository>();
+        var clock = services.GetService<TimeProvider>() ?? TimeProvider.System;
+        RunId[] open;
+
+        await using (var db = await contexts.CreateDbContextAsync(cancellationToken))
         {
-            run.Fail(InterruptedReason);
+            open = await db.Runs.AsNoTracking()
+                .Where(r => r.Status == RunStatus.Starting || r.Status == RunStatus.AwaitingReview)
+                .Select(r => r.Id)
+                .ToArrayAsync(cancellationToken);
         }
 
-        await db.SaveChangesAsync(cancellationToken);
+        foreach (var id in open)
+        {
+            if (await runs.FindAsync(id, cancellationToken) is not { } run)
+                continue;
+
+            var sent = await new ReplyGateway(contexts, id.Value, clock).SentAsync(cancellationToken);
+            run.Fail(InterruptedReason, sent);
+            await runs.UpdateAsync(run, cancellationToken);
+        }
+
+        return open.Length;
     }
 
     /// <summary>
@@ -166,6 +194,7 @@ public static class DependencyInjection
 
         services.AddSingleton<IRunRepository, RunRepository>();
         services.AddSingleton<IInboundEmailLog, InboundEmailLog>();
+        services.AddHostedService<InterruptedRuns>();
         // Tickets come with their customer's orders, read from the Orders module through its catalog.
         services.AddSingleton<ITicketDirectory>(sp => new TicketDirectory(Contexts(sp), sp.GetRequiredService<IOrderCatalog>()));
         services.AddSingleton<IAuditTrail, AuditTrail>();

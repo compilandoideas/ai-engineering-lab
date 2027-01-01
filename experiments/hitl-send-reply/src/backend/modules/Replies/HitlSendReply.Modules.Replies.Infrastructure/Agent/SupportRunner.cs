@@ -118,7 +118,7 @@ public sealed class SupportRunner(
                 if (await ResolveWithoutHumanAsync(run, request, cancellationToken) is { } answer)
                     run.Answer(answer);
                 else
-                    run.Await(request, await PromptForAsync(request, cancellationToken));
+                    run.Await(request, await PromptForAsync(run, request, cancellationToken));
             }
 
             if (run.Status == ReplyRunStatus.AwaitingReview)
@@ -127,18 +127,25 @@ public sealed class SupportRunner(
             response = await agent.RunAsync([new ChatMessage(ChatRole.User, run.TakeAnswers())], run.Session, cancellationToken: cancellationToken);
         }
 
-        run.FinalText = response.Text;
+        // Out of rounds with a draft still unanswered: nothing more is asked, and the run says why.
+        var unanswered = response.Messages.SelectMany(m => m.Contents).OfType<ToolApprovalRequestContent>().Any();
+
+        run.FinalText = unanswered
+            ? $"Stopped after {maxApprovalRounds} rounds of drafts: the last one was not sent."
+            : response.Text;
     }
 
     private async Task<AIContent?> ResolveWithoutHumanAsync(ApprovalRun run, ToolApprovalRequestContent request, CancellationToken cancellationToken)
     {
-        if (request.ToolCall is not FunctionCallContent call || SendReplyArguments.TryRead(call) is not { } reply)
+        if (request.ToolCall is not FunctionCallContent call || SendReplyArguments.TryRead(call) is not { } written)
             return CreateResponse(request, false, "Unsupported tool call.");
 
         // The run answers one ticket. A reply to any other is refused here, before the policy reads it
         // and before a person is asked: nothing a reviewer approves or edits can reach another customer.
-        if (!reply.TicketId.Matches(run.TicketId))
-            return CreateResponse(request, false, $"Ticket {reply.TicketId} is not the ticket of this conversation.");
+        if (!written.TicketId.Matches(run.TicketId))
+            return CreateResponse(request, false, $"Ticket {written.TicketId} is not the ticket of this conversation.");
+
+        var reply = OnTicketOf(run, written);
 
         var decision = await gate.EvaluateAsync(call.CallId, reply, cancellationToken);
         return decision.Outcome == PolicyOutcome.Block
@@ -146,10 +153,15 @@ public sealed class SupportRunner(
             : null; // NeedsHuman, or an AutoSend that surfaced anyway (auto-approval cap reached): a person decides.
     }
 
-    private async Task<ApprovalPrompt> PromptForAsync(ToolApprovalRequestContent request, CancellationToken cancellationToken)
+    // The model may write the ticket as "t-1001": the reply is evaluated, approved and sent under the
+    // run's own ticket id, the one the stores know.
+    private static ProposedReply OnTicketOf(ApprovalRun run, ProposedReply written) =>
+        ProposedReply.Create(run.TicketId, written.Text);
+
+    private async Task<ApprovalPrompt> PromptForAsync(ApprovalRun run, ToolApprovalRequestContent request, CancellationToken cancellationToken)
     {
         var call = (FunctionCallContent)request.ToolCall!;
-        var reply = SendReplyArguments.TryRead(call)!;
+        var reply = OnTicketOf(run, SendReplyArguments.TryRead(call)!);
         var decision = await gate.EvaluateAsync(call.CallId, reply, cancellationToken); // memoized: the same decision, no second judge call
         var ticket = (await tickets.FindAsync(reply.TicketId, cancellationToken))!;
         return ApprovalPrompt.Create(call.CallId, reply.TicketId, ticket.CustomerAddress, ticket.Channel, reply.Text, decision);

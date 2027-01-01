@@ -10,7 +10,7 @@ namespace HitlSendReply.Modules.Replies.Application.Services;
 /// lets one caller at a time start or resume it. A run started from an inbound email starts in the
 /// background, so AgentRun is null while it is starting.
 /// </summary>
-public sealed class ActiveRun(RunSession session)
+public sealed class ActiveRun(RunSession session, TimeSpan? settleRetryPause = null)
 {
     private volatile IReplyRun? _agentRun;
 
@@ -43,17 +43,11 @@ public sealed class ActiveRun(RunSession session)
                 catch (Exception ex)
                 {
                     // Nobody awaits this task: the failure is kept on the run, where GET /api/runs shows it.
-                    // What the agent sent before it broke is recorded too, so it is still delivered.
-                    if (_agentRun is null)
-                        run.Fail(ex.Message, await Session.Gateway.SentAsync());
-
-                    // A run that failed still cost what it asked before failing.
-                    RecordUsage(run);
-
+                    await FailAsync(run, ex);
                     onFailure(ex);
                 }
 
-                await settle(run);
+                await SettleAsync(run, settle);
             }
             catch (Exception ex)
             {
@@ -64,6 +58,52 @@ public sealed class ActiveRun(RunSession session)
                 Gate.Release();
             }
         });
+
+    /// <summary>How many times saving the run is tried when it starts.</summary>
+    public const int SettleAttempts = 3;
+
+    private readonly TimeSpan _settleRetryPause = settleRetryPause ?? TimeSpan.FromSeconds(1);
+
+    /// <summary>
+    /// Ends the run as failed after the agent broke, at its start or while it continued after a
+    /// review. What the agent sent before it broke is recorded too, so it is still delivered, and the
+    /// run still cost what it asked. The caller saves the run.
+    /// </summary>
+    public async Task FailAsync(Run run, Exception failure)
+    {
+        IReadOnlyCollection<SentReply>? sent = null;
+
+        try
+        {
+            sent = await Session.Gateway.SentAsync();
+        }
+        catch (Exception)
+        {
+            // What left cannot be read now (the store is down): the run still ends as failed, and
+            // the replies are recorded when the process next starts.
+        }
+
+        run.Fail(failure.Message, sent);
+        RecordUsage(run);
+    }
+
+    // A run that was not saved would stay "starting" for ever: a passing failure of the store gets
+    // more than one try. The last failure goes to the caller, which logs it.
+    private async Task SettleAsync(Run run, Func<Run, Task> settle)
+    {
+        for (var attempt = 1; ; attempt++)
+        {
+            try
+            {
+                await settle(run);
+                return;
+            }
+            catch (Exception) when (attempt < SettleAttempts)
+            {
+                await Task.Delay(_settleRetryPause * attempt);
+            }
+        }
+    }
 
     private void RecordUsage(Run run)
     {

@@ -168,6 +168,23 @@ public class RunsApiTests(RunsApiTests.ApiFactory factory) : IClassFixture<RunsA
     }
 
     [Fact]
+    public async Task A_review_longer_than_what_is_stored_is_refused_and_stays_pending()
+    {
+        var run = await StartAsync(2, "en");
+        var callId = run.PendingReviews[0].CallId;
+        var url = $"/api/runs/{run.RunId}/reviews/{callId}";
+
+        var reviewer = await _http.PostAsJsonAsync(url, new ReviewRequest(true, null, new string('r', 201)));
+        var reason = await _http.PostAsJsonAsync(url, new ReviewRequest(false, new string('x', 2001), "reviewer@test"));
+        var edit = await _http.PostAsJsonAsync(url, new ReviewRequest(true, null, "reviewer@test", new string('x', 10_001)));
+
+        Assert.Equal(
+            (HttpStatusCode.BadRequest, HttpStatusCode.BadRequest, HttpStatusCode.BadRequest),
+            (reviewer.StatusCode, reason.StatusCode, edit.StatusCode));
+        Assert.Equal(callId, Assert.Single((await ReadAsync(run)).PendingReviews).CallId);
+    }
+
+    [Fact]
     public async Task A_rejection_without_a_reason_is_refused()
     {
         var run = await StartAsync(2, "en");

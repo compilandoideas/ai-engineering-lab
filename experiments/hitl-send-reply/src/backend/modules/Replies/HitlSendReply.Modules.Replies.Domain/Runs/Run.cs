@@ -137,7 +137,7 @@ public sealed class Run : AggregateRoot<RunId>
     /// <summary>
     /// Ends the run as failed. What already reached the reply gateway before the failure is still
     /// recorded, and raises ReplySent: a reply the policy let out is delivered even when the agent
-    /// broke right after sending it.
+    /// broke right after sending it. Nothing waits for a person any more: nobody could resume it.
     /// </summary>
     public void Fail(string error, IReadOnlyCollection<SentReply>? sent = null)
     {
@@ -146,6 +146,7 @@ public sealed class Run : AggregateRoot<RunId>
 
         Status = RunStatus.Failed;
         Error = error;
+        PendingReviews = [];
     }
 
     /// <summary>Records where the agent stopped: still waiting for people, or done. Each new delivery raises ReplySent.</summary>

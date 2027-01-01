@@ -6,6 +6,7 @@ using HitlSendReply.Modules.Replies.Application.Abstractions.Agent;
 using HitlSendReply.Modules.Replies.Domain.Publishing;
 using HitlSendReply.Modules.Replies.Domain.Runs;
 using HitlSendReply.Modules.Replies.Domain.Abstractions.Repositories;
+using Microsoft.Extensions.Logging;
 
 namespace HitlSendReply.Modules.Replies.Application.Runs.ReviewRun;
 
@@ -13,8 +14,15 @@ namespace HitlSendReply.Modules.Replies.Application.Runs.ReviewRun;
 /// A person's verdict on a pending review. The run says whether it can take it; the agent resumes
 /// with it; the run then records where the agent stopped and is saved with the events it raised.
 /// </summary>
-internal sealed class ReviewRunCommandHandler(IRunRepository runs, IActiveRuns active) : ICommandHandler<ReviewRunCommand>
+internal sealed partial class ReviewRunCommandHandler(
+    IRunRepository runs,
+    IActiveRuns active,
+    ILogger<ReviewRunCommandHandler> logger)
+    : ICommandHandler<ReviewRunCommand>
 {
+    [LoggerMessage(Level = LogLevel.Error, Message = "Run {RunId} failed while it continued after review {CallId}")]
+    private partial void LogResumeFailed(string runId, string callId, Exception exception);
+
     public async Task<Result> Handle(ReviewRunCommand command, CancellationToken cancellationToken)
     {
         if (await runs.FindAsync(command.RunId, cancellationToken) is not { } run)
@@ -47,14 +55,31 @@ internal sealed class ReviewRunCommandHandler(IRunRepository runs, IActiveRuns a
             if (run.CanReview(command.CallId) is { IsFailure: true } refused)
                 return Result.Failure(refused.Error);
 
-            await running.Session.Agent.ResumeAsync(running.AgentRun!, command.CallId, verdict, cancellationToken);
-            await running.SyncAsync(run, cancellationToken);
-            await runs.UpdateAsync(run, cancellationToken);
+            // From here the verdict is applied whole: a reviewer who closes the page, or a request
+            // that times out, must not leave the agent stopped half way with the review already taken.
+            try
+            {
+                await running.Session.Agent.ResumeAsync(running.AgentRun!, command.CallId, verdict, CancellationToken.None);
+            }
+            catch (EditRefusedException edit)
+            {
+                return Result.Failure(edit.Error);
+            }
+            catch (Exception failure)
+            {
+                // The agent broke after the verdict was taken (its model failed, or the run spent its
+                // budget): its session cannot continue. The run ends as failed, with what it had sent.
+                LogResumeFailed(run.Id.Value, command.CallId, failure);
+                await running.FailAsync(run, failure);
+                await runs.UpdateAsync(run, CancellationToken.None);
+
+                return Result.Failure(RunErrors.ResumeFailed(run.Id, failure.Message));
+            }
+
+            await running.SyncAsync(run, CancellationToken.None);
+            await runs.UpdateAsync(run, CancellationToken.None);
+
             return Result.Success();
-        }
-        catch (EditRefusedException refused)
-        {
-            return Result.Failure(refused.Error);
         }
         finally
         {

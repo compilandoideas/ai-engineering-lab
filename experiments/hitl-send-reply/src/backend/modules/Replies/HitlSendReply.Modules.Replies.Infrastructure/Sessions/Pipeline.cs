@@ -69,7 +69,7 @@ public sealed class Pipeline
         context.Clock = clock ?? TimeProvider.System;
 
         var tickets = run.GetRequiredService<ITicketRepository>();
-        var gate = new ReplyGate(run.GetRequiredService<ICommandHandler<EvaluateReplyCommand, PolicyDecision>>());
+        var gate = new ReplyGate(run.GetRequiredService<ICommandHandler<EvaluateReplyCommand, PolicyDecision>>(), ticketId);
         var tools = new SupportTools(tickets, run.GetRequiredService<ICommandHandler<SendReplyCommand, string>>(), run.GetService<IRunRepository>(), ticketId);
         var agent = SupportAgent.Create(agentModel, tools, gate, disableApprovalResponseBinding);
         var applyVerdict = run.GetRequiredService<ICommandHandler<ApplyVerdictCommand, ApplyVerdictResponse>>();

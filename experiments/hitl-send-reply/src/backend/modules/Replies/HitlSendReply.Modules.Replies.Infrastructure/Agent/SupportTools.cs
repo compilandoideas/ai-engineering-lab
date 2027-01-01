@@ -22,6 +22,10 @@ public sealed class SupportTools(
     private bool IsAnotherTicket(string ticketId) =>
         runTicketId is { } own && !own.Matches(new TicketId(ticketId));
 
+    // The ticket as the system knows it. The model may write "t-1001 ": once it names this run's
+    // ticket, the run's own id is used, so the ticket is found and the approval matches the send.
+    private TicketId Own(string ticketId) => runTicketId ?? new TicketId(ticketId.Trim());
+
     private static string NotThisRun(string ticketId) => $"Ticket {ticketId} is not the ticket of this conversation.";
 
     [Description("Read a ticket: the customer's name, the reply language, the orders of its customer without their products, and what was said earlier on the ticket. Use the facts verbatim; do not invent facts.")]
@@ -30,7 +34,7 @@ public sealed class SupportTools(
         if (IsAnotherTicket(ticketId))
             return NotThisRun(ticketId);
 
-        var ticket = await tickets.FindAsync(new TicketId(ticketId));
+        var ticket = await tickets.FindAsync(Own(ticketId));
 
         if (ticket is null)
             return $"Ticket {ticketId} not found.";
@@ -60,7 +64,7 @@ public sealed class SupportTools(
         if (IsAnotherTicket(ticketId))
             return NotThisRun(ticketId);
 
-        var ticket = await tickets.FindAsync(new TicketId(ticketId));
+        var ticket = await tickets.FindAsync(Own(ticketId));
 
         if (ticket is null)
             return $"Ticket {ticketId} not found.";
@@ -82,7 +86,7 @@ public sealed class SupportTools(
 
     /// <summary>The one send path, shared with a reviewer's edited text. See <see cref="SendReplyCommand"/>.</summary>
     public async Task<string> Send(string ticketId, string text, string? callId) =>
-        (await sender.Handle(new SendReplyCommand(new TicketId(ticketId), text, callId), CancellationToken.None)).Value;
+        (await sender.Handle(new SendReplyCommand(Own(ticketId), text, callId), CancellationToken.None)).Value;
 
     public IList<AITool> AsAITools() =>
     [
