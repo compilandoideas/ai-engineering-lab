@@ -1,21 +1,14 @@
-<Project Sdk="Aspire.AppHost.Sdk/13.6.5">
+<Project Sdk="Microsoft.NET.Sdk">
   <!-- Starts everything: Postgres (database "hitl", one schema per module), Mailpit (SMTP), the Agent API and the Web app. Docker required. -->
   <PropertyGroup>
     <OutputType>Exe</OutputType>
     <UserSecretsId>hitl-send-reply-apphost</UserSecretsId>
-    <!-- Dashboard and DCP come from NuGet packages, so the Aspire CLI is not required. -->
-    <MSBuildWarningsAsMessages>$(MSBuildWarningsAsMessages);ASPIRE010</MSBuildWarningsAsMessages>
+    <!-- "dotnet run" is enough: the Aspire CLI, the dashboard and DCP come from NuGet packages (Aspire.Hosting.AppHost). -->
   </PropertyGroup>
   <ItemGroup>
+    <PackageReference Include="Aspire.Hosting.AppHost" />
+    <PackageReference Include="Aspire.Hosting.Dotnet" />
     <PackageReference Include="Aspire.Hosting.PostgreSQL" />
     <PackageReference Include="CommunityToolkit.Aspire.Hosting.MailPit" />
-    <!-- Only to lift the version Aspire.Hosting brings: see Directory.Packages.props. -->
-    <PackageReference Include="YamlDotNet" />
-  </ItemGroup>
-  <ItemGroup>
-    <ProjectReference Include="..\src\frontend\api\HitlSendReply.Api\HitlSendReply.Api.csproj" />
-    <ProjectReference Include="..\src\frontend\web\HitlSendReply.Web\HitlSendReply.Web.csproj" />
-    <ProjectReference Include="..\src\external\HitlSendReply.Inbox\HitlSendReply.Inbox.csproj" />
-    <ProjectReference Include="..\src\external\HitlSendReply.Customer\HitlSendReply.Customer.csproj" />
   </ItemGroup>
 </Project>

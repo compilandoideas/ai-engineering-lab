@@ -26,7 +26,7 @@ const int mailpitHttpPort = 8025;
 var mailpit = builder.AddMailPit("mailpit", httpPort: mailpitHttpPort)
     .WithEnvironment("MP_API_CORS", customerOrigin);
 
-var api = builder.AddProject<Projects.HitlSendReply_Api>("api")
+var api = builder.AddDotnetProject("api", "../src/frontend/api/HitlSendReply.Api/HitlSendReply.Api.csproj")
     .WithReference(database)
     .WaitFor(database)
     .WithReference(mailpit)
@@ -61,7 +61,7 @@ api.WithEnvironment("Webhook__Secret", webhookSecret);
 // The simulated email provider: it polls Mailpit for the support inbox (support@example.com) and
 // hands each new email to the Agent API by its webhook.
 // Without a model key the demo inbox is seeded: replies are scripted, so it costs nothing.
-var inbox = builder.AddProject<Projects.HitlSendReply_Inbox>("inbox")
+var inbox = builder.AddDotnetProject("inbox", "../src/external/HitlSendReply.Inbox/HitlSendReply.Inbox.csproj")
     .WithEnvironment("Mailbox__DemoSeed", liveModel ? "false" : "true")
     .WithEnvironment("Webhook__Secret", webhookSecret)
     .WithReference(inboxDatabase)
@@ -74,7 +74,7 @@ var inbox = builder.AddProject<Projects.HitlSendReply_Inbox>("inbox")
     .WithHttpHealthCheck("/health");
 
 // The support team's screens. No database: /api goes to the Agent API and /mailbox to the Inbox service.
-builder.AddProject<Projects.HitlSendReply_Web>("web")
+builder.AddDotnetProject("web", "../src/frontend/web/HitlSendReply.Web/HitlSendReply.Web.csproj")
     .WithReference(api)
     .WaitFor(api)
     .WithReference(inbox)
@@ -83,7 +83,7 @@ builder.AddProject<Projects.HitlSendReply_Web>("web")
     .WithHttpHealthCheck("/health");
 
 // Where a customer writes to support and reads the reply (launchSettings: customerOrigin).
-builder.AddProject<Projects.HitlSendReply_Customer>("customer")
+builder.AddDotnetProject("customer", "../src/external/HitlSendReply.Customer/HitlSendReply.Customer.csproj")
     .WaitFor(mailpit)
     .WithExternalHttpEndpoints();
 
