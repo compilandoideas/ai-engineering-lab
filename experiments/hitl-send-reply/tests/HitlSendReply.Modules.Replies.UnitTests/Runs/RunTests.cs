@@ -92,6 +92,17 @@ public class RunTests
     }
 
     [Fact]
+    public void A_failed_run_waits_for_nobody()
+    {
+        var run = AwaitingReview();
+
+        run.Fail("The model did not answer.");
+
+        Assert.Empty(run.PendingReviews);
+        Assert.Equal("Runs.Starting", run.CanReview("call-1").Error.Code);
+    }
+
+    [Fact]
     public void Only_a_pending_review_can_be_taken()
     {
         var run = AwaitingReview();

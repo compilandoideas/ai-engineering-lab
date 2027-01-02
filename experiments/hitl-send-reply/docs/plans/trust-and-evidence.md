@@ -139,12 +139,12 @@ capa 4 de evals actualizadas), `limits.md`, `guides/run.md` y README enlazan lo 
 Verificado: script que busca en `tests/` cada prueba citada en los dos documentos y cada enlace: 0 sin encontrar.
 
 ## Phase 5: Cadena de suministro y cierre
-Status: In progress
+Status: Complete
 
 - [x] `.github/dependabot.yml`: NuGet del experimento y GitHub Actions, semanal, agrupado.
 - [x] `.github/workflows/codeql.yml`: C#, en pull requests y semanal.
 - [x] Suite completa con `.trx`; `tests/last-run.txt` y el conteo del README regenerados.
-- [ ] Commit, push y PR cuando el usuario lo pida; CI verde en ese PR.
+- [x] Commit, push y PR cuando el usuario lo pida; CI verde en ese PR.
 
 ### Verification Plan
 - `dotnet build HitlSendReply.slnx` sin advertencias; suite completa: 0 fallas.
@@ -155,7 +155,53 @@ Hecho salvo el commit. `.github/dependabot.yml` (NuGet del experimento y GitHub 
 agrupado) y `.github/workflows/codeql.yml` (C#, `build-mode: none`, en PR, en `main` y semanal). CodeQL
 y Dependabot no se han ejecutado todavía: corren en GitHub recién cuando esto esté en un PR.
 Suite completa desde los `.trx`: 568 pasan, 2 omitidas, 0 fallan. `tests/last-run.txt` y el README al día.
-Todo está sin commit en la rama local `compilandoideas/hitl-send-reply-trust`, creada sobre `main` (`3afcd1f`).
+Commit `8f34234` en la rama `compilandoideas/hitl-send-reply-trust`, PR #15 contra `main`. En ese PR
+pasaron `build-and-test`, `analyze` (CodeQL) y `CodeQL`.
+
+## Phase 6: Casos de borde en la cadena
+Status: In progress
+
+- [x] Falla del agente después del veredicto de una persona: `ReviewRunCommandHandler` termina la
+      ejecución como fallida, registra lo ya enviado (`ActiveRun.FailAsync`, compartido con el inicio)
+      y responde 409 `Runs.ResumeFailed`. `Run.Fail` vacía las revisiones pendientes.
+- [x] La reanudación no se cancela si el revisor cierra la página: desde que se toma el veredicto
+      se usa `CancellationToken.None`.
+- [x] Guardado al iniciar: tres intentos (`ActiveRun.SettleAttempts`); una falla después de que el
+      agente partió también deja la ejecución como fallida en vez de "iniciando".
+- [x] Reinicio: `CloseInterruptedRunsAsync` (servicio `InterruptedRuns`, al arrancar el host) cierra
+      las ejecuciones abiertas y registra las respuestas que el proceso anterior envió sin alcanzar
+      a guardar, por el outbox. `PrepareRepliesDatabaseAsync` libera los correos reclamados y nunca
+      registrados.
+- [x] Id de ticket escrito por el modelo en minúsculas o con espacios: `ReplyGate`, `SupportRunner`
+      y `SupportTools` usan el id propio de la ejecución una vez que coincide.
+- [x] Rondas agotadas con un borrador sin responder: la ejecución dice que se detuvo.
+- [x] Tamaños: el agente lee hasta 20.000 caracteres de un correo (con marca de corte); id del
+      correo 200, remitente 320, revisor 200, motivo 2.000, texto editado 10.000.
+- [x] `failure-modes.md`, `limits.md` y `threat-model.md` al día; `tests/last-run.txt` y README (585).
+- [x] Commit `f0108b1`; el PR #15 se fusionó antes de que llegara, así que va en el PR #17.
+- [x] Hallazgo de la revisión de seguridad: la ejecución guarda una frase fija por tipo de falla
+      (`RunFailure.Describe`), nunca el mensaje de la excepción; el detalle queda en el log.
+- [x] Commit `62836b5` de esa corrección, en el PR #17.
+- [x] Revisión contra OWASP Top 10 (2025) y sus cinco correcciones: cabeceras de seguridad y
+      política de contenido en API, Web e Inbox (`UseSecurityHeaders`), HTTPS y HSTS fuera de
+      desarrollo; límite de frecuencia en el webhook (120 por minuto) y en "escribir como cliente"
+      (30); tamaño máximo del cuerpo del webhook; firma HMAC del webhook con secreto generado por el
+      AppHost (`WebhookSignature`, `InboundWebhook`); frase fija en el Inbox cuando no alcanza al
+      API; acciones de GitHub fijadas por commit.
+- [ ] CI verde en el PR #17 con estos commits.
+
+### Verification Plan
+- `dotnet build HitlSendReply.slnx` sin advertencias; suite completa desde los `.trx`: 0 fallas.
+- `node tests/e2e/smoke.mjs` con el AppHost levantado: `smoke: OK`.
+- `gh pr checks 15`: todo en verde después del push.
+
+### Phase Summary
+Hecho salvo el commit. Pruebas nuevas: `Runs/RunResumeFailureTests.cs` (5), tres casos de id de
+ticket y uno de rondas en `SupportRunnerResumeTests`, corte y tamaños en `InboundEmailTests`,
+tamaños de la revisión en `RunsApiTests`, dos pruebas de arranque en `PostgresStoreTests` y una de
+dominio en `RunTests`. Build sin advertencias; 585 pasan, 2 omitidas, 0 fallan; `smoke: OK`.
+Sigue sin cubrir: nadie reintenta una ejecución fallida, y un guardado que falla después de una
+revisión deja la respuesta sin registrar hasta el próximo arranque (ambos en `failure-modes.md`).
 
 ## Final Recap
 _(write when all phases complete: summary of the entire piece of work)_

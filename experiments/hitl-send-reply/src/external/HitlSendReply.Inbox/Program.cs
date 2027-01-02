@@ -1,6 +1,7 @@
 using HitlSendReply.Inbox.Ingestion;
 using HitlSendReply.Inbox.Mailbox;
 using HitlSendReply.Inbox.Seeding;
+using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Migrations;
 using Microsoft.Extensions.Http.Resilience;
@@ -55,6 +56,18 @@ builder.Services.AddHttpClient<IInboundEmailNotifier, WebhookInboundEmailNotifie
     });
 #pragma warning restore EXTEXP0001
 
+// "Write as a customer" sends a real email that starts a run: so many a minute, then 429.
+builder.Services.AddRateLimiter(limiter =>
+{
+    limiter.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+    limiter.AddFixedWindowLimiter(MailboxEndpoints.SendRateLimit, window =>
+    {
+        window.PermitLimit = builder.Configuration.GetValue("RateLimits:SentEmailsPerMinute", 30);
+        window.Window = TimeSpan.FromMinutes(1);
+        window.QueueLimit = 0;
+    });
+});
+
 var app = builder.Build();
 
 // The mailbox tables, migrated on start. A larger app would run migrations as their own step.
@@ -63,6 +76,8 @@ using (var scope = app.Services.CreateScope())
     await scope.ServiceProvider.GetRequiredService<MailboxDbContext>().Database.MigrateAsync();
 }
 
+app.UseSecurityHeaders();
+app.UseRateLimiter();
 app.MapDefaultEndpoints();
 app.MapMailboxEndpoints();
 

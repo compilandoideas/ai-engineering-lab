@@ -1,3 +1,4 @@
+using HitlSendReply.Modules.Replies.Application.Abstractions.Agent;
 using RunId = HitlSendReply.Modules.Replies.Domain.Runs.RunId;
 using HitlSendReply.Modules.Replies.Infrastructure.Audit;
 using RunMode = HitlSendReply.Modules.Replies.Domain.Runs.RunMode;
@@ -156,12 +157,12 @@ public class InboundEmailTests
         var handler = Handler(new DelegateSessionFactory(_ => Pipeline.Create(model, ScriptedJudge.AlwaysClear(), null).Session(RunMode.Live)));
 
         var result = Receive(handler, Email("li.wang@example.com"));
-        model.Fail(new HttpRequestException("model endpoint unavailable"));
+        model.Fail(new HttpRequestException("Connection refused (llm.internal:8443)"));
         var started = await StartedRunAsync(result);
         var run = await ReadAsync(started.Run.Id.Value);
 
         Assert.Equal(RunStatus.Failed, run.Status);
-        Assert.Equal("model endpoint unavailable", run.Error);
+        Assert.Equal(RunFailure.Unreachable, run.Error);
         Assert.Empty(run.Sent);
     }
 
@@ -204,6 +205,44 @@ public class InboundEmailTests
         await entry.Started;
 
         Assert.Equal(HttpStatusCode.Conflict, review.StatusCode);
+    }
+
+    [Fact]
+    public async Task An_email_longer_than_the_agent_reads_is_cut_and_marked()
+    {
+        var body = new string('a', ReceiveInboundEmailCommandHandler.MaxMessageLength + 500);
+
+        var result = Receive(_handler, Email("li.wang@example.com", body: body));
+        var run = (await StartedRunAsync(result)).Run;
+
+        Assert.Equal(ReceiveInboundEmailCommandHandler.MaxMessageLength + ReceiveInboundEmailCommandHandler.CutMark.Length, run.CustomerMessage.Length);
+        Assert.EndsWith(ReceiveInboundEmailCommandHandler.CutMark, run.CustomerMessage, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void A_cut_never_splits_a_character_in_two()
+    {
+        // The limit falls between the two halves of an emoji: the whole emoji is left out.
+        var body = new string('a', ReceiveInboundEmailCommandHandler.MaxMessageLength - 1) + "😀 and more";
+
+        var cut = ReceiveInboundEmailCommandHandler.Fit(body);
+
+        Assert.False(char.IsHighSurrogate(cut[ReceiveInboundEmailCommandHandler.MaxMessageLength - 2]));
+        Assert.StartsWith(new string('a', ReceiveInboundEmailCommandHandler.MaxMessageLength - 1) + "\n", cut, StringComparison.Ordinal);
+        Assert.Equal("", ReceiveInboundEmailCommandHandler.Fit(null));
+    }
+
+    [Theory]
+    [InlineData(201, 10)]
+    [InlineData(10, 321)]
+    public async Task The_webhook_rejects_an_id_or_a_sender_longer_than_it_stores(int idLength, int fromLength)
+    {
+        using var factory = new RunsApiTests.ApiFactory();
+        var email = Email(new string('a', fromLength), id: new string('i', idLength));
+
+        var response = await factory.CreateClient().PostAsJsonAsync("/api/inbound-emails", email);
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
     }
 
     [Fact]

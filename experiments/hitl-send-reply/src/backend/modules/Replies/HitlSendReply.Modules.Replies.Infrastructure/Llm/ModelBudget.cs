@@ -1,3 +1,5 @@
+using HitlSendReply.Modules.Replies.Application.Abstractions.Agent;
+
 namespace HitlSendReply.Modules.Replies.Infrastructure.Llm;
 
 /// <summary>
@@ -13,4 +15,4 @@ public sealed record ModelBudget(
 }
 
 /// <summary>A run asked for another call to a model after it had spent its budget.</summary>
-public sealed class ModelBudgetExceededException(string message) : InvalidOperationException(message);
+public sealed class ModelBudgetExceededException(string message) : InvalidOperationException(message), IShownFailure;

@@ -1,3 +1,4 @@
+using HitlSendReply.Api;
 using HitlSendReply.Contracts.Demo;
 using HitlSendReply.Common.Application;
 using HitlSendReply.Common.Infrastructure;
@@ -17,6 +18,7 @@ builder.AddServiceDefaults();
 builder.Services.AddOpenApi();
 builder.Services.AddProblemDetails();
 builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
+builder.Services.AddInboundWebhookLimit(builder.Configuration);
 
 // The customer's mail client is a static app on another origin: it may read its own ticket (one
 // GET route, see TicketsEndpoints) and nothing else. No origin configured: no cross-origin access.
@@ -63,7 +65,13 @@ await app.Services.PrepareNotificationsDatabaseAsync();
 await app.Services.PrepareOrdersDatabaseAsync();
 
 app.UseExceptionHandler();
+// The API reference (/scalar, development only) loads its own scripts: no content policy there.
+app.UseSecurityHeaders(unrestricted: "/scalar");
+// Routing first, explicitly: what follows decides by the route the request was matched to.
+app.UseRouting();
 app.UseCors();
+app.UseRateLimiter();
+app.UseInboundWebhookGuard();
 app.MapDefaultEndpoints();
 app.MapOpenApi();
 app.MapEndpoints();

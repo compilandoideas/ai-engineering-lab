@@ -52,11 +52,18 @@ foreach (var setting in builder.Configuration.GetSection("Llm").GetChildren())
         api.WithEnvironment($"Llm__{setting.Key}", setting.Value);
 }
 
+// The secret the Inbox service signs each webhook call with, and the Agent API checks: generated on
+// the first run and kept in this project's user secrets. Only the two of them get it.
+var webhookSecret = builder.AddParameter(
+    "webhook-secret", new GenerateParameterDefault { MinLength = 32, Special = false }, secret: true, persist: true);
+api.WithEnvironment("Webhook__Secret", webhookSecret);
+
 // The simulated email provider: it polls Mailpit for the support inbox (support@example.com) and
 // hands each new email to the Agent API by its webhook.
 // Without a model key the demo inbox is seeded: replies are scripted, so it costs nothing.
 var inbox = builder.AddProject<Projects.HitlSendReply_Inbox>("inbox")
     .WithEnvironment("Mailbox__DemoSeed", liveModel ? "false" : "true")
+    .WithEnvironment("Webhook__Secret", webhookSecret)
     .WithReference(inboxDatabase)
     .WaitFor(inboxDatabase)
     .WithReference(api)

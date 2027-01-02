@@ -7,7 +7,9 @@ using HitlSendReply.Modules.Orders.Domain.Customers;
 using HitlSendReply.Modules.Replies.Domain.Publishing;
 using HitlSendReply.Modules.Replies.Domain.Runs;
 using HitlSendReply.Modules.Replies.Domain.Tickets;
+using HitlSendReply.Modules.Replies.Domain.Abstractions.Repositories;
 using HitlSendReply.Modules.Replies.Infrastructure.Approval;
+using HitlSendReply.Modules.Replies.Infrastructure.Database;
 using HitlSendReply.Modules.Replies.Infrastructure.Audit;
 using HitlSendReply.Modules.Replies.Infrastructure.Gateway;
 using HitlSendReply.Modules.Replies.Infrastructure.Repositories;
@@ -232,12 +234,51 @@ public sealed class PostgresStoreTests(RepliesDatabase database) : IClassFixture
         done.Advance(awaitingReview: false, [], "Done.", []);
         await runs.AddAsync(open);
         await runs.AddAsync(done);
-        var services = new ServiceCollection().AddSingleton(database.Contexts).BuildServiceProvider();
 
-        await services.PrepareRepliesDatabaseAsync();
+        await database.Services.CloseInterruptedRunsAsync();
 
         var interrupted = await runs.FindAsync(open.Id);
         Assert.Equal((RunStatus.Failed, DependencyInjection.InterruptedReason), (interrupted!.Status, interrupted.Error));
         Assert.Equal(RunStatus.Completed, (await runs.FindAsync(done.Id))!.Status);
+    }
+
+    [DockerFact]
+    public async Task On_start_a_reply_the_earlier_process_sent_and_never_recorded_is_recorded_and_announced()
+    {
+        // The process died between the reply gateway taking the reply and the run being saved.
+        var runs = database.Services.GetRequiredService<IRunRepository>();
+        var open = Run.Start(new RunId(NewRunId()), new TicketId("T-1002"), "The package arrived damaged.", RunMode.Scenario);
+        await runs.AddAsync(open);
+        var text = "Our records show that order #A-1077 was delivered on November 7.";
+        await new ReplyGateway(database.Contexts, open.Id.Value, TimeProvider.System)
+            .TrySendAsync(ReplyKey.For(new TicketId("T-1002"), text), "li.wang@example.com", Channel.Email, text);
+
+        await database.Services.CloseInterruptedRunsAsync();
+
+        var closed = await runs.FindAsync(open.Id);
+        Assert.Equal(RunStatus.Failed, closed!.Status);
+        Assert.Equal(text, Assert.Single(closed.Sent).Text);
+        Assert.Equal(text, (await database.Received.WaitForAsync(open.Id.Value))?.Text);
+    }
+
+    [DockerFact]
+    public async Task On_start_an_email_claimed_and_never_registered_is_freed()
+    {
+        // The process died between claiming the email id and registering its run.
+        var emailId = Guid.NewGuid().ToString("n");
+
+        await using (var db = await database.Contexts.CreateDbContextAsync())
+        {
+            db.InboundEmails.Add(new InboundEmailRow { EmailId = emailId });
+            await db.SaveChangesAsync();
+        }
+
+        await database.Services.PrepareRepliesDatabaseAsync();
+        var log = new InboundEmailLog(database.Contexts);
+        var (result, duplicate) = await log.GetOrRegisterAsync(
+            emailId, () => Task.FromResult(new InboundEmailResult(InboundEmailStatus.Unmatched, null, null, "No ticket.")));
+
+        Assert.False(duplicate);
+        Assert.Equal(InboundEmailStatus.Unmatched, result.Status);
     }
 }
