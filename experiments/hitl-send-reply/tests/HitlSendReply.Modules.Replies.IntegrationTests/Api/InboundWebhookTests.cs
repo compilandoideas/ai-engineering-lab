@@ -35,9 +35,9 @@ public sealed class InboundWebhookTests
         new InboundEmailRequest(Guid.NewGuid().ToString("n"), "li.wang@example.com", "Damaged package", body ?? "The package arrived damaged.", DateTimeOffset.UtcNow),
         JsonSerializerOptions.Web);
 
-    private static async Task<HttpStatusCode> PostAsync(HttpClient http, byte[] body, string? signature = null)
+    private static async Task<HttpStatusCode> PostAsync(HttpClient http, byte[] body, string? signature = null, string path = InboundWebhook.Route)
     {
-        using var message = new HttpRequestMessage(HttpMethod.Post, InboundWebhook.Route)
+        using var message = new HttpRequestMessage(HttpMethod.Post, path)
         {
             Content = new ByteArrayContent(body) { Headers = { ContentType = new MediaTypeHeaderValue("application/json") } },
         };
@@ -74,6 +74,32 @@ public sealed class InboundWebhookTests
         Assert.Equal(
             (HttpStatusCode.Unauthorized, HttpStatusCode.Unauthorized, HttpStatusCode.Unauthorized),
             (unsigned, otherSecret, changed));
+    }
+
+    [Theory]
+    [InlineData("/api/inbound-emails/")]
+    [InlineData("/API/Inbound-Emails")]
+    [InlineData("/api/inbound-emails?x=1")]
+    public async Task The_path_written_another_way_does_not_get_past_the_signature(string path)
+    {
+        using var api = Api((WebhookSignature.SecretKey, Secret));
+        var http = api.CreateClient();
+        var body = Email();
+
+        var unsigned = await PostAsync(http, body, path: path);
+        var signed = await PostAsync(http, body, WebhookSignature.Compute(Secret, body), path);
+
+        Assert.Equal((HttpStatusCode.Unauthorized, HttpStatusCode.Accepted), (unsigned, signed));
+    }
+
+    [Fact]
+    public async Task An_email_larger_than_the_webhook_reads_is_refused_however_the_path_is_written()
+    {
+        using var api = Api();
+
+        var status = await PostAsync(api.CreateClient(), Email(new string('a', InboundWebhook.MaxBodyBytes)), path: "/api/inbound-emails/");
+
+        Assert.Equal(HttpStatusCode.RequestEntityTooLarge, status);
     }
 
     [Fact]

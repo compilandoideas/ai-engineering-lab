@@ -1,5 +1,6 @@
 using System.Threading.RateLimiting;
 using HitlSendReply.Contracts.Replies.InboundEmails;
+using HitlSendReply.Modules.Replies.Presentation.Runs;
 using Microsoft.AspNetCore.RateLimiting;
 
 namespace HitlSendReply.Api;
@@ -41,6 +42,7 @@ public static partial class InboundWebhook
     /// <summary>
     /// Checks each call to the webhook before it is read as an email: its size, then its signature
     /// when a secret is configured. Without a secret the webhook takes any caller, and says so once.
+    /// Goes after UseRouting: it needs to know which route the request reached.
     /// </summary>
     public static WebApplication UseInboundWebhookGuard(this WebApplication app)
     {
@@ -50,8 +52,10 @@ public static partial class InboundWebhook
         if (string.IsNullOrWhiteSpace(secret))
             LogUnsigned(logger);
 
+        // Decided by the route the request was matched to, not by comparing the path: a path written
+        // another way that still reaches the route ("/api/inbound-emails/") is checked like any other.
         app.UseWhen(
-            context => HttpMethods.IsPost(context.Request.Method) && context.Request.Path.Equals(Route, StringComparison.OrdinalIgnoreCase),
+            context => context.GetEndpoint()?.Metadata.GetMetadata<SignedWebhook>() is not null,
             webhook => webhook.Use(async (context, next) =>
             {
                 if (await ReadBodyAsync(context.Request) is not { } body)

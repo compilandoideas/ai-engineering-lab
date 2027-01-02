@@ -67,6 +67,8 @@ await app.Services.PrepareOrdersDatabaseAsync();
 app.UseExceptionHandler();
 // The API reference (/scalar, development only) loads its own scripts: no content policy there.
 app.UseSecurityHeaders(unrestricted: "/scalar");
+// Routing first, explicitly: what follows decides by the route the request was matched to.
+app.UseRouting();
 app.UseCors();
 app.UseRateLimiter();
 app.UseInboundWebhookGuard();

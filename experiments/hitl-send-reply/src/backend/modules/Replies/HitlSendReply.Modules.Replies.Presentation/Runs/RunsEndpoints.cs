@@ -27,6 +27,7 @@ internal sealed class RunsEndpoints : IEndpoint
         api.MapPost("inbound-emails", ReceiveInboundEmail)
             .WithName(nameof(ReceiveInboundEmail))
             .RequireRateLimiting(InboundEmailsRateLimit)
+            .WithMetadata(new SignedWebhook())
             .Produces<InboundEmailResult>(StatusCodes.Status202Accepted)
             .Produces<InboundEmailResult>(StatusCodes.Status200OK)
             .ProducesProblem(StatusCodes.Status400BadRequest);
