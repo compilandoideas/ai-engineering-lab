@@ -48,7 +48,9 @@ public sealed class NewCustomerTests(NewCustomerTests.ApiFactory factory) : ICla
     // The ticket is opened by an event, a moment after the customer is created.
     private async Task<TicketDto> TicketOfAsync(string address, string lang)
     {
-        for (var i = 0; i < 200; i++)
+        // The ticket is opened by an event, a moment after the customer is created: up to 20 seconds
+        // on a slow machine, where 5 were not always enough.
+        for (var i = 0; i < 800; i++)
         {
             var tickets = await _http.GetFromJsonAsync<List<TicketDto>>($"/api/tickets?lang={lang}");
 

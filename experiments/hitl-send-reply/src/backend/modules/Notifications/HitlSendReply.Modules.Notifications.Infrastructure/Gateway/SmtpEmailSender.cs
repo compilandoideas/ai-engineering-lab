@@ -1,3 +1,4 @@
+using MailKit;
 using HitlSendReply.Common.Domain;
 using HitlSendReply.Modules.Notifications.Domain.Abstractions.Gateway;
 using HitlSendReply.Modules.Notifications.Domain.Deliveries;
@@ -23,7 +24,7 @@ internal sealed class SmtpEmailSender(IOptions<SmtpOptions> options) : IEmailSen
         {
             using var client = new SmtpClient();
             await client.ConnectAsync(smtp.Host, smtp.Port, smtp.Security, cancellationToken);
-            await client.SendAsync(message, cancellationToken);
+            await client.SendAsync(new SendRequest(message), cancellationToken);
             await client.DisconnectAsync(quit: true, cancellationToken);
             return Result.Success();
         }

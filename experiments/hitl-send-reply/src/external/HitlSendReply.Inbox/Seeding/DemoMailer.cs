@@ -1,3 +1,4 @@
+using MailKit;
 using HitlSendReply.Contracts.Mailbox;
 using MailKit.Net.Smtp;
 using MailKit.Security;
@@ -35,7 +36,7 @@ public sealed class DemoMailer(IConfiguration configuration)
 
         using var client = new SmtpClient();
         await client.ConnectAsync(server.Host, server.Port, SecureSocketOptions.None, cancellationToken);
-        await client.SendAsync(message, cancellationToken);
+        await client.SendAsync(new SendRequest(message), cancellationToken);
         await client.DisconnectAsync(quit: true, cancellationToken);
         return messageId;
     }
