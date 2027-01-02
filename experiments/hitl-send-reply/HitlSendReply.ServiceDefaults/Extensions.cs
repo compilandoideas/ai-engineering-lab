@@ -85,6 +85,43 @@ public static class Extensions
             }),
         });
 
+    /// <summary>What a host that serves only JSON may load: nothing, and no page may frame it.</summary>
+    public const string ApiContentSecurityPolicy = "default-src 'none'; frame-ancestors 'none'";
+
+    /// <summary>
+    /// The response headers every host sends: the content type is not guessed, no other site may
+    /// frame the page or learn where a visitor came from, and the content security policy says what
+    /// the page may load. Outside Development the host also redirects to HTTPS and tells the browser
+    /// to stay on it (HSTS). <paramref name="unrestricted"/> names the paths served without a policy
+    /// (the API reference in development, which loads its own scripts).
+    /// </summary>
+    public static WebApplication UseSecurityHeaders(
+        this WebApplication app,
+        string contentSecurityPolicy = ApiContentSecurityPolicy,
+        params string[] unrestricted)
+    {
+        if (!app.Environment.IsDevelopment())
+        {
+            app.UseHsts();
+            app.UseHttpsRedirection();
+        }
+
+        app.Use(async (context, next) =>
+        {
+            var headers = context.Response.Headers;
+            headers.XContentTypeOptions = "nosniff";
+            headers.XFrameOptions = "DENY";
+            headers["Referrer-Policy"] = "no-referrer";
+
+            if (!unrestricted.Any(path => context.Request.Path.StartsWithSegments(path)))
+                headers.ContentSecurityPolicy = contentSecurityPolicy;
+
+            await next(context);
+        });
+
+        return app;
+    }
+
     public static WebApplication MapDefaultEndpoints(this WebApplication app)
     {
         // Health endpoints are open in every environment here: there is no auth in this experiment.

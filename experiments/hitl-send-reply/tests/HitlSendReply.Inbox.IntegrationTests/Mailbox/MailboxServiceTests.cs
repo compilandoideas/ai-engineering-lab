@@ -102,7 +102,7 @@ public sealed class MailboxServiceTests : IAsyncLifetime
         var retried = await service.HandOverAsync(failed.Id, CancellationToken.None);
 
         Assert.Equal(EmailStatus.NotifyFailed, failed.Status);
-        Assert.Equal("Connection refused", failed.Detail);
+        Assert.Equal(MailboxService.AgentUnreachable, failed.Detail);
         Assert.Equal(EmailStatus.AwaitingReview, retried!.Status);
         Assert.All(_notifier.Received, r => Assert.Equal(failed.Id.ToString("n"), r.EmailId)); // same id: idempotent
     }

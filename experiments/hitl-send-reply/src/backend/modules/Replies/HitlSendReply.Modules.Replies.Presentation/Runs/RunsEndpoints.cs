@@ -17,12 +17,16 @@ namespace HitlSendReply.Modules.Replies.Presentation.Runs;
 /// <summary>The run's HTTP API: one route per use case, each mapping its request to a command or query.</summary>
 internal sealed class RunsEndpoints : IEndpoint
 {
+    /// <summary>The rate limit the webhook asks for; the host defines how many emails a minute it is.</summary>
+    public const string InboundEmailsRateLimit = "inbound-emails";
+
     public void MapEndpoint(IEndpointRouteBuilder app)
     {
         var api = app.MapGroup("api").WithTags(Tags.Runs);
 
         api.MapPost("inbound-emails", ReceiveInboundEmail)
             .WithName(nameof(ReceiveInboundEmail))
+            .RequireRateLimiting(InboundEmailsRateLimit)
             .Produces<InboundEmailResult>(StatusCodes.Status202Accepted)
             .Produces<InboundEmailResult>(StatusCodes.Status200OK)
             .ProducesProblem(StatusCodes.Status400BadRequest);

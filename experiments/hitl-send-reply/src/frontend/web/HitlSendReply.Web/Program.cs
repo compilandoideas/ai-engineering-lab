@@ -21,6 +21,11 @@ if (app.Environment.IsDevelopment())
 else
     app.UseExceptionHandler("/Error", createScopeForErrors: true);
 
+// What the support screens may load: their own scripts (WebAssembly among them) and styles, and
+// calls to this server only. MudBlazor sets styles inline, and the import map is an inline script.
+app.UseSecurityHeaders(
+    "default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; "
+    + "img-src 'self' data:; font-src 'self' data:; connect-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'");
 app.UseAntiforgery();
 app.MapStaticAssets();
 

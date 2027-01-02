@@ -10,11 +10,14 @@ namespace HitlSendReply.Inbox.Mailbox;
 /// </summary>
 public static class MailboxEndpoints
 {
+    /// <summary>The name of the rate limit on sending as a customer.</summary>
+    public const string SendRateLimit = "send-email";
+
     public static void MapMailboxEndpoints(this IEndpointRouteBuilder app)
     {
         var emails = app.MapGroup("/mailbox/emails");
         emails.MapGet("/", ListAsync);
-        emails.MapPost("/", SendAsync);
+        emails.MapPost("/", SendAsync).RequireRateLimiting(SendRateLimit);
         emails.MapGet("/{id:guid}", GetAsync);
         emails.MapPost("/{id:guid}/retry", RetryAsync);
     }

@@ -181,7 +181,14 @@ Status: In progress
 - [x] Commit `f0108b1`; el PR #15 se fusionó antes de que llegara, así que va en el PR #17.
 - [x] Hallazgo de la revisión de seguridad: la ejecución guarda una frase fija por tipo de falla
       (`RunFailure.Describe`), nunca el mensaje de la excepción; el detalle queda en el log.
-- [ ] Commit y push de esa corrección al PR #17 cuando el usuario lo pida; CI verde.
+- [x] Commit `62836b5` de esa corrección, en el PR #17.
+- [x] Revisión contra OWASP Top 10 (2025) y sus cinco correcciones: cabeceras de seguridad y
+      política de contenido en API, Web e Inbox (`UseSecurityHeaders`), HTTPS y HSTS fuera de
+      desarrollo; límite de frecuencia en el webhook (120 por minuto) y en "escribir como cliente"
+      (30); tamaño máximo del cuerpo del webhook; firma HMAC del webhook con secreto generado por el
+      AppHost (`WebhookSignature`, `InboundWebhook`); frase fija en el Inbox cuando no alcanza al
+      API; acciones de GitHub fijadas por commit.
+- [ ] CI verde en el PR #17 con estos commits.
 
 ### Verification Plan
 - `dotnet build HitlSendReply.slnx` sin advertencias; suite completa desde los `.trx`: 0 fallas.

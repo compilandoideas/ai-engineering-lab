@@ -149,6 +149,12 @@ dotnet user-secrets set "Llm:MaxTokensPerRun" "60000" --project HitlSendReply.Ap
 dotnet run --project HitlSendReply.AppHost   # emails in the inbox now go to the real agent and judge
 ```
 
+The Inbox service signs every email it hands to the Agent API, and the API checks the signature.
+The AppHost generates the secret on the first run and keeps it in its user secrets
+(`Parameters:webhook-secret`); nothing has to be set. The webhook takes 120 emails a minute; the
+Agent API reads another number from `RateLimits:InboundEmailsPerMinute`.
+
+
 Ollama on your Mac (any non-empty key):
 
 ```bash

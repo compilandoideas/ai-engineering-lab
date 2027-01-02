@@ -17,6 +17,9 @@ public sealed partial class MailboxService(
     /// <summary>Without a database the Agent API keeps runs in memory: after it restarts, older runs are gone.</summary>
     public const string RunGone = "The Agent API no longer has this run (without a database it keeps runs in memory, and it was restarted).";
 
+    /// <summary>What the inbox shows when an email could not be handed to the agent.</summary>
+    public const string AgentUnreachable = "The Agent API could not be reached. Retry hands the email over.";
+
     /// <summary>
     /// How far back the Date header of a received email is believed. The header is the sender's: it is
     /// kept within this window and never later than now, so no email can pin itself to the top of the inbox.
@@ -207,9 +210,10 @@ public sealed partial class MailboxService(
         {
             // Whatever failed (connection, timeout, resilience rejection, bad response), the email
             // stays in the inbox as NotifyFailed: it is never lost and can be retried.
+            // The reason is logged; the inbox shows one fixed sentence, never the exception's own words.
             LogNotifyFailed(email.Id, ex.Message);
             email.Status = EmailStatus.NotifyFailed;
-            email.Detail = ex.Message;
+            email.Detail = AgentUnreachable;
         }
 
         await db.SaveChangesAsync(CancellationToken.None);
