@@ -1,3 +1,4 @@
+using MailKit;
 using DotNet.Testcontainers.Builders;
 using DotNet.Testcontainers.Containers;
 using HitlSendReply.Inbox.Ingestion;
@@ -55,7 +56,7 @@ public sealed class MailpitMailboxSourceTests : IAsyncLifetime
 
         using var client = new SmtpClient();
         await client.ConnectAsync(_mailpit.Hostname, _mailpit.GetMappedPublicPort(Smtp), SecureSocketOptions.None);
-        await client.SendAsync(message);
+        await client.SendAsync(new SendRequest(message));
         await client.DisconnectAsync(quit: true);
         return message.MessageId!;
     }
